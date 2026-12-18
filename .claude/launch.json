@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "prototype",
+      "runtimeExecutable": "C:\\Program Files\\Android\\Android Studio\\jbr\\bin\\jwebserver.exe",
+      "runtimeArgs": ["-b", "127.0.0.1", "-p", "5173", "-d", "C:\\Users\\User\\Desktop\\study software\\prototype"],
+      "port": 5173
+    },
+    {
+      "name": "prototype-b",
+      "runtimeExecutable": "C:\\Program Files\\Android\\Android Studio\\jbr\\bin\\jwebserver.exe",
+      "runtimeArgs": ["-b", "127.0.0.1", "-p", "5174", "-d", "C:\\Users\\User\\Desktop\\study software\\prototype"],
+      "port": 5174
+    },
+    {
+      "name": "prototype-c",
+      "runtimeExecutable": "C:\\Program Files\\Android\\Android Studio\\jbr\\bin\\jwebserver.exe",
+      "runtimeArgs": ["-b", "127.0.0.1", "-p", "5175", "-d", "C:\\Users\\User\\Desktop\\study software\\prototype"],
+      "port": 5175
+    },
+    {
+      "name": "prototype-d",
+      "runtimeExecutable": "C:\\Program Files\\Android\\Android Studio\\jbr\\bin\\jwebserver.exe",
+      "runtimeArgs": ["-b", "127.0.0.1", "-p", "5176", "-d", "C:\\Users\\User\\Desktop\\study software\\prototype"],
+      "port": 5176
+    }
+  ]
+}

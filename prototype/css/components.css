@@ -1,0 +1,704 @@
+/*
+ * Material 3 components used by the prototype, built from tokens.css.
+ * Sizes follow Material 3 defaults. Variant B (Expressive) changes only what the
+ * aesthetic plan allows: navigation, the one primary action, grouped containers.
+ * Class names are short; one class per component, modifiers as second classes.
+ *
+ * Type: every component sets a full M3 type role (font shorthand + tracking), so nothing
+ * inherits the harness font or another component's line height. Tracking lives only on
+ * the roles, never on .app, so reading text and the font-test specimen stay untracked.
+ * Motion: transitions here read the --m-* tokens from motion.css with plain fallbacks,
+ * so they work before and after that file loads. Entrances and exits belong to motion.js.
+ */
+
+/* ---------- Base ---------- */
+.app {
+  font: 400 14px/20px var(--font-ui);   /* body-medium without tracking (D8) */
+  color: var(--on-surface);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+  --tf-bg: var(--surface);              /* the surface behind a text-field label, see "Text field" */
+}
+/* Render skeleton (app.js): #overlay and #snackhost hold only absolutely placed layers;
+   #ghosts is motion.js's layer for leaving elements and never takes pointer events. */
+#ghosts { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#ghosts:empty { display: none; }
+/* System bars paint above every overlay: sheets, scrims and snackbars never hide the
+   gesture pill or dim the status icons (OV-19). They take no taps. */
+.app > .statusbar, .app > .gesturebar { position: relative; z-index: var(--z-sysbars); pointer-events: none; }
+/* "This window" has no gesture bar, so sheets need no inset for it */
+.frame.window .app { --gesture-h: 0px; }
+
+/* Resets use :where() so they never outrank a component class */
+:where(.app) *, :where(.app) *::before, :where(.app) *::after { box-sizing: border-box; min-width: 0; }
+:where(.app) :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:where(.app) :where(input, textarea, select) { font: inherit; color: inherit; }
+:where(.app) :where(p, h1, h2, h3, h4, ul, ol, blockquote, figure) { margin: 0; }
+:where(.app) :where(h1, h2, h3, h4) { font-weight: inherit; font-size: inherit; }
+:where(.app) :where(h2, h3, p) { overflow-wrap: anywhere; }
+:where(.app) :where(h1, h2, h3, .tb-h) { text-wrap: balance; }
+:where(.app) :where(p, .sp, .t-bm, .t-bl) { text-wrap: pretty; }
+/* Emphasis in UI text is Roboto Medium; 600 and 700 are not loaded (TY-20) */
+:where(.app) :where(b, strong) { font-weight: 500; }
+:where(.app) ::placeholder { color: var(--on-surface-variant); opacity: 1; }
+:where(.app) :focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+/* Full-bleed rows touch the edge of their scroll container, which would clip an outer
+   ring: they get an inset ring, as M3 lists do. */
+:where(.app) :is(.li, .setrow, .tabs .tb, .nv, .fmi, .mi, .seltb .fa, .seltb .ib, .readerbar .ib, .readerbar .cb, .mc .opt):focus-visible { outline-offset: -3px; }
+
+/* Vertical rhythm (D8). The reset above removes UA paragraph margins; containers stack
+   their children with these utilities, and the flowing screen containers (.block, .result,
+   .pbody, .aibox…) do the same through one zero-specificity rule in screens.css. */
+.stack > * + * { margin-top: var(--gap-stack); }
+.stack-lg > * + * { margin-top: var(--gap-block); }
+/* One readable column on medium and wider windows (D10); the screens pass applies it */
+.col-m { width: 100%; max-width: 720px; margin-inline: auto; }
+.col-m.narrow { max-width: 640px; }
+.col-m :where(p, .t-bm, .t-bl, .sp) { max-width: 68ch; }
+
+/* Scrollbars (D12): Android draws overlay scrollbars that take no width, so framed
+   devices hide them. "This window" is a desktop: native bars with a stable gutter. */
+.frame:not(.window) .app :is(.scroll, .rs, .sbody, .pbody, .dialog, .tabs, .switcher, .menu, textarea) { scrollbar-width: none; }
+.frame.window .app :is(.scroll, .rs, .sbody, .pbody) { scrollbar-gutter: stable; }
+
+/* ---------- Type roles (M3 type scale; tokens in tokens.css) ---------- */
+.t-dl { font: var(--type-display-l); letter-spacing: var(--ls-display-l); }
+.t-dm { font: var(--type-display-m); letter-spacing: var(--ls-display-m); }
+.t-ds { font: var(--type-display-s); letter-spacing: var(--ls-display-s); }
+.t-hl { font: var(--type-headline-l); letter-spacing: var(--ls-headline-l); }
+.t-hm { font: var(--type-headline-m); letter-spacing: var(--ls-headline-m); }
+.t-hs { font: var(--type-headline-s); letter-spacing: var(--ls-headline-s); }
+.t-tl { font: var(--type-title-l); letter-spacing: var(--ls-title-l); }
+.t-tm { font: var(--type-title-m); letter-spacing: var(--ls-title-m); }
+.t-ts { font: var(--type-title-s); letter-spacing: var(--ls-title-s); }
+.t-bl { font: var(--type-body-l); letter-spacing: var(--ls-body-l); }
+.t-bm { font: var(--type-body-m); letter-spacing: var(--ls-body-m); }
+.t-bs { font: var(--type-body-s); letter-spacing: var(--ls-body-s); }
+.t-ll { font: var(--type-label-l); letter-spacing: var(--ls-label-l); }
+.t-lm { font: var(--type-label-m); letter-spacing: var(--ls-label-m); }
+.t-ls { font: var(--type-label-s); letter-spacing: var(--ls-label-s); }   /* badges and tiny labels only */
+/* Secondary text uses the colour role, never opacity (TY-4) */
+.muted { color: var(--on-surface-variant); }
+/* Chinese in UI text: a CJK-first stack, also on elements that set a type role */
+:where(.app) [lang|="zh"], :where(.app) .tf [lang|="zh"] { font-family: var(--font-cjk-ui); letter-spacing: normal; }
+.nowrap { white-space: nowrap; }
+
+/* ---------- Icons: Material Symbols Outlined, one weight, one style ---------- */
+.ic {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal; font-style: normal; font-size: 24px; line-height: 1;
+  letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr;
+  display: inline-block; width: 1em; height: 1em; overflow: hidden; flex: none;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga';
+  user-select: none;
+}
+.ic.s18 { font-size: 18px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
+.ic.s20 { font-size: 20px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
+.ic.fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+/* ---------- State layer (M3: hover .08, focus .10, pressed .10) ---------- */
+/* No overflow clip here: the layer clips itself (border-radius: inherit) and the ripple
+   lives in #ghosts, so a control's ::after can grow its touch target past its visual box. */
+.sl { position: relative; isolation: isolate; }
+.sl::before {
+  content: ''; position: absolute; inset: 0; background: currentColor; opacity: 0;
+  transition: opacity var(--m-fx-fast-d, 140ms) var(--m-fx-fast, cubic-bezier(.2, 0, 0, 1));
+  z-index: -1; pointer-events: none; border-radius: inherit;
+}
+.sl:hover::before { opacity: .08; }
+.sl:focus-visible::before { opacity: .10; }
+.sl:active::before { opacity: .10; }
+.sl:is([disabled], [aria-disabled="true"])::before { display: none; }
+@media (hover: none) { .sl:hover:not(:active)::before { opacity: 0; } }
+/* Focus that app.js moves after a tap or click is real focus, but Android shows no ring for
+   touch: .no-ring hides it until the next key press (app.js removes the class). */
+:where(.app) .no-ring:focus-visible { outline: none; }
+.sl.no-ring:focus-visible:not(:hover)::before { opacity: 0; }
+
+/* Touch targets (48 dp). Controls drawn smaller than 48 dp grow their hit area with a
+   transparent ::after, the same way the inline source chips do; neighbours in a row are
+   at least 8 dp apart, so the grown areas meet but never cover the next control. */
+:is(.btn, .cg .cb, .chip, .tag.role, .linkbtn) { position: relative; }
+:is(.btn, .cg .cb)::after { content: ''; position: absolute; inset: -4px 0; }
+.chip.sl::after { content: ''; position: absolute; inset: -8px 0; }
+.tag.role::after { content: ''; position: absolute; inset: -12px -4px; }
+.linkbtn::after { content: ''; position: absolute; inset: -12px -4px; }
+
+/* ---------- Buttons (label-large; 40 dp drawn, 48 dp target through ::after above) ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  height: 40px; padding: 0 var(--s6); border-radius: 20px;   /* half the height, so shape morphs are real */
+  font: var(--type-label-l); letter-spacing: var(--ls-label-l); white-space: nowrap;
+}
+.btn .ic { font-size: 18px; }
+.btn:has(> .ic:first-child) { padding-inline-start: var(--s4); }   /* M3: 16 dp before a leading icon */
+.btn.filled { background: var(--primary); color: var(--on-primary); }
+.btn.tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.btn.outlined { border: 1px solid var(--outline-variant); color: var(--on-surface-variant); }
+.btn.text { padding: 0 var(--s3); color: var(--primary); }
+.btn.text:has(> .ic:first-child) { padding-inline: var(--s3) var(--s4); }
+.btn.danger { color: var(--error); }
+/* Disabled: M3 colour roles (on-surface at 38 % on a 12 % container), not opacity on the text */
+.btn[disabled] { pointer-events: none; color: color-mix(in srgb, var(--on-surface) 38%, transparent); }
+.btn:is(.filled, .tonal)[disabled] { background: color-mix(in srgb, var(--on-surface) 12%, transparent); }
+.btn.outlined[disabled] { border-color: color-mix(in srgb, var(--on-surface) 12%, transparent); }
+/* Expressive medium button: the one primary action per screen in Variant B */
+.vb .btn.primary-action { height: 56px; padding: 0 var(--s6); border-radius: var(--r-l); font: var(--type-title-m); letter-spacing: var(--ls-title-m); }
+.vb .btn.primary-action:has(> .ic:first-child) { padding-inline-start: var(--s5); }
+.vb .btn.primary-action .ic { font-size: 24px; }
+
+/* Icon buttons: 40 visual, 48 target */
+.ib {
+  display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-full);
+  color: var(--on-surface-variant); flex: none;
+}
+.ib.on { color: var(--primary); }
+.ib.tonal { background: var(--secondary-container); color: var(--on-secondary-container); width: 40px; height: 40px; margin: 4px; }
+.ib[disabled] { pointer-events: none; color: color-mix(in srgb, var(--on-surface) 38%, transparent); }
+
+/* ---------- FAB and FAB menu (phone Capture, D4) ---------- */
+/* Both live in .main: the FAB at 16/16, the open menu right above it, and a scrim that
+   covers only the content area, so the navigation bar stays usable. */
+.fab {
+  position: absolute; right: var(--s4); bottom: var(--s4); z-index: var(--z-fab);
+  display: inline-flex; align-items: center; justify-content: flex-start; gap: var(--s3);
+  height: 56px; min-width: 56px; padding: 0 var(--s5) 0 var(--s4); border-radius: var(--r-l);
+  background: var(--primary-container); color: var(--on-primary-container);
+  box-shadow: 0 1px 3px var(--shadow), 0 4px 8px 3px rgb(0 0 0 / .08);
+  font: var(--type-label-l); letter-spacing: var(--ls-label-l); white-space: nowrap;
+  overflow: hidden;   /* the label is clipped, not re-laid out, while the FAB morphs (motion.js) */
+}
+/* The icon sits on the leading edge in both states (16 dp in, so it is centred in the 56 dp
+   close button): the box shrinks around it instead of the icon jumping to a new centre. */
+.fab .flbl { flex: none; }
+.vb .fab { height: 80px; min-width: 80px; padding: 0 var(--s8) 0 var(--s6); border-radius: var(--r-li); background: var(--primary); color: var(--on-primary); font: var(--type-title-m); letter-spacing: var(--ls-title-m); }
+.vb .fab .ic { font-size: 28px; }
+/* Open: a 56 dp close button in both variants, primary colours; the label stays in the DOM,
+   transparent and clipped, so the morph can fade it. A: 16 dp corners. B: a round toggle. */
+.fab[aria-expanded="true"], .vb .fab[aria-expanded="true"] {
+  z-index: var(--z-fabmenu); width: 56px; height: 56px; min-width: 56px; padding: 0 0 0 var(--s4);
+  border-radius: var(--r-l); background: var(--primary); color: var(--on-primary);
+}
+.vb .fab[aria-expanded="true"] { border-radius: 28px; }
+.fab[aria-expanded="true"] .flbl { opacity: 0; }
+.vb .fab[aria-expanded="true"] .ic { font-size: 24px; }
+.main > .scrim.fab-scrim { z-index: var(--z-fabmenu-scrim); background: color-mix(in srgb, var(--surface) 60%, transparent); }
+/* Items stack right-aligned, 4 dp apart, 8 dp above the 56 dp open FAB: never over it */
+.fabmenu {
+  position: absolute; right: var(--s4); bottom: calc(var(--s4) + 56px + var(--s2)); z-index: var(--z-fabmenu);
+  display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1);
+  max-height: calc(100% - 56px - var(--s4) - var(--s2) - var(--s4));
+}
+.fabmenu .fmi {
+  display: inline-flex; align-items: center; gap: var(--s2); flex: none;
+  height: 56px; padding: 0 var(--s6) 0 var(--s4); border-radius: var(--r-full);
+  background: var(--primary-container); color: var(--on-primary-container);
+  font: var(--type-title-m); letter-spacing: var(--ls-title-m); white-space: nowrap;
+  box-shadow: 0 1px 3px var(--shadow);
+}
+
+/* Rail FAB (tablets) */
+.rail .railfab { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-l); background: var(--primary-container); color: var(--on-primary-container); margin-bottom: var(--s6); box-shadow: 0 1px 3px var(--shadow); flex: none; }
+.vb .rail .railfab { background: var(--primary); color: var(--on-primary); }
+
+/* ---------- Chips (32 dp, label-large) ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--s2); height: 32px; padding: 0 var(--s4);
+  border: 1px solid var(--outline-variant); border-radius: var(--r-s);
+  font: var(--type-label-l); letter-spacing: var(--ls-label-l); color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.chip .ic { font-size: 18px; }
+.chip:has(> .ic:first-child) { padding-inline-start: var(--s2); }
+.chip.on { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+
+/* ---------- Source link chip: one style everywhere ---------- */
+.src {
+  display: inline-flex; align-items: center; justify-content: center; position: relative;
+  min-width: 24px; height: 20px; padding: 0 6px; margin: 0 2px; vertical-align: 1px;
+  border: 1px solid var(--outline); border-radius: var(--r-xs);
+  font: var(--type-label-m); letter-spacing: 0; font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant); background: var(--surface-lowest);
+}
+/* Inline target: the visible chip stays text-sized, the touch area grows to 48 dp
+   without changing line spacing (WCAG 2.5.8 inline exception; Android 48 dp target). */
+.src::after { content: ''; position: absolute; inset: -14px -12px; }
+/* Neighbouring chips must not steal each other's taps (OV-16): no sideways growth where they touch */
+.src + .src::after { left: -2px; }
+.src:has(+ .src)::after { right: -2px; }
+.src.wide { gap: 4px; }
+
+/* ---------- Lists ---------- */
+/* No margin here: the base reset already zeroes it, and a stacking container may space it */
+.list { list-style: none; padding: 0; }
+.li {
+  display: flex; align-items: center; gap: var(--s4); min-height: 56px; padding: var(--s2) var(--m);
+  text-align: left; width: 100%;
+}
+.li.two { min-height: 72px; }
+.li.three { min-height: 88px; align-items: flex-start; padding-top: var(--s3); padding-bottom: var(--s3); }
+.dense .li { min-height: 48px; }
+.dense .li.two { min-height: 64px; }
+.li .lead { flex: none; display: grid; place-items: center; color: var(--on-surface-variant); }
+/* One leading column for thumbnails, so page and slide rows share a text edge (SP-15) */
+.li .lead:has(> .thumb) { width: 52px; }
+.li .body { flex: 1; display: grid; gap: 2px; }
+.li .hd {
+  font: var(--type-body-l); letter-spacing: var(--ls-body-l); color: var(--on-surface);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  text-wrap: pretty;   /* no orphan last word in long card questions */
+}
+.li .sp { font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--on-surface-variant); }
+.li .trail { flex: none; color: var(--on-surface-variant); font: var(--type-label-m); letter-spacing: var(--ls-label-m); font-variant-numeric: tabular-nums; }
+.li.sel { background: var(--secondary-container); color: var(--on-secondary-container); border-radius: var(--r-l); }
+.li.sel .sp, .li.sel .lead, .li.sel .trail { color: inherit; }
+/* A container that already pads owns the keyline; its rows add none (SP-8) */
+:is(.aibox, .block, .cardhead, .pad, .claimres .cr, .pane2 .pbody, .detailpane .scroll) :is(.li, .setrow, .optrow, .pad) { padding-inline: 0; }
+/* Lists that are the content of a dialog or sheet run full-bleed: the state layer spans the
+   container, the text stays on its 24 or 16 dp keyline */
+.dialog .result > .list { margin-inline: calc(var(--pane-pad) * -1); }
+.dialog .result > .list .li { padding-inline: var(--pane-pad); border-radius: 0; }
+.sheet .sbody > .result > .list { margin-inline: calc(var(--sheet-pad) * -1); }
+.sheet .sbody > .result > .list .li { padding-inline: var(--sheet-pad); border-radius: 0; }
+.divider { height: 1px; background: var(--outline-variant); border: 0; margin: 0; }
+/* List subheader: title-small in on-surface-variant (B: title-medium), one colour (TY-6) */
+.subhead { padding: var(--s4) var(--m) var(--s2); font: var(--type-title-s); letter-spacing: var(--ls-title-s); color: var(--on-surface-variant); }
+.vb .subhead { font: var(--type-title-m); letter-spacing: var(--ls-title-m); color: var(--on-surface); }
+
+/* List-detail list pane on tablets (SP-6): A insets the selection 12 dp from both pane
+   edges with icons on the 24 dp keyline; B keeps its groups on the screen margin. */
+.va .listpane .list { padding-inline: var(--s3); }
+.va .listpane .li { padding-inline: var(--s3); border-radius: var(--r-l); }
+
+/* Grouped containers (Variant B): list sections become rounded groups */
+.vb .group { background: var(--surface-container); border-radius: var(--r-l); margin: 0 var(--m) var(--s2); overflow: hidden; --tf-bg: var(--surface-container); }
+.vb .group .li { padding-inline: var(--s4); }
+/* Rows are <li><button class="li"> or bare .li: separate both (SP-11) */
+.vb .group .list > li + li, .vb .group > .li + .li { border-top: 2px solid var(--surface); }
+.va .group { margin: 0; }
+
+/* ---------- Top app bar ---------- */
+/* One title role (title-large). Keylines (SP-13): the title starts on the screen margin
+   (16 / 24 dp) without a navigation icon, and 56 dp in (4 + 48 + 4) after one. Adjacent
+   48 dp action targets touch, as in M3. A subtitle line (reader page range) sits under the title. */
+.tab {
+  display: flex; align-items: center; gap: 0; height: 64px; padding: 0 var(--s1); flex: none;
+  background: var(--surface);
+  transition: background-color var(--m-fx-d, 200ms) var(--m-fx, cubic-bezier(.2, 0, 0, 1));
+}
+.tab > :is(.title, .ttl) { flex: 1; min-width: 0; padding: 0 var(--s2) 0 calc(var(--m) - var(--s1)); }
+.tab > .ib + :is(.title, .ttl) { padding-left: var(--s1); }
+.tab .title { margin: 0; font: var(--type-title-l); letter-spacing: var(--ls-title-l); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab .ttl { display: grid; }
+.tab .ttl > .title { padding: 0; }
+.tab .sub { font: var(--type-body-s); letter-spacing: var(--ls-body-s); color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab.scrolled { background: var(--surface-container); }
+.tab.snap { transition: none; }   /* a fresh bar takes its scrolled colour at once (screens.js after()) */
+
+/* ---------- Navigation bar (phone): flexible 64 dp bar in both variants ---------- */
+.navbar { display: flex; flex: none; height: var(--nav-h); padding: 6px 0; background: var(--surface-container); }
+.navbar .nv { flex: 1; display: grid; justify-items: center; align-content: start; gap: var(--s1); color: var(--on-surface-variant); }
+.navbar .pill { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; }
+.navbar .nv.on { color: var(--on-surface); }
+.navbar .nv.on .pill { color: var(--on-secondary-container); }
+.navbar .nv.on .ic { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+.navbar .lbl, .rail .lbl { font: var(--type-label-m); letter-spacing: var(--ls-label-m); }
+/* Active indicator: its own element under the pill (data-morph="nav-ind" / "rail-ind"), not
+   the pill's background, so motion can slide it between destinations without the pill's
+   clipped state layer cutting it off. Radius in real px (16), so a morph can animate it. */
+.nv { position: relative; }
+.nv .pill { position: relative; z-index: 1; }
+.nv .ind { position: absolute; top: 0; left: calc(50% - 28px); width: 56px; height: 32px; border-radius: 16px; background: var(--secondary-container); }
+/* Due-count badge on the Today icon, outside the clipped pill */
+.nv .badge { position: absolute; z-index: 2; top: -2px; left: calc(50% + 4px); }
+
+/* Navigation rail (tablet). Variant B: wider expressive rail. */
+.rail {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s3); flex: none;
+  width: var(--rail-w); padding: var(--s4) 0; background: var(--surface);
+}
+.rail .nv { display: grid; justify-items: center; gap: var(--s1); color: var(--on-surface-variant); width: 100%; }
+.rail .pill { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; }
+.rail .nv.on { color: var(--on-surface); }
+.rail .nv.on .pill { color: var(--on-secondary-container); }
+.rail .nv.on .ic { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+.badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--error); color: var(--on-error); font: var(--type-label-s); letter-spacing: var(--ls-label-s); text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---------- Tabs ---------- */
+.tabs { display: flex; border-bottom: 1px solid var(--outline-variant); flex: none; overflow-x: auto; scrollbar-width: none; }
+.tabs .tb {
+  flex: 1 0 auto; height: 48px; padding: 0 var(--s4); position: relative;
+  font: var(--type-title-s); letter-spacing: var(--ls-title-s); color: var(--on-surface-variant); white-space: nowrap;
+}
+.tabs .tb.on { color: var(--primary); }
+/* The indicator is an element (data-morph="<bar>-ind") so it can slide between tabs; the tab
+   does not clip it (its state layer needs no clipping: no radius, no overflow) */
+.tabs .tb.sl { overflow: visible; }
+.tabs .tind { position: absolute; left: var(--s4); right: var(--s4); bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
+
+/* ---------- Search bar (56 dp pill, body-large, one line) ---------- */
+.search {
+  display: flex; align-items: center; gap: 0; height: 56px; padding: 0 var(--s1) 0 var(--s4);
+  border-radius: var(--r-full); background: var(--surface-high); color: var(--on-surface-variant);
+}
+.search:not(:has(button)) { padding-right: var(--s5); }
+.search > .ic { margin-right: var(--s4); }
+.search .q {
+  flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; background: transparent; outline: none;
+  color: var(--on-surface); font: var(--type-body-l); letter-spacing: var(--ls-body-l);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* A read-only query (the question on the Answer screen) wraps: the student sees all of it */
+.search span.q { display: block; height: auto; padding-block: var(--s3); line-height: 24px; white-space: normal; overflow: visible; text-overflow: clip; text-wrap: pretty; }
+.search .q::placeholder { color: var(--on-surface-variant); opacity: 1; }
+.search .q::-webkit-search-cancel-button { display: none; }
+.search:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
+
+/* ---------- Cards ---------- */
+.card { border-radius: var(--r-m); background: var(--surface-low); padding: var(--s4); }
+.card.out { background: var(--surface); border: 1px solid var(--outline-variant); }
+.card.fill { background: var(--surface-highest); }
+
+/* ---------- AI origin marker: outlined container, text label, model name on tap ---------- */
+.aibox { border: 1px solid var(--outline-variant); border-radius: var(--r-m); padding: var(--s3) var(--s4) var(--s4); background: var(--surface); }
+.aibox .hdr { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; min-height: 32px; margin-bottom: var(--s1); }
+/* Tags: label-medium, 24 dp. Nothing a student reads is below 12 px (TY-5). */
+.tag {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 var(--s2); border-radius: var(--r-xs);
+  border: 1px solid var(--outline); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.tag.edited { border-style: dashed; }
+.tag.role { cursor: pointer; }
+.tag + .tag { margin-left: 4px; }
+.origin { display: inline-flex; align-items: center; gap: var(--s1); flex-wrap: wrap; }
+/* Inline text link: label-medium on its own; inside a sentence it takes the sentence's size */
+.linkbtn { font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--primary); text-decoration: underline; text-underline-offset: 2px; padding: 4px 2px; }
+.helpoff .linkbtn { font: inherit; font-weight: 500; letter-spacing: inherit; padding: 0; }
+
+/* Caution label: icon + short phrase, three uses only */
+.caution { display: inline-flex; align-items: center; gap: var(--s1); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
+.caution .ic { font-size: 16px; }
+
+/* Mastery state marker: icon + label, never color alone, never red */
+.ms { display: inline-flex; align-items: center; gap: 6px; font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
+.ms .ic { font-size: 18px; }
+
+/* ---------- Connected button group (replaces segmented buttons, deprecated May 2025) ---------- */
+/* Markup: <button class="cb"><span class="ic chk">check</span><span class="cbl">Label</span></button>.
+   Every button carries the check, shown only when on, so the group never changes width
+   (FC-15). The label sits in .cbl so it can ellipsize (FC-5). Radii are real half-heights
+   (20 / 24 px), so press and selection shape morphs are visible. */
+.cg { display: inline-flex; gap: 2px; max-width: 100%; vertical-align: top; }
+.cg .cb {
+  height: 40px; padding: 0 var(--s4); display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  background: var(--surface-high); color: var(--on-surface-variant); border-radius: var(--r-s);
+  font: var(--type-label-l); letter-spacing: var(--ls-label-l); white-space: nowrap; min-width: 0;
+}
+.cg .cb:first-child { border-radius: 20px var(--r-s) var(--r-s) 20px; }
+.cg .cb:last-child { border-radius: var(--r-s) 20px 20px var(--r-s); }
+.cg .cb:only-child { border-radius: 20px; }
+.cg .cb.on { background: var(--secondary-container); color: var(--on-secondary-container); }
+.cg .cb .ic { font-size: 18px; }
+/* The check takes no room when off (width 0 and the gap taken back), so every label is
+   centred. One button of a group is always on, so the group keeps its width (FC-15). */
+.cg .cb .chk { transition: width var(--m-sp-fast-d, 160ms) var(--m-sp-fast, ease), margin var(--m-sp-fast-d, 160ms) var(--m-sp-fast, ease); }
+.cg .cb:not(.on) .chk { visibility: hidden; width: 0; margin-inline-end: calc(var(--s2) * -1); }
+.cg .cbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cg.full { display: flex; width: 100%; }
+.cg.full .cb { flex: 1; padding: 0 var(--s3); }
+.vb .cg .cb { height: 48px; }
+.vb .cg .cb:first-child { border-radius: 24px var(--r-s) var(--r-s) 24px; }
+.vb .cg .cb:last-child { border-radius: var(--r-s) 24px 24px var(--r-s); }
+.vb .cg .cb.on { background: var(--primary); color: var(--on-primary); border-radius: 24px; }
+.vb .cg .chk { display: none; }   /* Expressive: the shape change marks the selection */
+/* Field caption above a group of buttons ("API style") */
+.fieldlabel { display: block; margin-bottom: var(--s2); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
+.fieldgroup { margin-top: var(--s4); }
+
+/* ---------- Help ladder: an ordered list of requests, each row expands in place ---------- */
+.helplist { list-style: none; padding: 0; display: grid; gap: 2px; }
+.helplist > li { background: var(--surface); }
+.vb .helplist > li { background: var(--surface-container); --tf-bg: var(--surface-container); }
+.vb .helplist > li:first-child { border-radius: var(--r-l) var(--r-l) var(--r-xs) var(--r-xs); }
+.vb .helplist > li:last-child { border-radius: var(--r-xs) var(--r-xs) var(--r-l) var(--r-l); }
+.vb .helplist > li:only-child { border-radius: var(--r-l); }
+.helplist .hrow { display: flex; align-items: center; gap: var(--s4); min-height: 64px; padding: var(--s2) var(--s2) var(--s2) var(--s4); }
+.helplist .num {
+  width: 28px; height: 28px; flex: none; border-radius: 50%; border: 1px solid var(--outline);
+  display: grid; place-items: center; font: var(--type-label-l); letter-spacing: 0; font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
+.helplist .open .num { background: var(--secondary-container); border-color: transparent; color: var(--on-secondary-container); }
+.helplist .next .num { border-color: var(--primary); color: var(--primary); }
+.helplist .later .num { border-style: dashed; }
+.helplist .hbody { flex: 1; display: grid; gap: 2px; }
+.helplist .hbody .hd { font: var(--type-body-l); letter-spacing: var(--ls-body-l); color: var(--on-surface); }
+.helplist .hbody .sp { font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--on-surface-variant); }
+/* Levels that are not open yet: colour roles only, never opacity (TY-4). The trailing
+   "After level n" already says why the row waits. */
+.helplist :is(.later, .needs-attempt) .hbody .hd { color: var(--on-surface-variant); }
+.helplist .hrow > .t-bs { flex: none; padding-right: var(--s2); }
+/* The output aligns with the row text: B rows are filled containers (16 dp inset, text at
+   60); A rows sit on the page (no inset, text at 44). Phones give the output the full width. */
+.helplist .hout { padding: 0 var(--s4) var(--s4) 60px; }
+.screen.wc-compact .helplist .hout { padding-left: var(--s4); }
+.va .helplist .hrow { padding-left: 0; }
+.va .helplist .hout { padding: 0 0 var(--s4) 44px; }
+.screen.va.wc-compact .helplist .hout { padding-left: 0; }
+
+/* ---------- Option rows (multiple choice, font test answers) ---------- */
+.mc { display: grid; gap: var(--s2); margin: var(--s3) 0; }
+.mc .opt {
+  display: flex; align-items: center; gap: var(--s3); min-height: 56px; padding: var(--s3) var(--s4);
+  border: 1px solid var(--outline-variant); border-radius: var(--r-m); text-align: left;
+  font: var(--type-body-l); letter-spacing: var(--ls-body-l);
+}
+.mc .opt .ic { color: var(--on-surface-variant); }
+/* The right answer gets a heavier outline without changing the box (no reflow) */
+.mc .opt.right { border-color: var(--on-surface); box-shadow: inset 0 0 0 1px var(--on-surface); }
+.mc .opt.right .ic { color: var(--on-surface); }
+.mc .opt.wrong { border-style: dashed; }
+.mc .opt:disabled { cursor: default; }
+.mc .opt:disabled::before { display: none; }
+
+/* ---------- Text field (outlined, D9) ---------- */
+/* The floating label sits in a notch: it is painted with the surface behind the field.
+   Each container sets --tf-bg; custom properties inherit, so the nearest one wins. */
+.sheet, .sidesheet, .pane2, .panes > .detailpane, .card { --tf-bg: var(--surface-low); }
+.panes > .detailpane.plain, .aibox, .card.out { --tf-bg: var(--surface); }
+.card.fill { --tf-bg: var(--surface-highest); }
+.dialog { --tf-bg: var(--surface-high); }
+/* 16 dp above the outline: 8 for the label's overhang, 8 clear (FC-8) */
+.tf { position: relative; display: block; margin-top: var(--s4); }
+.tf:first-child { margin-top: var(--s2); }
+.tf + .aibox { margin-top: var(--gap-block); }
+.tf :is(input, textarea) {
+  display: block; width: 100%; min-height: 56px; margin: 0;
+  padding: 15px;                                   /* 16 dp minus the 1 dp outline: 56 dp single line */
+  border: 1px solid var(--outline); border-radius: var(--r-xs);
+  background: transparent; color: var(--on-surface); caret-color: var(--primary);
+  font: var(--type-body-l); letter-spacing: var(--ls-body-l); text-overflow: ellipsis;
+  transition: border-color var(--m-fx-fast-d, 140ms) var(--m-fx-fast, cubic-bezier(.2, 0, 0, 1)),
+    box-shadow var(--m-fx-fast-d, 140ms) var(--m-fx-fast, cubic-bezier(.2, 0, 0, 1));
+}
+/* Multi-line answers grow with their text (no grip, no inner scroll until 12 lines).
+   --rows sets the empty height: field-sizing ignores the rows attribute. */
+.tf textarea {
+  resize: none; field-sizing: content; overflow-y: auto;
+  min-height: calc(var(--rows, 3) * 24px + 32px); max-height: 336px;
+}
+/* One-line values that can be long (URLs, headers): a 56 dp field that wraps instead of
+   ellipsizing, so the end of a URL is never hidden */
+.tf textarea.grow1 { --rows: 1; overflow-wrap: anywhere; letter-spacing: 0; }   /* technical strings: no tracking */
+.tf:hover :is(input, textarea):not(:focus, :read-only) { border-color: var(--on-surface); }
+/* Focus: the outline reads as 2 dp through an inset shadow; the border never changes width,
+   so nothing moves at fractional device pixel ratios (FC-9) */
+.tf :is(input, textarea):focus { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.tf label {
+  position: absolute; z-index: 1; left: 12px; top: -8px; max-width: calc(100% - 24px);
+  padding: 0 4px; background: var(--tf-bg);
+  font: var(--type-body-s); letter-spacing: var(--ls-body-s); color: var(--on-surface-variant);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  transition: color var(--m-fx-fast-d, 140ms) var(--m-fx-fast, cubic-bezier(.2, 0, 0, 1));
+}
+.tf:focus-within label { color: var(--primary); }
+/* Supporting text, counter and error sit under the field, never in the placeholder (FC-10) */
+.tf .support { display: flex; gap: var(--s4); padding: var(--s1) var(--s4) 0; font: var(--type-body-s); letter-spacing: var(--ls-body-s); color: var(--on-surface-variant); }
+.tf .support .count { margin-left: auto; font-variant-numeric: tabular-nums; }
+.tf.error :is(input, textarea) { border-color: var(--error); }
+.tf.error :is(input, textarea):focus { box-shadow: inset 0 0 0 1px var(--error); }
+.tf.error label, .tf.error .support { color: var(--error); }
+.tf :is(input, textarea):read-only { border-color: var(--outline-variant); cursor: default; }
+.tf :is(input, textarea):read-only:focus { box-shadow: none; border-color: var(--outline); }
+.tf :disabled { color: color-mix(in srgb, var(--on-surface) 38%, transparent); border-color: color-mix(in srgb, var(--on-surface) 12%, transparent); }
+.tf:has(:disabled) :is(label, .support) { color: color-mix(in srgb, var(--on-surface) 38%, transparent); }
+/* A submitted answer is shown as quoted text, not as a read-only field (D9) */
+.answer { margin-top: var(--s4); padding: var(--s1) 0 var(--s1) var(--s3); border-left: 2px solid var(--outline-variant); }
+.answer .cap { display: block; margin-bottom: var(--s1); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
+.answer .txt { font: var(--type-body-l); letter-spacing: var(--ls-body-l); white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer .txt:lang(zh) { letter-spacing: normal; }
+/* A switch row under fields keeps the fields' edges (FC-14) */
+.setrow.flush { padding-inline: 0; }
+
+/* Switch */
+.sw { appearance: none; width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--outline); background: var(--surface-highest); position: relative; cursor: pointer; flex: none; margin: 8px 0; }
+.sw::after { content: ''; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); transition: left var(--m-sp-fast-d, 160ms) var(--m-sp-fast, ease), top var(--m-sp-fast-d, 160ms) var(--m-sp-fast, ease), width var(--m-sp-fast-d, 160ms) var(--m-sp-fast, ease), height var(--m-sp-fast-d, 160ms) var(--m-sp-fast, ease), background-color var(--m-fx-fast-d, 140ms) var(--m-fx-fast, ease); }
+.sw:checked { background: var(--primary); border-color: var(--primary); }
+.sw:checked::after { left: 22px; top: 2px; width: 24px; height: 24px; background: var(--on-primary); }
+
+/* Slider (M3 2024): 16 dp track, 4 x 44 dp handle with a gap; --p is the filled share,
+   set by the template and updated while dragging (FC-13) */
+.sld { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; --p: 50%; }
+.sld::-webkit-slider-runnable-track {
+  height: 16px; border-radius: 8px;
+  background: linear-gradient(var(--primary), var(--primary)) 0 / var(--p) 100% no-repeat, var(--secondary-container);
+}
+.sld::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 4px; height: 44px; margin-top: -14px;
+  border-radius: 2px; background: var(--primary); box-shadow: 0 0 0 6px var(--tf-bg);
+}
+.sld::-moz-range-track { height: 16px; border-radius: 8px; background: var(--secondary-container); }
+.sld::-moz-range-progress { height: 16px; border-radius: 8px; background: var(--primary); }
+.sld::-moz-range-thumb { width: 4px; height: 44px; border: 0; border-radius: 2px; background: var(--primary); box-shadow: 0 0 0 6px var(--tf-bg); }
+.sld:focus-visible { outline: none; }
+.sld:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--secondary); outline-offset: 2px; }
+
+/* Linear progress */
+.lp { height: 4px; border-radius: 2px; background: var(--surface-highest); overflow: hidden; }
+.lp > i { display: block; height: 100%; background: var(--primary); border-radius: 2px; }
+
+/* ---------- Bottom sheet ---------- */
+/* At most 640 dp wide, centred in the content area right of the rail, with margins, never
+   with a transform (that belongs to motion) (OV-10, D6). Standard sheets have no scrim;
+   modal ones (.modal) sit over a .scrim. */
+.screen.has-rail { --sheet-l: var(--rail-w); }
+.sheet {
+  position: absolute; bottom: 0; z-index: var(--z-sheet);
+  left: var(--sheet-l, 0px); right: 0; margin-inline: auto;
+  width: min(var(--sheet-max), calc(100% - var(--sheet-l, 0px)));
+  max-height: 78%;
+  display: flex; flex-direction: column; background: var(--surface-low);
+  border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: 0 -1px 4px var(--shadow);
+}
+.sheet.std { box-shadow: 0 -2px 10px rgb(0 0 0 / .16); max-height: 48%; transition: max-height var(--m-sp-d, 220ms) var(--m-sp, cubic-bezier(.2, 0, 0, 1)); }
+.sheet.std.tall { max-height: 66%; }                  /* forms and long results open taller; place() in
+                                                         screens.js also adds .tall when the content would fit
+                                                         at that height, so no last action rests cut off */
+.sheet.std.fullh { max-height: calc(100% - 96px); }   /* expanded: status bar and app bar stay visible */
+/* Drag handle: a 4 dp bar in a 48 dp target (OV-13) */
+.sheet .handle { position: relative; flex: none; width: 48px; height: 48px; margin: 0 auto -12px; border-radius: var(--r-full); cursor: pointer; }
+.sheet .handle::before { content: ''; position: absolute; left: 8px; right: 8px; top: 22px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--on-surface-variant) 40%, transparent); }
+/* Header: the quoted source or the title, and the close button, on one 48 dp row */
+.sheet .shead { display: flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 0 var(--s1) var(--s2) var(--sheet-pad); flex: none; }
+/* The quote is a 48 dp target; its text (.sqt) carries the rule and the 2-line clamp with no
+   vertical padding, so no third line can show through under the ellipsis. */
+.sheet .shead .squote {
+  flex: 1; align-self: stretch; display: flex; align-items: center; min-height: 48px; padding: 0; margin: 0; text-align: left;
+  font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--on-surface-variant);
+}
+.sheet .shead .squote .sqt {
+  padding-left: var(--s2); border-left: 2px solid var(--outline-variant);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.sheet .shead .stitle { flex: 1; margin: 0; padding-top: var(--s1); font: var(--type-title-l); letter-spacing: var(--ls-title-l); color: var(--on-surface); }
+.sheet.titled .sbody > .result > h3:first-child { display: none; }   /* the title moved into the header (SP-5) */
+.sheet .sbody { overflow-y: auto; padding: 0 var(--sheet-pad) calc(var(--s6) + var(--gesture-h)); }
+.sheet .result > h3:first-child { margin-top: 0; margin-bottom: var(--s4); }   /* SP-M3 */
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: var(--z-scrim); }
+
+/* Side sheet / second pane container */
+.pane2 { background: var(--surface-low); border-radius: var(--r-l); display: flex; flex-direction: column; overflow: hidden; }
+.pane2 .phd { display: flex; align-items: center; gap: var(--s1); min-height: 64px; padding: 0 var(--s1) 0 var(--s6); }
+.pane2 .phd .title { flex: 1; font: var(--type-title-l); letter-spacing: var(--ls-title-l); }
+.pane2 .pbody { flex: 1; overflow-y: auto; padding: 0 var(--s6) var(--s6); }
+
+/* ---------- Snackbar (D3) ---------- */
+/* App.snack (app.js) measures --snack-b (8 dp above the highest bottom bar, FAB or sheet)
+   and --snack-l (16 dp on compact, the content margin past the rail on wider screens).
+   One line is 48 dp, two lines 68 dp; the action has a 48 dp target. */
+.snack {
+  position: absolute; left: var(--snack-l, var(--s4)); right: var(--s4); bottom: var(--snack-b, var(--s4)); z-index: var(--z-snack);
+  display: flex; align-items: center; gap: var(--s2); min-height: 48px; padding: 0 var(--s2) 0 var(--s4);
+  border-radius: var(--r-xs); background: var(--inverse-surface); color: var(--inverse-on-surface);
+  font: var(--type-body-m); letter-spacing: var(--ls-body-m); box-shadow: 0 2px 6px var(--shadow);
+}
+.snack .stx { flex: 1; padding-block: 14px; }
+.snack .btn { height: 48px; flex: none; }
+.screen:not(.wc-compact) .snack {
+  right: auto;
+  width: max-content;
+  min-width: min(var(--snack-min), calc(100% - var(--snack-l, 0px) - var(--m)));
+  max-width: min(var(--snack-max), calc(100% - var(--snack-l, 0px) - var(--m)));
+}
+.snack .btn.text { color: var(--inverse-primary); }
+
+/* ---------- Dialog ---------- */
+/* Centred by inset + auto margins, so transforms stay free for motion (OV-5, D6) */
+.dialog {
+  position: absolute; z-index: var(--z-dialog); inset: 0; margin: auto; height: fit-content;
+  width: min(var(--dialog-max), calc(100% - 48px)); max-height: calc(100% - 96px); overflow-y: auto;
+  background: var(--surface-high); border-radius: var(--r-xl); padding: var(--pane-pad);
+}
+/* One title rule: headline-small, 24 dp from the top, 16 dp to the content (OV-18, SP-M3) */
+.dialog .result > h3:first-child { font: var(--type-headline-s); letter-spacing: var(--ls-headline-s); margin: 0 0 var(--s4); }
+/* Actions: one row at the end. A result's own exits (Cancel / Change) are that row. */
+.dialog .acts { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s6); }
+.dialog .result > .exits:last-child { justify-content: flex-end; margin-top: var(--s6); }
+/* A dialog stacked above an open sheet or dialog (AI details): its own scrim, one level up */
+.scrim.dlg { z-index: var(--z-stack-scrim); }
+.dialog.stacked { z-index: var(--z-stack); }
+
+/* Empty state: one sentence, one button */
+.empty { display: grid; justify-items: start; gap: var(--s4); padding: var(--s8) var(--m); color: var(--on-surface-variant); }
+
+/* ---------- Menus (overflow) ---------- */
+.menu {
+  position: absolute; z-index: var(--z-menu); min-width: 200px; max-height: calc(100% - 16px); overflow-y: auto;
+  padding: var(--s1) 0; border-radius: var(--r-xs);
+  background: var(--surface-container); box-shadow: 0 2px 6px 2px rgb(0 0 0 / .15);
+}
+.menu .mi {
+  display: flex; align-items: center; gap: var(--s3); width: 100%; height: 48px; padding: 0 var(--s3);
+  font: var(--type-label-l); letter-spacing: var(--ls-label-l); text-align: left; white-space: nowrap;
+}
+.menu .mi .ic { color: var(--on-surface-variant); }
+.vb .menu { border-radius: var(--r-l); padding: var(--s1); }
+.vb .menu .mi { border-radius: var(--r-m); }
+
+/* ---------- Platform-style text selection toolbar (Android's floating action mode) ---------- */
+/* Every action fills the 48 dp bar (OV-M5, SP-M2); the bar clips their state layers. */
+.seltb {
+  position: absolute; z-index: var(--z-seltb); display: flex; align-items: center; height: 48px; padding: 0;
+  border-radius: var(--r-l); background: var(--surface-lowest); color: var(--on-surface); overflow: hidden;
+  box-shadow: 0 2px 8px rgb(0 0 0 / .18), 0 0 0 1px rgb(0 0 0 / .04);
+}
+.scheme-dark .seltb { background: var(--surface-highest); }
+/* Hidden while the text scrolls or while the selection is out of view (OV-M1); place() in
+   screens.js toggles .away and moves the bar beside the selection again. */
+.seltb { transition: opacity var(--m-fx-fast-d, 150ms) var(--m-fx-fast, linear); }
+.seltb.away { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 100ms linear, visibility 0s 100ms; }
+.seltb .fa { height: 48px; padding: 0 var(--s3); border-radius: 0; font: var(--type-label-l); letter-spacing: var(--ls-label-l); white-space: nowrap; }
+.seltb .fa:first-child { padding-left: var(--s4); }
+.seltb .ib { width: 48px; height: 48px; border-radius: 0; }
+
+/* ---------- Reader page actions: floating toolbar at the bottom ---------- */
+/* Centred with margins, so translate stays free to hide it on scroll (OV-17) */
+.readerbar {
+  position: absolute; left: 0; right: 0; bottom: var(--s4); margin-inline: auto; width: max-content; z-index: var(--z-readerbar);
+  display: flex; align-items: center; gap: var(--s1); height: 64px; padding: 0 var(--s2);
+  border-radius: var(--r-full); background: var(--surface-container); color: var(--on-surface-variant);
+  box-shadow: 0 3px 8px 2px rgb(0 0 0 / .12), 0 1px 3px var(--shadow); max-width: calc(100% - 32px);
+  transition: translate var(--m-sp-d, 220ms) var(--m-sp, cubic-bezier(.2, 0, 0, 1));
+}
+/* Away: past the screen edge, which is its 16 dp offset, the gesture inset and its shadow
+   below it; hidden once it has left, so no strip of it can show or take taps (OV-17). */
+.readerbar.away {
+  translate: 0 calc(100% + var(--s4) + var(--gesture-h) + var(--s4)); visibility: hidden; pointer-events: none;
+  transition: translate var(--m-exit-d, 200ms) var(--m-exit, cubic-bezier(.3, 0, .8, .15)), visibility 0s linear var(--m-exit-d, 200ms);
+}
+.screen.rm .readerbar { transition: opacity 150ms linear; }
+.screen.rm .readerbar.away { translate: none; opacity: 0; transition: opacity 150ms linear, visibility 0s linear 150ms; }
+/* A short fade of the page colour behind the toolbar, so lines of text never show beside it.
+   It carries the page preset's class (reading.css), and leaves with the toolbar. */
+.reader > .rsfade {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: calc(var(--z-readerbar) - 1); pointer-events: none;
+  height: calc(var(--bar-float) + 2 * var(--s4));
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--rs-bg) 0%, transparent), var(--rs-bg) 55%);
+  transition: opacity var(--m-fx-d, 200ms) linear;
+}
+.readerbar.away + .rsfade { opacity: 0; }
+.vb .readerbar { background: var(--primary-container); color: var(--on-primary-container); }
+/* The view toggle fills the bar's 48 dp target height in both variants */
+.readerbar .cg .cb { height: 48px; }
+.readerbar .cg .cb:first-child { border-radius: 24px var(--r-s) var(--r-s) 24px; }
+.readerbar .cg .cb:last-child { border-radius: var(--r-s) 24px 24px var(--r-s); }
+.vb .readerbar .cg .cb { background: transparent; color: inherit; }
+.vb .readerbar .cg .cb.on { background: var(--primary); color: var(--on-primary); border-radius: 24px; }
+.readerbar .ib { width: 48px; height: 48px; color: inherit; }
+
+/* ---------- Docked bottom bar on secondary screens ---------- */
+.docked { flex: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--m); background: var(--surface-container); }
+.docked .btn.primary-action { flex: 1; }
+

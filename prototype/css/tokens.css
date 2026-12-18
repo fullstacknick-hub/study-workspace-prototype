@@ -1,0 +1,157 @@
+/*
+ * Material 3 tokens for the prototype.
+ *
+ * Dynamic color is simulated: Android builds the scheme from the wallpaper with
+ * HCT tonal palettes. HCT "tone" is CIELAB L*, so lch(<tone>% <chroma> <hue>) gives
+ * a close stand-in for each tonal palette step (hue and chroma differ slightly from
+ * CAM16, which is fine for a prototype). The scheme follows the "tonal spot" recipe:
+ * primary (hue, 36), secondary (hue, 16), tertiary (hue + 60, 24),
+ * neutral (hue, 6), neutral variant (hue, 8). Tone choices follow the 2025 baseline
+ * (on-container roles at tone 30 in light).
+ *
+ * --h is the seed hue. The harness sets it from a simulated "wallpaper" or from the
+ * app's fallback seed when dynamic color is off.
+ */
+:root {
+  --h: 210;            /* fallback seed hue, see the execution plan (no purple) */
+  --pc: 36;            /* primary chroma */
+  --sc: 16;            /* secondary chroma */
+  --tc: 24;            /* tertiary chroma */
+  --nc: 6;             /* neutral chroma */
+  --nvc: 8;            /* neutral variant chroma */
+  --th: calc(var(--h) + 60);
+  --eh: 27;            /* error hue */
+
+  /* Spacing: 4 dp unit, fixed steps only */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px;
+
+  /* Spacing roles. Components use these, not raw steps, so one change moves every screen. */
+  --m: 16px;             /* screen margin and keyline: 16 compact, 24 medium and wider */
+  --pane-pad: 24px;      /* detail pane, supporting pane, dialog inner padding */
+  --sheet-pad: 16px;     /* bottom-sheet inline padding (24 on medium and wider) */
+  --gap-inline: 8px;     /* between buttons or chips in a row */
+  --gap-stack: 8px;      /* heading to its content; items inside one group */
+  --gap-block: 16px;     /* field to action row; card to card */
+  --gap-section: 24px;   /* between sections (32 on medium and wider) */
+  --nav-h: 64px; --gesture-h: 20px; --fab-h: 56px; --bar-float: 64px; --rail-w: 80px;
+
+  /* Overlay sizes */
+  --sheet-max: 640px;    /* bottom sheets on wide screens, centred right of the rail */
+  --snack-min: 344px;    /* snackbar width on medium and wider; compact spans the margins */
+  --snack-max: 600px;
+  --dialog-max: 560px;
+
+  /* Stacking: one scale for every layer inside the screen */
+  --z-fab: 5; --z-fabmenu-scrim: 6; --z-fabmenu: 7; --z-readerbar: 15; --z-seltb: 20;
+  --z-scrim: 25; --z-sheet: 30; --z-snack: 40; --z-menu: 45; --z-dialog: 50;
+  --z-stack-scrim: 51; --z-stack: 52;   /* a dialog stacked above a sheet or dialog (AI details) */
+  --z-sysbars: 60;
+
+  /* Shape scale */
+  --r-xs: 4px; --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-li: 20px; --r-xl: 28px; --r-xli: 32px; --r-full: 999px;
+
+  /* Type: system font, Material type scale */
+  --font-ui: Roboto, "Roboto Flex", "Segoe UI", system-ui, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "Roboto Mono", "Cascadia Mono", Consolas, monospace;
+  --font-cjk-ui: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+
+  /* M3 type roles: weight size/line-height family. Tracking is separate (letter-spacing
+     is not part of the font shorthand); the role classes in components.css apply both. */
+  --type-display-l: 400 57px/64px var(--font-ui);   --ls-display-l: -.25px;
+  --type-display-m: 400 45px/52px var(--font-ui);   --ls-display-m: 0;
+  --type-display-s: 400 36px/44px var(--font-ui);   --ls-display-s: 0;
+  --type-headline-l: 400 32px/40px var(--font-ui);  --ls-headline-l: 0;
+  --type-headline-m: 400 28px/36px var(--font-ui);  --ls-headline-m: 0;
+  --type-headline-s: 400 24px/32px var(--font-ui);  --ls-headline-s: 0;
+  --type-title-l: 400 22px/28px var(--font-ui);     --ls-title-l: 0;
+  --type-title-m: 500 16px/24px var(--font-ui);     --ls-title-m: .15px;
+  --type-title-s: 500 14px/20px var(--font-ui);     --ls-title-s: .1px;
+  --type-body-l: 400 16px/24px var(--font-ui);      --ls-body-l: .5px;
+  --type-body-m: 400 14px/20px var(--font-ui);      --ls-body-m: .25px;
+  --type-body-s: 400 12px/16px var(--font-ui);      --ls-body-s: .4px;
+  --type-label-l: 500 14px/20px var(--font-ui);     --ls-label-l: .1px;
+  --type-label-m: 500 12px/16px var(--font-ui);     --ls-label-m: .5px;
+  --type-label-s: 500 11px/16px var(--font-ui);     --ls-label-s: .5px;   /* badges only: nothing a student reads is below 12px */
+}
+/* Wider windows: 24 dp margins and roomier sections. The width class sits on #screen
+   (and on #appbody), so sheets and snackbars in #overlay inherit it. */
+.wc-medium, .wc-expanded, .wc-large, .wc-xlarge { --m: 24px; --sheet-pad: 24px; --gap-section: 32px; }
+.vb { --fab-h: 80px; --rail-w: 96px; }
+
+/* Light scheme */
+.scheme-light {
+  color-scheme: light;
+  --primary: lch(40% var(--pc) var(--h));
+  --on-primary: lch(100% 0 0);
+  --primary-container: lch(90% calc(var(--pc) * .6) var(--h));
+  --on-primary-container: lch(30% var(--pc) var(--h));
+  --secondary: lch(40% var(--sc) var(--h));
+  --on-secondary: lch(100% 0 0);
+  --secondary-container: lch(90% var(--sc) var(--h));
+  --on-secondary-container: lch(30% var(--sc) var(--h));
+  --tertiary: lch(40% var(--tc) var(--th));
+  --on-tertiary: lch(100% 0 0);
+  --tertiary-container: lch(90% var(--tc) var(--th));
+  --on-tertiary-container: lch(30% var(--tc) var(--th));
+  --error: lch(40% 70 var(--eh));
+  --on-error: lch(100% 0 0);
+  --error-container: lch(90% 22 var(--eh));
+  --on-error-container: lch(30% 60 var(--eh));
+
+  --surface: lch(98% var(--nc) var(--h));
+  --surface-dim: lch(87% var(--nc) var(--h));
+  --surface-bright: lch(98% var(--nc) var(--h));
+  --surface-lowest: lch(100% 0 0);
+  --surface-low: lch(96% var(--nc) var(--h));
+  --surface-container: lch(94% var(--nc) var(--h));
+  --surface-high: lch(92% var(--nc) var(--h));
+  --surface-highest: lch(90% var(--nc) var(--h));
+  --on-surface: lch(10% var(--nc) var(--h));
+  --on-surface-variant: lch(30% var(--nvc) var(--h));
+  --outline: lch(50% var(--nvc) var(--h));
+  --outline-variant: lch(80% var(--nvc) var(--h));
+  --inverse-surface: lch(20% var(--nc) var(--h));
+  --inverse-on-surface: lch(95% var(--nc) var(--h));
+  --inverse-primary: lch(80% var(--pc) var(--h));
+  --scrim: rgb(0 0 0 / .32);
+  --shadow: rgb(0 0 0 / .18);
+}
+
+/* Dark scheme */
+.scheme-dark {
+  color-scheme: dark;
+  --primary: lch(80% var(--pc) var(--h));
+  --on-primary: lch(20% var(--pc) var(--h));
+  --primary-container: lch(30% var(--pc) var(--h));
+  --on-primary-container: lch(90% calc(var(--pc) * .6) var(--h));
+  --secondary: lch(80% var(--sc) var(--h));
+  --on-secondary: lch(20% var(--sc) var(--h));
+  --secondary-container: lch(30% var(--sc) var(--h));
+  --on-secondary-container: lch(90% var(--sc) var(--h));
+  --tertiary: lch(80% var(--tc) var(--th));
+  --on-tertiary: lch(20% var(--tc) var(--th));
+  --tertiary-container: lch(30% var(--tc) var(--th));
+  --on-tertiary-container: lch(90% var(--tc) var(--th));
+  --error: lch(80% 40 var(--eh));
+  --on-error: lch(20% 50 var(--eh));
+  --error-container: lch(30% 60 var(--eh));
+  --on-error-container: lch(90% 22 var(--eh));
+
+  --surface: lch(6% var(--nc) var(--h));
+  --surface-dim: lch(6% var(--nc) var(--h));
+  --surface-bright: lch(24% var(--nc) var(--h));
+  --surface-lowest: lch(4% var(--nc) var(--h));
+  --surface-low: lch(10% var(--nc) var(--h));
+  --surface-container: lch(12% var(--nc) var(--h));
+  --surface-high: lch(17% var(--nc) var(--h));
+  --surface-highest: lch(22% var(--nc) var(--h));
+  --on-surface: lch(90% var(--nc) var(--h));
+  --on-surface-variant: lch(80% var(--nvc) var(--h));
+  --outline: lch(60% var(--nvc) var(--h));
+  --outline-variant: lch(30% var(--nvc) var(--h));
+  --inverse-surface: lch(90% var(--nc) var(--h));
+  --inverse-on-surface: lch(20% var(--nc) var(--h));
+  --inverse-primary: lch(40% var(--pc) var(--h));
+  --scrim: rgb(0 0 0 / .5);
+  --shadow: rgb(0 0 0 / .5);
+}

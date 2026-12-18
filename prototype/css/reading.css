@@ -1,0 +1,77 @@
+/*
+ * The reading surface. Fixed presets, independent of dynamic color.
+ * Values are set from the contrast check in the execution plan.
+ */
+.rs, .rsfade {   /* .rsfade: the fade behind the reader toolbar shares the page preset */
+  --rs-bg: #FFFFFF; --rs-ink: #1A1A1A; --rs-sub: #5E5E5E; --rs-rule: #E3E3E3; --rs-outline: #1A1A1A;
+  --hl-yellow: #FFF07A; --hl-green: #86C98A; --hl-blue: #CCE4FA; --hl-pink: #F09ABB; /* research 02, item 7: text 8.3:1 or better, CVD-separated */
+  --rs-size: 17px; --rs-lh-latin: 1.5; --rs-lh-cjk: 1.7; --rs-gap: 1.1; /* paragraph gap in em, range 0.5-2 (WCAG 1.4.12) */
+  --rs-measure-latin: 66ch; --rs-measure-cjk: 34em;
+  --rs-font-latin: Literata, "Iowan Old Style", Georgia, Cambria, serif;
+  --rs-font-cjk: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: var(--rs-bg); color: var(--rs-ink);
+  letter-spacing: normal; /* body text is never tracked; only the UI labels inside carry their role's tracking */
+}
+/* Rule: inside .rs use only --rs-* colours. The page preset need not match the app theme
+   (dark app, Sepia page), so app roles such as --on-surface-variant or --primary can fall
+   to 1.3:1 on the page (critic, reading presets). */
+.rs .muted, .rs .caution, .rs .caution .ic { color: var(--rs-sub); }
+.rs .linkbtn { color: var(--rs-ink); }
+.rs .tag { color: var(--rs-sub); border-color: var(--rs-sub); background: transparent; }
+.rs :focus-visible { outline-color: var(--rs-outline); }
+:is(.rs, .rsfade).sepia {
+  --rs-bg: #F4ECD8; --rs-ink: #5B4636; --rs-sub: #6E5A48; --rs-rule: #E2D6BC; --rs-outline: #5B4636;
+  --hl-yellow: #F6E08E; --hl-green: #AEC593; --hl-blue: #D5E1EA; --hl-pink: #E3AFBA;
+}
+:is(.rs, .rsfade).green {
+  --rs-bg: #D3EBCF; --rs-ink: #1F2E22; --rs-sub: #3F5442; --rs-rule: #BCD6B8; --rs-outline: #1F2E22;
+  --hl-yellow: #F1E58E; --hl-green: #A9D9A4; --hl-blue: #B9D7E8; --hl-pink: #EFC6CF;
+}
+:is(.rs, .rsfade).dark {
+  --rs-bg: #121212; --rs-ink: #E0E0E0; --rs-sub: #A8A8A8; --rs-rule: #2C2C2C; --rs-outline: #E0E0E0;
+  --hl-yellow: #6A5E22; --hl-green: #1B4026; --hl-blue: #335A80; --hl-pink: #4E2240;
+}
+.rs.measure-narrow { --rs-measure-latin: 56ch; --rs-measure-cjk: 26em; }
+.rs.measure-wide { --rs-measure-latin: 74ch; --rs-measure-cjk: 40em; }
+
+.rs .col { max-width: var(--rs-measure-latin); margin: 0 auto; }
+/* Side by side: two measures and a gutter, so Line width still applies (was max-width:none inline) */
+.rs .col.sbs { max-width: calc(2 * var(--rs-measure-latin) + var(--s8)); }
+.rs .para {
+  font-family: var(--rs-font-latin); font-size: var(--rs-size); line-height: var(--rs-lh-latin);
+  margin: 0 0 calc(var(--rs-size) * var(--rs-gap));
+  text-align: left; hyphens: manual; position: relative; border-radius: 4px;
+}
+.rs .para.zh, .rs .zh {
+  font-family: var(--rs-font-cjk); line-height: var(--rs-lh-cjk);
+  text-align: justify; text-justify: inter-character; /* CJK is set justified; Latin never is */
+}
+.rs .zh-size { font-size: calc(var(--rs-size) * .94); }
+.rs .zh .zt { display: block; text-indent: 2em; } /* clreq: 2-character first-line indent for Chinese body text */
+/* Passage headings (class rsh, not .sec, which is the app's section-row layout) */
+.rs h3.rsh { font-family: var(--rs-font-latin); font-size: calc(var(--rs-size) * 1.18); line-height: 1.3; font-weight: 600; margin: var(--s2) 0 var(--s3); }
+
+/* Paragraph pairing in the bilingual view */
+.rs .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s8); }
+.rs .pair > .para { align-self: start; }
+.rs .pair.sel > .para { background: color-mix(in srgb, var(--rs-ink) 6%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rs-ink) 6%, transparent); }
+.rs .inter .zh { color: var(--rs-sub); margin-top: calc(var(--rs-size) * -.25); }
+.rs .zh .marks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 2px; font-family: var(--font-ui); }
+/* Column heads in side by side: label-medium in the UI face */
+.rs .colhead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s8); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--rs-sub); margin-bottom: var(--s3); }.rs .pageblock { font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--rs-sub); display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); }
+.rs .pageblock .btn { color: var(--rs-ink); border-color: var(--rs-rule); }
+.rs .para.selp, .rs .inter:has(.selp) .zh { background: color-mix(in srgb, var(--rs-ink) 6%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rs-ink) 6%, transparent); }
+.rs .term-locked { text-decoration: underline dotted; text-underline-offset: 4px; }
+.rs .zh .caution { color: var(--rs-sub); display: inline-flex; margin-bottom: 2px; }
+
+/* Highlighters (text stays the preset's ink color) */
+.rs mark { color: inherit; border-radius: 2px; padding: 0 1px; }
+.rs mark.y { background: var(--hl-yellow); }
+.rs mark.g { background: var(--hl-green); }
+.rs mark.b { background: var(--hl-blue); }
+.rs mark.p { background: var(--hl-pink); }
+.rs b.def { font-weight: 650; }
+
+/* Confusion marker sits at the start of the paragraph it describes */
+.rs .pmark { display: inline-flex; vertical-align: -3px; margin-right: 4px; color: var(--rs-sub); }
+.rs .pmark .ic { font-size: 18px; }

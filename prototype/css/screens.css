@@ -1,0 +1,320 @@
+/*
+ * Screen layouts. Width classes (wc-compact, wc-medium, wc-expanded, wc-large, wc-xlarge)
+ * sit on #screen and on #appbody, so screens and overlays read the same keylines.
+ *
+ * Rules of this file (SP, TY passes):
+ * - No inline spacing in screens.js: every gap is a class here or a role in components.css.
+ * - Horizontal: one keyline per container (--m: 16 compact, 24 wider). A container that pads
+ *   owns the keyline; rows inside it add none.
+ * - Vertical: 8 dp inside a group, 16 dp from a field or text to its actions, 24 dp (32 on
+ *   tablets) between sections. Headings carry their own space above.
+ * - Type: every text maps to an M3 role (tokens.css); nothing a student reads is below 12 px.
+ */
+
+.appbody { flex: 1; display: flex; min-height: 0; position: relative; background: var(--surface); }
+.appbody.col { flex-direction: column; }
+.main { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+/* Every scroll area ends with room to breathe, and clears the FAB where there is one (SP-10) */
+.scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding-bottom: var(--s6); }
+.scroll:has(~ .fab) { padding-bottom: calc(var(--fab-h) + 2 * var(--s4)); }
+.pad { padding: 0 var(--m); }
+
+/* ---------- Vertical rhythm ---------- */
+/* Flowing containers stack their children 8 dp apart. Zero specificity: any component that
+   sets its own margin (fields, action rows, answers, sub-sections, headings) wins. */
+:where(.block, .result, .pbody, .subsec, .aibox, .judged, .final, .gdetail, .srcd, .card) > :where(* + *) { margin-top: var(--gap-stack); }
+/* Section blocks: the screen margin left and right; sections 24 (tablets 32) apart */
+.block { padding: 0 var(--m); }
+.block + .block, .cardhead + .block { margin-top: var(--gap-section); }
+.block.top { padding-top: var(--s4); }   /* the first block of a single-column screen */
+.block .block { padding-inline: 0; }
+/* A sub-section inside a block (attempt, self-explanation, follow-up, claim results) */
+.subsec { margin-top: var(--s6); }
+
+/* In-content headings (TY-6). Default title-small: a subheader right above a list or a
+   control ("Help", "Sources", "Page"). .lg is title-medium: a heading that introduces prose
+   or a form ("Your attempt first", "One more question", Progress sections). */
+.tb-h { margin: var(--s6) 0 var(--s2); font: var(--type-title-s); letter-spacing: var(--ls-title-s); color: var(--on-surface); }
+.tb-h.lg { font: var(--type-title-m); letter-spacing: var(--ls-title-m); }
+.tb-h:first-child { margin-top: 0; }
+.aibox .tb-h { margin: var(--s4) 0 var(--s1); }
+.aibox .hdr + .tb-h { margin-top: var(--s2); }
+
+/* Action rows: buttons of different heights share a centre line (SP-12); a leading text
+   button puts its label on the keyline, not its padding */
+.exits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s4); }
+.exits:first-child { margin-top: 0; }
+.exits > .btn.text:first-child { margin-left: calc(var(--s3) * -1); }
+.dialog .exits > .btn.text:first-child, .acts > .btn.text:first-child { margin-left: 0; }
+.btn.text.flushl { margin-left: calc(var(--s3) * -1); }
+/* A trailing text button in the app bar sits 4 dp in, like an icon button */
+.tab > .btn.text.trail-btn { margin-right: var(--s1); }
+
+/* Icon + text on one line (saved attempt, glossary source) */
+.iconline { display: flex; gap: var(--s2); align-items: flex-start; }
+.iconline > .ic { margin-top: 0; color: var(--on-surface-variant); }
+
+/* Prompt of a check or a teach-back: title-large (TY-7) */
+.prompt { font: var(--type-title-l); letter-spacing: var(--ls-title-l); color: var(--on-surface); }
+.langpick { display: flex; width: fit-content; margin-top: var(--s4); }
+
+/* ---------- List-detail and supporting panes ---------- */
+.panes { flex: 1; display: flex; gap: var(--s6); padding: 0 var(--s6) var(--s6) 0; min-height: 0; }
+.panes > .listpane { width: 360px; flex: none; display: flex; flex-direction: column; min-height: 0; }
+.wc-large .panes > .listpane, .wc-xlarge .panes > .listpane { width: 412px; }
+.panes > .detailpane { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--surface-low); border-radius: var(--r-l); overflow: hidden; }
+.panes > .detailpane.plain { background: transparent; }
+/* One inset for every detail pane (SP-21); the content inside owns no extra keyline */
+.detailpane .scroll { padding: var(--s6); }
+.detailpane .scroll :is(.cardhead, .block, .sec, .empty) { padding-inline: 0; }
+.detailpane .cardhead { padding-top: 0; }
+/* Very wide windows: the detail never runs past a readable width (critic: xlarge) */
+:where(.detailpane .scroll > *) { max-width: 840px; }
+
+/* ---------- Section titles (Today, Library, Projects) ---------- */
+.sec { display: flex; align-items: center; gap: var(--s2); padding: var(--s6) var(--m) var(--s2); }
+.sec h2 { flex: 1; font: var(--type-title-s); letter-spacing: var(--ls-title-s); color: var(--on-surface-variant); }
+.vb .sec h2 { font: var(--type-title-m); letter-spacing: var(--ls-title-m); color: var(--on-surface); }
+.sec > .btn.text:last-child { margin-right: calc(var(--s3) * -1); }   /* label on the right keyline */
+/* Course header: name on its own line, counts as supporting text under it (TY-9) */
+.sec-stack { flex-direction: column; align-items: flex-start; gap: 2px; }
+.sec-stack > h2 { flex: none; }
+/* Inside panes, sheets and dialogs the container owns the keyline and the top space */
+:is(.pbody, .sbody, .dialog) .sec { padding: var(--s4) 0 var(--s2); }
+:is(.pbody, .sbody, .dialog) .sec:first-child, .result > h3 + .sec { padding-top: 0; }
+
+/* Progress line: counts per state, icon + number + label, never colour alone */
+.progline { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); padding: var(--s2) var(--m) 0; }
+.progline .ms { color: var(--on-surface); }
+
+/* ---------- Today ---------- */
+.lede { padding: var(--s2) var(--m) 0; }
+.lede .big { font: var(--type-headline-m); letter-spacing: var(--ls-headline-m); }
+.vb .lede .big { font: var(--type-headline-l); letter-spacing: var(--ls-headline-l); }
+.lede .big + * { margin-top: var(--s1); }
+.cta { padding: var(--s4) var(--m) var(--s2); display: flex; gap: var(--s2); flex-wrap: wrap; }
+/* Card questions are never cut (TY-10): the row grows; the icon lines up with the first line */
+.li .hd.card-q { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.li.cq { align-items: flex-start; padding-top: var(--s3); padding-bottom: var(--s3); }
+.li.cq > .lead { margin-top: 2px; }
+.empty .t-tm { color: var(--on-surface); }
+
+/* ---------- Source thumbnails: the student's own pages (no text inside) ---------- */
+.thumb {
+  width: 40px; height: 52px; border-radius: var(--r-xs); background: var(--surface-lowest);
+  border: 1px solid var(--outline-variant); display: grid; align-content: start; gap: 2px;
+  padding: 4px; overflow: hidden; color: var(--on-surface-variant);
+}
+.thumb i { display: block; height: 2px; background: var(--outline-variant); border-radius: 1px; width: 100%; }
+.thumb i.s { width: 60%; }
+.thumb.slides { width: 52px; height: 40px; }
+.thumb.photo { background: lch(80% 6 70); }
+.thumb.note { background: var(--surface-highest); }
+/* Source detail: a larger page, drawn at size rather than scaled */
+.thumb.lg { width: 64px; height: 84px; padding: 7px; gap: 4px; border-radius: var(--r-s); flex: none; }
+.thumb.lg.slides { width: 84px; height: 64px; }
+.thumb.lg i { height: 3px; }
+/* Document titles use the student's reading face (a design choice, TY-11) */
+.doc-title, .li .hd.doc-title { font-family: var(--title-font, var(--font-ui)); }
+
+/* ---------- Library ---------- */
+.searchrow { padding-block: var(--s2); }
+/* Filter chips: one row that scrolls sideways (SP-24) */
+.optrow.scrollx { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: var(--s3) var(--s2); scroll-padding-inline: var(--m); }
+.optrow.scrollx .chip { flex: none; }
+/* Glossary row details line up with the row text: row inset + 24 icon + 16 gap */
+.gdetail { padding: 0 var(--li-pad, var(--m)) var(--s4) calc(var(--li-pad, var(--m)) + 40px); }
+.vb .group { --li-pad: var(--s4); }
+.va .listpane { --li-pad: var(--s3); }
+.gdetail .li { padding-inline: 0; }
+/* Source detail header */
+.srchead { display: flex; gap: var(--s5); align-items: flex-start; }
+.srchead .info { flex: 1; min-width: 0; }
+.srchead .info > * + * { margin-top: var(--s1); }
+.srchead .lp { max-width: 240px; margin-top: var(--s3); }
+.srcd > .exits { margin-top: var(--s5); }
+
+/* Rows that open a source anchor: 48 dp, the location in on-surface, the snippet muted */
+.li.src-row { min-height: 48px; }
+.src-row .body > .sp:first-child { color: var(--on-surface); }
+.li.sel.src-row .body > .sp:first-child { color: inherit; }
+
+/* ---------- Card screen ---------- */
+.cardhead { padding: var(--s4) var(--m) 0; display: grid; gap: var(--s2); }
+.cardhead .q { font: var(--type-title-l); letter-spacing: var(--ls-title-l); color: var(--on-surface); }
+.vb .cardhead .q { font: var(--type-headline-s); letter-spacing: var(--ls-headline-s); }
+/* During a check the prompt is the question to answer; the card's own title steps down to
+   title-medium, so the two never read as one level */
+.cardhead .q.sm, .vb .cardhead .q.sm { font: var(--type-title-m); letter-spacing: var(--ls-title-m); color: var(--on-surface-variant); }
+.cardhead .note { font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--on-surface-variant); }
+.cardhead .reason { margin: 0; }
+.cardmeta { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+.reason { display: flex; gap: var(--s2); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--secondary-container); color: var(--on-secondary-container); font: var(--type-body-m); letter-spacing: var(--ls-body-m); margin: var(--s4) 0 0; }
+.reason .ovl { display: block; margin-bottom: 2px; }
+.anchors { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.anchor-row { display: flex; gap: var(--s2); align-items: flex-start; font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--on-surface-variant); }
+.anchors-list { display: grid; gap: var(--s2); }
+/* Docked action: full width on phones; on wider windows content width at the end of the
+   text column (SP-9; .appbody so the rule never matches on phones) */
+.docked .dk { display: flex; gap: var(--s2); }
+.appbody:not(.wc-compact) .docked .dk { justify-content: flex-end; }
+.appbody:not(.wc-compact) .docked .btn.primary-action { flex: none; min-width: 200px; }
+
+/* Help-off notice (check without help, teach-back) */
+.helpoff { display: flex; gap: var(--s2); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--surface-container); font: var(--type-body-m); letter-spacing: var(--ls-body-m); }
+.helpoff > .ic { flex: none; color: var(--on-surface-variant); }
+
+/* ---------- Judged results (check, teach-back) ---------- */
+.judged { margin-top: var(--s4); }
+.judged > .reason { margin-top: var(--s3); }
+.final { margin-top: var(--s4); }
+.final > .reason { margin: 0; }
+.tb-list { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s2); }
+.tb-list:last-child { margin-bottom: 0; }
+.tb-list li { display: flex; gap: var(--s2); align-items: flex-start; font: var(--type-body-m); letter-spacing: var(--ls-body-m); }
+.tb-list .ic { font-size: 20px; }
+/* The quote that proves a decision: its own muted line, marked as a quote (TY-21) */
+.tb-list .kp { display: block; }
+.tb-list .kq { display: block; margin-top: var(--s1); padding-left: var(--s2); border-left: 2px solid var(--outline-variant); color: var(--on-surface-variant); }
+/* Small text keeps a readable measure in wide panes (about 70 characters) */
+.tb-list li > span, .aibox > p { max-width: 70ch; }
+/* A second, muted line under a list entry (date and state change in Progress) */
+.tb-list .meta { display: block; margin-top: 2px; font: var(--type-body-s); letter-spacing: var(--ls-body-s); color: var(--on-surface-variant); }
+.tb-list.hist { margin-top: var(--s3); }
+
+/* ---------- Teach-back ---------- */
+.tbcard { margin-bottom: var(--s4); }
+.tbcard > * + * { margin-top: var(--s1); }
+
+/* ---------- Reader ---------- */
+.reader { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+/* The bottom padding clears the floating toolbar and its margins; no spacer div (SP-10) */
+.reader .rs { flex: 1; overflow-y: auto; min-height: 0; padding: var(--s6) var(--m) calc(var(--bar-float) + 2 * var(--s4)); }
+:is(.wc-medium, .wc-expanded, .wc-large, .wc-xlarge) .reader .rs { padding: var(--s8) var(--s8) calc(var(--bar-float) + 2 * var(--s4)) var(--s12); }
+.pg { display: flex; align-items: center; gap: var(--s2); margin: var(--s6) 0 var(--s3); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--rs-sub); }
+.pg:first-child { margin-top: 0; }
+.pg hr { flex: 1; border: 0; height: 1px; background: var(--rs-rule); }
+.rs .para.tap { cursor: pointer; }
+.rs .para.hidden-orig { display: none; }
+.rs .empty { padding-inline: 0; color: var(--rs-sub); }
+
+/* Supporting pane: one occupant and a switcher. Its width is --pane2-w, set from the same
+   constant that sideBySideFits() uses (screens.js PANE2_W). */
+.reader-wrap { flex: 1; display: flex; min-height: 0; }
+.reader-wrap > .pane2 { width: var(--pane2-w, 400px); flex: none; margin: 0 var(--s6) var(--s6) 0; }
+/* The four occupants fit the 400 and 440 dp panes without scrolling: 4 dp gaps, 12 dp chip
+   padding, no check icon (the selected chip is filled, as a tab). The vertical padding keeps
+   the chips' 48 dp touch areas inside the row, which clips them as a scroll container. */
+.pane2 .phd:has(> .switcher) { padding-left: var(--s4); }
+.pane2 .switcher {
+  flex: 1; min-width: 0; display: flex; gap: var(--s1); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  padding-block: var(--s2);
+}
+.pane2 .switcher .chip { flex: none; padding-inline: var(--s3); }
+.pane2 .phd .title { flex: 1; }
+.pbody .result > h3:first-child { margin: var(--s2) 0 var(--s4); }
+.pbody .empty { padding-inline: 0; }
+/* Related material: a stack of outlined cards */
+.rel { display: grid; gap: var(--s2); }
+.rel .card > * + * { margin-top: var(--s1); }
+/* Highlighter colour keys in the Notes pane (outside the reading surface) */
+mark.hlkey { padding: 0 6px; border-radius: 2px; color: #1A1A1A; background: #FFF07A; }
+mark.hlkey.g { background: #86C98A; }
+mark.hlkey.b { background: #CCE4FA; }
+mark.hlkey.p { background: #F09ABB; }
+
+/* ---------- Results (sheet, dialog, pane) ---------- */
+.result > h3 { font: var(--type-title-l); letter-spacing: var(--ls-title-l); margin: 0 0 var(--s4); }
+.result > .cardmeta { margin-top: 0; }
+.result .block { padding: 0; }
+.result > .block { margin-top: var(--s4); }
+.result .presets { padding-inline: 0; }
+:is(.block, .result) .optrow { padding: 0; }
+/* The calculation expression read by the model: body-large mono (TY-7) */
+.expr { font: 400 16px/24px var(--font-mono); letter-spacing: 0; }
+.aibox > .optrow { padding: 0; }
+/* Reading settings */
+.rset .tb-h { margin-top: var(--s5); }
+.rset .tb-h:first-child, .rset > h3 + .tb-h { margin-top: 0; }
+.fontbtn {
+  min-height: 48px; padding: 0 var(--s4); border: 1px solid var(--outline-variant); border-radius: var(--r-m);
+  font-size: 16px; line-height: 24px; letter-spacing: normal;   /* the specimen: family comes inline */
+}
+/* A face the page cannot load says so under its specimen (TY-M2), in the UI type */
+.fontbtn:has(.fnote) { padding-block: var(--s1); text-align: left; }
+.fontbtn .fnote { display: block; font: var(--type-body-s); letter-spacing: var(--ls-body-s); color: var(--on-surface-variant); }
+.fontbtn.on { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+/* Five presets on one row at every width (SP-18) */
+.presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); padding: var(--s2) var(--m); }
+.preset { height: 64px; border-radius: var(--r-m); border: 1px solid var(--outline-variant); display: grid; place-items: center; font: var(--type-label-l); letter-spacing: var(--ls-label-l); }
+.preset.on { outline: 2px solid var(--primary); outline-offset: 2px; }
+.preset.auto .plbl { background: var(--surface); color: var(--on-surface); padding: 0 4px; border-radius: var(--r-xs); }
+
+/* Code-computed calculation and other tables (TY-15) */
+.steps { width: 100%; border-collapse: collapse; font: 400 14px/20px var(--font-mono); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.steps.prose { font-family: var(--font-ui); }
+.steps th { font: var(--type-label-l); letter-spacing: var(--ls-label-l); color: var(--on-surface-variant); text-align: left; padding: var(--s2) var(--s2) var(--s2) 0; border-bottom: 1px solid var(--outline); }
+.steps td { padding: var(--s2) var(--s2) var(--s2) 0; border-bottom: 1px solid var(--outline-variant); vertical-align: top; }
+.steps:not(.prose) td:first-child { color: var(--on-surface-variant); white-space: nowrap; }
+
+/* ---------- Ask ---------- */
+/* The question bar is a button back to the search. The question wraps, so all of it shows;
+   a taller bar keeps the 28 dp corners of the 56 dp one. */
+.search.askq { width: 100%; height: auto; min-height: 56px; border-radius: var(--r-xl); text-align: left; gap: 0; padding-right: var(--s4); color: var(--on-surface-variant); }
+.search.askq > .ic:last-child { margin: 0 0 0 var(--s3); }
+.search.askq .q { color: var(--on-surface); }
+
+/* ---------- Progress (TY-16) ---------- */
+.bars { display: grid; gap: var(--s3); }
+.bar { display: grid; grid-template-columns: 124px 1fr 32px; gap: var(--s3); align-items: center; font: var(--type-body-m); letter-spacing: var(--ls-body-m); }
+.bar .ms { font: var(--type-label-l); letter-spacing: var(--ls-label-l); color: var(--on-surface); }
+.bar .ms .ic { font-size: 20px; }
+.bar .trk { height: 12px; background: var(--surface-highest); border-radius: 6px; overflow: hidden; }
+.bar .trk i { display: block; height: 100%; background: var(--primary); border-radius: 6px; }
+.bar > .n { font: var(--type-label-l); letter-spacing: var(--ls-label-l); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Projects ---------- */
+.foot { padding-top: var(--s4); }
+.projdraft { padding-top: var(--s4); }
+.detailpane .projdraft { padding-top: 0; }
+.draft { display: grid; gap: var(--s4); margin-top: var(--s4); }
+.draft h3 { margin: var(--s2) 0 0; font: var(--type-title-m); letter-spacing: var(--ls-title-m); }
+/* The student's prose follows the reading font and size (TY-M3); no UI tracking */
+.draft p { margin: 0; font-family: var(--rs-font-latin, Literata), Georgia, serif; font-size: var(--rs-size, 17px); line-height: 1.6; letter-spacing: normal; }
+.claim { border-radius: 2px; }
+.claim.st-none { text-decoration: underline wavy var(--on-surface-variant); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.claim.st-partly { text-decoration: underline dashed var(--on-surface-variant); text-underline-offset: 4px; }
+.claim.st-own { font-style: italic; }
+.claim.st-supported { text-decoration: none; }
+.claimres { display: grid; gap: var(--s2); }
+.claimres .cr { display: grid; gap: var(--s1); padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--surface); border: 1px solid var(--outline-variant); }
+.claimres .cr .st { display: inline-flex; gap: var(--s1); align-items: center; font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
+.claimres .cr .st .ic { font-size: 18px; }
+.claimres .cr .tx { font: var(--type-body-m); letter-spacing: var(--ls-body-m); }
+.claimres .cr .exits { margin-top: var(--s1); }
+/* Claim-status marker before each sentence: a small UI chip, never serif prose (TY-11) */
+.status { display: inline-flex; align-items: center; gap: var(--s1); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
+.status .ic { font-size: 16px; }
+/* Centred on the text line (middle = baseline + half the x-height), not on the icon's box */
+.claimmark { display: inline-block; vertical-align: middle; line-height: 18px; margin-top: -3px; }
+.claimmark .status {
+  margin-right: 2px; padding: 0 6px; height: 20px;
+  border: 1px solid var(--outline-variant); border-radius: var(--r-xs); font-family: var(--font-ui);
+}
+.evid { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; }
+
+/* ---------- Settings ---------- */
+.setrow { display: flex; align-items: center; gap: var(--s4); min-height: 56px; padding: var(--s2) var(--m); }
+button.setrow { width: 100%; text-align: left; }
+.setrow .body { flex: 1; display: grid; gap: 2px; }
+.setrow > .ic { color: var(--on-surface-variant); }
+.optrow { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s2) var(--m); }
+.settings > p.pad { margin-bottom: var(--s2); }
+/* 16 dp between a subhead and the first field outline under it (the label overhangs 8) */
+.subhead + .pad > .tf:first-child { margin-top: var(--s4); }
+
+/* ---------- Font test (TY-15) ---------- */
+.ft-step { margin-bottom: var(--s1); }
+.ft-pass { font-size: 18px; line-height: 1.55; letter-spacing: normal; margin: var(--s4) 0; }
+.ft-table { margin-top: var(--s4); }
+.ft-table th:not(:first-child) { letter-spacing: normal; }
