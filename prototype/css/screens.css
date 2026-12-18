@@ -30,6 +30,11 @@
 .block .block { padding-inline: 0; }
 /* A sub-section inside a block (attempt, self-explanation, follow-up, claim results) */
 .subsec { margin-top: var(--s6); }
+/* A field with its button, keyed so it collapses once answered (screens.js). The same 16 dp
+   above the outline as a bare field, but 8 of it is padding, so the label's 8 dp overhang
+   stays inside the box that the collapse clips. */
+.fgrp { margin-top: var(--s2); padding-top: var(--s2); }
+.fgrp > .tf:first-child { margin-top: 0; }
 
 /* In-content headings (TY-6). Default title-small: a subheader right above a list or a
    control ("Help", "Sources", "Page"). .lg is title-medium: a heading that introduces prose
@@ -76,6 +81,9 @@
 .sec h2 { flex: 1; font: var(--type-title-s); letter-spacing: var(--ls-title-s); color: var(--on-surface-variant); }
 .vb .sec h2 { font: var(--type-title-m); letter-spacing: var(--ls-title-m); color: var(--on-surface); }
 .sec > .btn.text:last-child { margin-right: calc(var(--s3) * -1); }   /* label on the right keyline */
+/* A trailing text button must not set the row's height, so the header measures 52 dp like the
+   others; it keeps its drawn 40 dp and its 48 dp target (::after), over the header's padding. */
+.sec > .btn.text { margin-block: -10px; }
 /* Course header: name on its own line, counts as supporting text under it (TY-9) */
 .sec-stack { flex-direction: column; align-items: flex-start; gap: 2px; }
 .sec-stack > h2 { flex: none; }
@@ -93,7 +101,8 @@
 .vb .lede .big { font: var(--type-headline-l); letter-spacing: var(--ls-headline-l); }
 .lede .big + * { margin-top: var(--s1); }
 .cta { padding: var(--s4) var(--m) var(--s2); display: flex; gap: var(--s2); flex-wrap: wrap; }
-/* Card questions are never cut (TY-10): the row grows; the icon lines up with the first line */
+/* Card questions are never cut (TY-10): the row grows; the icon lines up with the first line.
+   .cq also goes on any other row whose text can wrap past two lines (M3: top-aligned from 3). */
 .li .hd.card-q { display: block; -webkit-line-clamp: unset; overflow: visible; }
 .li.cq { align-items: flex-start; padding-top: var(--s3); padding-bottom: var(--s3); }
 .li.cq > .lead { margin-top: 2px; }
@@ -286,7 +295,10 @@ mark.hlkey.p { background: #F09ABB; }
 .claim.st-partly { text-decoration: underline dashed var(--on-surface-variant); text-underline-offset: 4px; }
 .claim.st-own { font-style: italic; }
 .claim.st-supported { text-decoration: none; }
-.claimres { display: grid; gap: var(--s2); }
+/* Rows 8 dp apart by margin, not grid gap, so a row that collapses (motion.js) takes its
+   spacing with it instead of leaving it to snap shut at the end */
+.claimres { display: grid; }
+.claimres > * + * { margin-top: var(--s2); }
 .claimres .cr { display: grid; gap: var(--s1); padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--surface); border: 1px solid var(--outline-variant); }
 .claimres .cr .st { display: inline-flex; gap: var(--s1); align-items: center; font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
 .claimres .cr .st .ic { font-size: 18px; }
@@ -296,9 +308,12 @@ mark.hlkey.p { background: #F09ABB; }
 .status { display: inline-flex; align-items: center; gap: var(--s1); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
 .status .ic { font-size: 16px; }
 /* Centred on the text line (middle = baseline + half the x-height), not on the icon's box */
-.claimmark { display: inline-block; vertical-align: middle; line-height: 18px; margin-top: -3px; }
+/* The marker owns the colour and the chip inherits it, so a status change's colour pulse on
+   the keyed marker (motion.js) shows on the chip's text and icon. */
+.claimmark { display: inline-block; vertical-align: middle; line-height: 18px; margin-top: -3px; margin-right: .25em; color: var(--on-surface-variant); }
+.claim.st-own .claimmark { font-style: normal; }   /* the marker sits inside its sentence's span (screens.js claimSpan) */
 .claimmark .status {
-  margin-right: 2px; padding: 0 6px; height: 20px;
+  color: inherit; margin-right: 2px; padding: 0 6px; height: 20px;
   border: 1px solid var(--outline-variant); border-radius: var(--r-xs); font-family: var(--font-ui);
 }
 .evid { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; }

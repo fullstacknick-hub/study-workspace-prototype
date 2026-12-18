@@ -292,15 +292,28 @@
     }
     return { x, y };
   }
-  function placeSnack() {
+  // opts.glide = false: place without motion (harness changes and screen rebuilds never animate)
+  function placeSnack(opts = {}) {
     const sn = screenEl.querySelector('#snackhost .snack');
     if (!sn) return;
     const H = screenEl.clientHeight;
     let top = H - 8; // nothing below: 16 dp from the screen edge
     screenEl.querySelectorAll('.navbar, .docked, .readerbar:not(.away), .fab, .fabmenu, .gesturebar, #overlay .sheet').forEach((el) => {
-      if (!el.closest('#ghosts') && visible(el)) top = Math.min(top, offsetIn(el).y);
+      if (el.closest('#ghosts') || !visible(el)) return;
+      // opts.sheetDy: how far a resizing sheet's top will still move (its max-height transition
+      // has only just started)
+      if (opts.sheetDy != null && el.matches('#overlay .sheet')) { top = Math.min(top, offsetIn(el).y + opts.sheetDy); return; }
+      // the FAB menu box is padded so its pills' shadows are not clipped: measure its first item
+      top = Math.min(top, offsetIn(el).y + (el.classList.contains('fabmenu') ? parseFloat(getComputedStyle(el).paddingTop) || 0 : 0));
     });
-    sn.style.setProperty('--snack-b', Math.max(16, Math.round(H - top + 8)) + 'px');
+    // A snack that was already placed glides to its new place when an obstacle opens or
+    // closes under it (FAB menu, sheet, reader toolbar); a new one just takes its place.
+    // Motion.glide plays translateY(dy) -> none and does nothing under reduced motion.
+    const b = Math.max(16, Math.round(H - top + 8));
+    const oldB = parseFloat(getComputedStyle(sn).bottom);
+    sn.style.setProperty('--snack-b', b + 'px');
+    if (opts.glide !== false && sn._b != null && Math.abs(b - oldB) > 0.5 && window.Motion && Motion.glide) Motion.glide(sn, b - oldB);
+    sn._b = b;
     // Compact: 16 dp side margins. Wider: start at the content margin past the rail.
     const rail = screenEl.querySelector('#appbody .rail');
     const left = S.wc === 'compact' ? 16 : (rail && visible(rail) ? offsetIn(rail).x + rail.offsetWidth : 0) + 24;
@@ -355,7 +368,7 @@
     restoreScroll(screenEl, scrolls);
     Screens.after && Screens.after(S, screenEl);
     stamp();
-    placeSnack();
+    placeSnack({ glide: !ctx.harness && !ctx.first });
     motion('after', ctx);
     applyInert();
     if (opts.focus) Focus.next = Focus.next || opts.focus;
@@ -384,7 +397,8 @@
   }
 
   // ---------- navigation and events ----------
-  const TOP = ['today', 'library', 'projects'];
+  // Saved state per top-level destination (route, scroll positions, back stack), keyed by the
+  // destination a route belongs to (Screens.destOf: an open project belongs to Projects).
   let navState = {};
   const App = window.App = {
     S, render, renderOverlay, persist, placeSnack,
@@ -405,14 +419,38 @@
       S.ui = {};
       render({ nav: 'back', scrolls: scrolls || null, focus: focus ? [focus] : null });
     },
-    // Top-level destinations (navigation bar, rail) keep their state: switching away saves the
-    // route and scroll positions of the one being left; switching back restores them.
+    // Top-level destinations (navigation bar, rail) keep their state, as Android's multiple
+    // back stacks do: switching away saves the route, scroll positions and back stack of the
+    // destination being left (an open project included); switching back restores them.
     switchTo(name) {
       const body = $('appbody');
-      if (TOP.includes(S.route.name)) navState[S.route.name] = { route: S.route, scrolls: body ? keepScroll(body) : [] };
-      const back = name !== S.route.name && navState[name];
-      S.history = []; S.ui = {};
+      const here = Screens.destOf(S.route);
+      if (here === name) {
+        // Reselecting the destination on its root screen scrolls it to the top (M3), with no
+        // route transition; an open Capture menu closes.
+        if (S.route.name === name) {
+          if (S.ui.fabmenu) { S.ui.fabmenu = false; render(); }
+          const sc = body && body.querySelector('.main .scroll, .main .rs');
+          if (sc) sc.scrollTo({ top: 0, behavior: MotionPref.reduced() ? 'auto' : 'smooth' });
+          return;
+        }
+        // From a screen inside it (an open project, Progress): up to its root, as Back does,
+        // to the root's place in the back stack when it is there.
+        const i = S.history.map((r) => r.name).lastIndexOf(name);
+        const r = i >= 0 ? S.history[i] : { name };
+        S.history = i >= 0 ? S.history.slice(0, i) : [];
+        const { _scroll: scrolls, _focus: focus } = r;
+        delete r._scroll; delete r._focus;
+        S.route = r; S.ui = {};
+        delete navState[name];
+        render({ nav: 'back', scrolls: scrolls || null, focus: focus ? [focus] : null });
+        return;
+      }
+      if (here) navState[here] = { route: S.route, scrolls: body ? keepScroll(body) : [], history: S.history.slice() };
+      const back = navState[name];
+      S.ui = {};
       S.route = back ? back.route : { name };
+      S.history = back ? back.history.slice() : [];
       render({ nav: 'through', scrolls: back ? back.scrolls : null });
     },
     focusAfter(...sels) { Focus.next = sels; },

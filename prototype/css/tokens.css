@@ -42,7 +42,8 @@
   --dialog-max: 560px;
 
   /* Stacking: one scale for every layer inside the screen */
-  --z-fab: 5; --z-fabmenu-scrim: 6; --z-fabmenu: 7; --z-readerbar: 15; --z-seltb: 20;
+  --z-fabmenu-scrim: 6; --z-fabmenu: 7; --z-readerbar: 15; --z-seltb: 20;
+  --z-fab: 8;   /* over its scrim and menu in both states, also while they fade out as ghosts */
   --z-scrim: 25; --z-sheet: 30; --z-snack: 40; --z-menu: 45; --z-dialog: 50;
   --z-stack-scrim: 51; --z-stack: 52;   /* a dialog stacked above a sheet or dialog (AI details) */
   --z-sysbars: 60;

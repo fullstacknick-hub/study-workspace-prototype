@@ -177,18 +177,23 @@
 /* Open: a 56 dp close button in both variants, primary colours; the label stays in the DOM,
    transparent and clipped, so the morph can fade it. A: 16 dp corners. B: a round toggle. */
 .fab[aria-expanded="true"], .vb .fab[aria-expanded="true"] {
-  z-index: var(--z-fabmenu); width: 56px; height: 56px; min-width: 56px; padding: 0 0 0 var(--s4);
+  width: 56px; height: 56px; min-width: 56px; padding: 0 0 0 var(--s4);
   border-radius: var(--r-l); background: var(--primary); color: var(--on-primary);
 }
 .vb .fab[aria-expanded="true"] { border-radius: 28px; }
 .fab[aria-expanded="true"] .flbl { opacity: 0; }
 .vb .fab[aria-expanded="true"] .ic { font-size: 24px; }
 .main > .scrim.fab-scrim { z-index: var(--z-fabmenu-scrim); background: color-mix(in srgb, var(--surface) 60%, transparent); }
-/* Items stack right-aligned, 4 dp apart, 8 dp above the 56 dp open FAB: never over it */
+/* Items stack right-aligned, 4 dp apart, 8 dp above the 56 dp open FAB: never over it. On a
+   short screen the menu scrolls inside its box, opened at its end (screens.js after()), so the
+   items nearest the FAB show. 4 dp of padding, taken back by the margin, keep the pills'
+   shadows from being clipped; the items sit exactly where they would without it. */
 .fabmenu {
   position: absolute; right: var(--s4); bottom: calc(var(--s4) + 56px + var(--s2)); z-index: var(--z-fabmenu);
   display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1);
-  max-height: calc(100% - 56px - var(--s4) - var(--s2) - var(--s4));
+  max-height: calc(100% - 56px - var(--s4) - var(--s2) - var(--s4) + 2 * var(--s1));
+  padding: var(--s1); margin: calc(var(--s1) * -1);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
 }
 .fabmenu .fmi {
   display: inline-flex; align-items: center; gap: var(--s2); flex: none;
@@ -290,6 +295,8 @@
 .tab > :is(.title, .ttl) { flex: 1; min-width: 0; padding: 0 var(--s2) 0 calc(var(--m) - var(--s1)); }
 .tab > .ib + :is(.title, .ttl) { padding-left: var(--s1); }
 .tab .title { margin: 0; font: var(--type-title-l); letter-spacing: var(--ls-title-l); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A two-line title (screens.js topbar wrap): breaks between words, ellipsizes only past line 2 */
+.tab.wrap .title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .tab .ttl { display: grid; }
 .tab .ttl > .title { padding: 0; }
 .tab .sub { font: var(--type-body-s); letter-spacing: var(--ls-body-s); color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

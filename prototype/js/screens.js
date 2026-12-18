@@ -12,6 +12,9 @@
 (function () {
   const { esc, ic, mastery, aiTag, caution, src, fmtDate, fmtWhen, quote, stateLabel, num, plural } = UI;
   const TODAY = '2026-12-17'; // the sample data's "today"
+  // Separator of metadata ("ECON 1101 · due 8 Jan"): a no-break space before the dot, so a
+  // wrapped line never starts with it.
+  const SEP = UI.NBSP + '· ';
   let S;
 
   // ---------- lookups ----------
@@ -106,13 +109,15 @@
   }
   // One title size (title-large) everywhere; a long title ellipsizes and extra facts such
   // as the reader's page range go on a subtitle line, not beside the title (TY-17).
+  // wrap: a title that is the screen's only name for its subject (a project on a phone)
+  // takes two lines instead of being cut mid-word; two 28 dp lines fit the 64 dp bar.
   // Keylines come from CSS: 16/24 dp without a navigation icon, 56 after one (SP-13).
-  function topbar({ title, back, close, actions = '', sub = '' }) {
+  function topbar({ title, back, close, actions = '', sub = '', wrap = false }) {
     const lead = back ? `<button class="ib sl" data-act="back" aria-label="Back">${ic('arrow_back')}</button>`
       : close ? `<button class="ib sl" data-act="back" aria-label="Close">${ic('close')}</button>` : '';
     // The title takes focus (tabindex -1) when a step leaves nothing better to focus (app.js).
     const t = sub ? `<div class="ttl"><h1 class="title" tabindex="-1">${esc(title)}</h1><span class="sub">${esc(sub)}</span></div>` : `<h1 class="title" tabindex="-1">${esc(title)}</h1>`;
-    return `<header class="tab">${lead}${t}${actions}</header>`;
+    return `<header class="tab${wrap ? ' wrap' : ''}">${lead}${t}${actions}</header>`;
   }
   // type="button": inside the Library search form it must never be the form's default
   // button, which Enter would press.
@@ -134,7 +139,7 @@
     // Card questions are never cut: the row grows and its icon aligns with the first line (TY-10).
     const items = rows.map((c) => `<li><button class="li two cq sl ${wide() && sel === c.id ? 'sel' : ''}" data-act="open-card" data-card="${c.id}">
         <span class="lead">${ic(due.has(c.id) ? UI.MASTERY[c.state].icon : 'task_alt')}</span>
-        <span class="body"><span class="hd card-q">${esc(c.text)}</span><span class="sp">${due.has(c.id) ? `${UI.MASTERY[c.state].label} · ${DO[c.state]}` : `Reviewed today · ${UI.MASTERY[c.state].label}`}${UI.NBSP}· <span class="nowrap">${esc(COURSE(c.courseId).code)}</span></span></span></button></li>`).join('');
+        <span class="body"><span class="hd card-q">${esc(c.text)}</span><span class="sp">${due.has(c.id) ? `${UI.MASTERY[c.state].label}${SEP}${DO[c.state]}` : `Reviewed today${SEP}${UI.MASTERY[c.state].label}`}${SEP}<span class="nowrap">${esc(COURSE(c.courseId).code)}</span></span></span></button></li>`).join('');
     const ds = S.data.deviceState.tablet;
     const cont = ds ? SRC(ds.sourceId) : null;
     const pr = S.data.projects[0];
@@ -144,8 +149,8 @@
     const nd = nextDue();
     const n0 = S.data.cards.length;
     // Nothing due: say when the next review is, not how cards are made (the student has cards).
-    const sub = q.length ? parts.join(' · ')
-      : n0 ? `${nd ? `Next review ${fmtDate(nd)} · ` : ''}${plural(n0, 'card')}`
+    const sub = q.length ? parts.join(SEP)
+      : n0 ? `${nd ? `Next review ${fmtDate(nd)}${SEP}` : ''}${plural(n0, 'card')}`
       : 'Cards appear here when you mark a passage you do not understand.';
     return `
       <div class="lede"><h2 class="big" data-mk="today-count" data-mv="${q.length}">${q.length ? `${q.length} card${q.length > 1 ? 's' : ''} to review` : 'Nothing due today'}</h2>
@@ -157,13 +162,13 @@
       ${cont ? `<div class="sec"><h2>Continue reading</h2></div>
       <div class="group"><button class="li two sl" data-act="open-source" data-src="${cont.id}" data-page="${ds.page}">
         <span class="lead">${thumb(cont)}</span>
-        <span class="body"><span class="hd">${esc(cont.title)}</span><span class="sp">Page ${ds.page} · last read on your tablet, ${fmtDate(ds.date)}</span></span>
+        <span class="body"><span class="hd">${esc(cont.title)}</span><span class="sp">Page ${ds.page}${SEP}last read on your tablet, ${fmtDate(ds.date)}</span></span>
         <span class="trail">${ic('chevron_right')}</span></button></div>` : ''}
       ${mine.length ? `<div class="sec"><h2>Assigned to you</h2></div>
-      <div class="group"><ul class="list">${mine.map((x) => `<li><button class="li two sl" data-act="open-project" data-project="${pr.id}" data-tab="board">
-        <span class="lead">${ic(BOARD[x.status].icon)}</span><span class="body"><span class="hd">${esc(x.text)}</span><span class="sp">${BOARD[x.status].label} · ${esc(shortName(pr.name))}</span></span></button></li>`).join('')}</ul></div>` : ''}
+      <div class="group"><ul class="list">${mine.map((x) => `<li><button class="li two cq sl" data-act="open-project" data-project="${pr.id}" data-tab="board">
+        <span class="lead">${ic(BOARD[x.status].icon)}</span><span class="body"><span class="hd">${esc(x.text)}</span><span class="sp">${BOARD[x.status].label}${SEP}${esc(shortName(pr.name))}</span></span></button></li>`).join('')}</ul></div>` : ''}
       ${oq.length ? `<div class="sec"><h2>Waiting for a connection</h2></div>
-      <div class="group">${oq.map((o) => `<div class="li two"><span class="lead">${ic('cloud_off')}</span><span class="body"><span class="hd">${esc(o.task)} of ${esc(SRC(o.sourceId).title)}</span><span class="sp">Asked ${esc(fmtWhen(o.made))}. It runs when you are online.</span></span></div>`).join('')}</div>` : ''}
+      <div class="group">${oq.map((o) => `<div class="li two cq"><span class="lead">${ic('cloud_off')}</span><span class="body"><span class="hd">${esc(o.task)} of ${esc(SRC(o.sourceId).title)}</span><span class="sp">Asked ${esc(fmtWhen(o.made))}. It runs when you are online.</span></span></div>`).join('')}</div>` : ''}
       <div class="sec"><h2>Check after an update</h2></div>
       <div class="group"><button class="li two sl" data-act="snack" data-msg="Version tracking is planned for milestone M4. The prototype only shows where it appears.">
         <span class="lead">${ic('difference')}</span><span class="body"><span class="hd">Lecture 6 has a new version</span><span class="sp">1 card points to a slide that changed</span></span></button></div>
@@ -188,7 +193,7 @@
       // its scroll position starts at the top.
       return shell(`${topbar({ title: 'Today', actions: settingsBtn() })}
         <div class="panes"><div class="listpane"><div class="scroll" data-keep-scroll="today">${todayList()}</div></div>
-        <div class="detailpane">${card ? `<div class="scroll" data-keep-scroll="card:${card.id}"><div class="col-m" data-mk="detail:${card.id}" data-m="through">${cardDetail(card)}</div></div>${docked(card)}` : none}</div></div>`);
+        <div class="detailpane">${card ? `<div class="scroll" data-keep-scroll="card:${card.id}"><div class="col-m" data-mk="detail:${card.id}" data-m="through">${cardDetail(card)}</div></div>${docked(card, true)}` : none}</div></div>`);
     }
     return shell(`${topbar({ title: 'Today', actions: settingsBtn() })}<div class="scroll" data-keep-scroll="today">${todayList()}</div>`);
   }
@@ -200,7 +205,7 @@
     const course = COURSE(card.courseId);
     const last = (card.history || []).slice(-1)[0];
     return `<div class="cardhead">
-        <div class="cardmeta">${mastery(card.state, 'ms:' + card.id)}<span class="t-bs muted">${esc(course.code)} · ${esc(TYPE[card.type] || card.type)}</span>
+        <div class="cardmeta">${mastery(card.state, 'ms:' + card.id)}<span class="t-bs muted">${esc(course.code)}${SEP}${esc(TYPE[card.type] || card.type)}</span>
           ${card.origin === 'ai' ? aiTag('AI-proposed card', card.edited, card.anchors) : ''}${card.setByStudent ? '<span class="tag">Set by you</span>' : ''}</div>
         <h2 class="q ${sources ? '' : 'sm'}">${esc(card.text)}</h2>
         ${card.note ? `<p class="note">Your note: ${esc(card.note).replace(/&#39;/g, '’')}</p>` : ''}
@@ -218,16 +223,17 @@
     const foot = `<div class="block"><div class="exits">
         <button class="btn text sl" data-act="override" data-card="${card.id}">${ic('edit')}Change state</button>
         <button class="btn text sl" data-act="history" data-card="${card.id}" aria-expanded="${S.ui.showHistory === card.id}">${ic('history')}History (${(card.history || []).length})</button></div>
-        ${S.ui.showHistory === card.id ? `<ul class="tb-list hist" data-mk="hist:${card.id}" data-m="reveal">${(card.history || []).map((h) => `<li>${ic(UI.MASTERY[h.to].icon)}<span><b>${fmtDate(h.date)} · ${stateLabel(h.from)} → ${stateLabel(h.to)}.</b> ${esc(h.reason)}</span></li>`).join('')}</ul>` : ''}</div>`;
+        ${S.ui.showHistory === card.id ? `<ul class="tb-list hist" data-mk="hist:${card.id}" data-m="reveal">${(card.history || []).map((h) => `<li>${ic(UI.MASTERY[h.to].icon)}<span><b>${fmtDate(h.date)}${SEP}${stateLabel(h.from)} → ${stateLabel(h.to)}.</b> ${esc(h.reason)}</span></li>`).join('')}</ul>` : ''}</div>`;
     return cardHead(card, { sources: !checkDue }) + body + foot;
   }
   // The one primary action of a card screen follows the card's state (research 05, PL-5).
   // Compact: full width. Wider: content width, at the end of the text column (SP-9).
-  function docked(card) {
+  // keyed: in Today's detail pane the bar fades through with the card it belongs to.
+  function docked(card, keyed = false) {
     if (Domain.isCheckDue(card, TODAY) || card.state === 'retained' || card.state === 'explained') return '';
     // A judged check shows its own next step (Next card); no second primary action beside it.
     if (((S.ui.check || {})[card.id] || {}).result) return '';
-    return `<div class="docked"><div class="col-m dk"><button class="btn filled sl primary-action" data-act="start-teachback" data-card="${card.id}">${ic('record_voice_over')}Start teach-back</button></div></div>`;
+    return `<div class="docked"${keyed ? ` data-mk="dock:${card.id}" data-m="through"` : ''}><div class="col-m dk"><button class="btn filled sl primary-action" data-act="start-teachback" data-card="${card.id}">${ic('record_voice_over')}Start teach-back</button></div></div>`;
   }
   function cardScreen() {
     const card = CARD(S.route.cardId);
@@ -238,7 +244,7 @@
     const ids = S.route.queue || [];
     const i = ids.indexOf(card.id);
     const next = i >= 0 && ids[i + 1];
-    const title = i >= 0 ? `Review · ${i + 1} of ${ids.length}` : 'Card';
+    const title = i >= 0 ? `Review${SEP}${i + 1} of ${ids.length}` : 'Card';
     // One readable column on tablets (SP-9, FC-12). The column is keyed by card, so "Next"
     // fades the next card through instead of swapping it in place.
     return shell(`${topbar({ title, close: true, actions: next ? `<button class="btn text sl trail-btn" data-act="open-card" data-card="${next}" data-replace="1">Next${ic('chevron_right')}</button>` : '' })}
@@ -264,11 +270,12 @@
     }).join('');
     const needAttempt = opened >= 2 && !attempt;
     // Sentence-length answers get a growing text area, not a one-line input (FC-11).
-    // Once saved, the explanation shows as the student's own text (kept with the card).
+    // Once saved, the explanation shows as the student's own text (kept with the card): it reveals
+    // while the field with its button collapses (both keyed), so nothing below jumps.
     const selfExplain = opened >= 4 ? `<section class="subsec" data-mk="se:${card.id}" data-m="reveal"><h3 class="tb-h lg">Now explain one step of it in your own words</h3>
-      ${help.se ? `<p class="t-bm muted iconline" data-mk="se-saved:${card.id}" data-m="up" tabindex="-1">${ic('check', 's20')}<span>Saved with this card: ${esc(help.se)}</span></p>`
-        : `<div class="${tfCls('se-' + card.id)}"><label for="se-${card.id}">One step, your words</label><textarea id="se-${card.id}" rows="2" style="--rows:2" data-input="form" data-k="se:${card.id}" ${tfAria('se-' + card.id)} placeholder="The percentage change is bigger at the top because…">${esc(F('se:' + card.id))}</textarea>${tfSup('se-' + card.id)}</div>
-      <div class="exits"><button class="btn tonal sl" data-act="save-se" data-card="${card.id}">${ic('check')}Save</button></div>`}</section>` : '';
+      ${help.se ? `<p class="t-bm muted iconline" data-mk="se-saved:${card.id}" data-m="reveal" tabindex="-1">${ic('check', 's20')}<span>Saved with this card: ${esc(help.se)}</span></p>`
+        : `<div class="fgrp" data-mk="seform:${card.id}" data-m="reveal"><div class="${tfCls('se-' + card.id)}"><label for="se-${card.id}">One step, your words</label><textarea id="se-${card.id}" rows="2" style="--rows:2" data-input="form" data-k="se:${card.id}" ${tfAria('se-' + card.id)} placeholder="The percentage change is bigger at the top because…">${esc(F('se:' + card.id))}</textarea>${tfSup('se-' + card.id)}</div>
+      <div class="exits"><button class="btn tonal sl" data-act="save-se" data-card="${card.id}">${ic('check')}Save</button></div></div>`}</section>` : '';
     return `<div class="block">
       <h3 class="tb-h">Help</h3>
       <p class="t-bm muted">Help never lowers this card’s state. While help is open, an answer counts as practice, not as a check.</p>
@@ -277,7 +284,7 @@
         <p class="t-bm muted">Write your best answer, or the point where you get stuck. Levels 3 and 4 open after this.</p>
         <div class="${tfCls('at-' + card.id)}"><label for="at-${card.id}">Attempt</label><textarea id="at-${card.id}" rows="2" style="--rows:2" data-input="attempt-text" data-card="${card.id}" ${tfAria('at-' + card.id)} placeholder="I think it changes because…">${esc((ui('attemptText'))[card.id] || '')}</textarea>${tfSup('at-' + card.id)}</div>
         <div class="exits"><button class="btn tonal sl" data-act="save-attempt" data-card="${card.id}">${ic('check')}Save attempt</button></div></section>` : ''}
-      ${attempt ? `<p class="t-bm muted iconline" data-mk="attempt-saved:${card.id}" data-m="up" tabindex="-1">${ic('check', 's20')}<span>Your attempt: ${esc(attempt)}</span></p>` : ''}
+      ${attempt ? `<p class="t-bm muted iconline" data-mk="attempt-saved:${card.id}" data-m="reveal" tabindex="-1">${ic('check', 's20')}<span>Your attempt: ${esc(attempt)}</span></p>` : ''}
       ${selfExplain}
     </div>`;
   }
@@ -341,11 +348,13 @@
     let res = '';
     if (st.result) {
       res = judgedView(st.result, card, 'tb');
-      // The follow-up question and the final verdict each reveal when they first appear.
+      // The follow-up question and the final verdict each reveal when they first appear. Once
+      // answered, the field with its button collapses while the quoted answer reveals.
       if (st.result.keyPass && fu && !st.assisted) {
         res += `<section class="subsec" data-mk="fu:${card.id}" data-m="reveal"><h3 class="tb-h lg">One more question</h3><p class="t-bl">${esc(fu.q)}</p>
-          ${st.final ? answerView(st.fuText || '', langOf(card.id)) : `<div class="${tfCls('fu')}"><label for="fu">Your answer</label><textarea id="fu" rows="2" style="--rows:2" data-input="fu-text" data-card="${card.id}" ${tfAria('fu')}>${esc(st.fuText || '')}</textarea>${tfSup('fu')}</div>`}
-          ${st.final ? '' : `<div class="exits"><button class="btn filled sl primary-action" data-act="fu-submit" data-card="${card.id}">${ic('send')}Answer</button></div>`}</section>`;
+          ${st.final ? `<div data-mk="fuans:${card.id}" data-m="reveal">${answerView(st.fuText || '', langOf(card.id))}</div>`
+            : `<div class="fgrp" data-mk="fuform:${card.id}" data-m="reveal"><div class="${tfCls('fu')}"><label for="fu">Your answer</label><textarea id="fu" rows="2" style="--rows:2" data-input="fu-text" data-card="${card.id}" ${tfAria('fu')}>${esc(st.fuText || '')}</textarea>${tfSup('fu')}</div>
+          <div class="exits"><button class="btn filled sl primary-action" data-act="fu-submit" data-card="${card.id}">${ic('send')}Answer</button></div></div>`}</section>`;
       }
       if (st.final) {
         res += `<div class="final" data-mk="final:${card.id}" data-m="reveal" tabindex="-1"><div class="reason">${ic(UI.MASTERY[CARD(card.id).state].icon, 's20')}<span>${esc(st.final)}</span></div>
@@ -418,10 +427,10 @@
         const list = S.data.sources.filter((s) => s.courseId === c.id);
         const cc = S.data.cards.filter((x) => x.courseId === c.id);
         const conf = cc.filter((x) => x.state === 'confused').length;
-        return `<div class="sec sec-stack"><h2>${esc(c.name)} · <span class="nowrap">${esc(c.code)}</span></h2><span class="t-bs muted">${plural(list.length, 'source')} · ${plural(cc.length, 'card')}${conf ? ` · ${conf}${UI.NBSP}confused` : ''}</span></div><div class="group dense"><ul class="list">${list.map((s) => `<li>
+        return `<div class="sec sec-stack"><h2>${esc(c.name)}${SEP}<span class="nowrap">${esc(c.code)}</span></h2><span class="t-bs muted">${plural(list.length, 'source')}${SEP}${plural(cc.length, 'card')}${conf ? `${SEP}${conf}${UI.NBSP}confused` : ''}</span></div><div class="group dense"><ul class="list">${list.map((s) => `<li>
           <button class="li two sl ${wide() && S.route.sourceId === s.id ? 'sel' : ''}" data-act="${wide() ? 'pick-source' : 'open-source'}" data-src="${s.id}">
           <span class="lead">${thumb(s)}</span>
-          <span class="body"><span class="hd doc-title">${esc(s.title)}</span><span class="sp">${s.ocrFlag ? caution('image') : `${esc(s.detail)} · ${plural(s.pages, s.type === 'slides' ? 'slide' : 'page')}${s.newVersion ? ' · new version' : ''}`}</span></span>
+          <span class="body"><span class="hd doc-title">${esc(s.title)}</span><span class="sp">${s.ocrFlag ? caution('image') : `${esc(s.detail)}${SEP}${plural(s.pages, s.type === 'slides' ? 'slide' : 'page')}${s.newVersion ? SEP + 'new version' : ''}`}</span></span>
           <span class="trail">${s.progress >= 1 ? 'Read' : Math.round(s.progress * 100) + '%'}</span>
           </button></li>`).join('')}</ul></div>`;
       }).join('');
@@ -432,13 +441,13 @@
       const list = S.data.cards.filter((c) => f === 'all' || c.state === f);
       content = `<div class="optrow scrollx" role="group" aria-label="Filter by state">${fl}</div><div class="group dense" data-mk="cards:${f}" data-m="through"><ul class="list">${list.map((c) => `<li>
         <button class="li two cq sl" data-act="open-card" data-card="${c.id}" data-from="library"><span class="lead">${ic(UI.MASTERY[c.state].icon)}</span>
-        <span class="body"><span class="hd card-q">${esc(c.text)}</span><span class="sp">${UI.MASTERY[c.state].label} · ${esc(COURSE(c.courseId).code)}${c.origin === 'ai' ? ' · AI-proposed' + (c.edited ? ', edited by you' : '') : ''}</span></span></button></li>`).join('') || `<li class="empty"><p>No cards in this state.</p></li>`}</ul></div>`;
+        <span class="body"><span class="hd card-q">${esc(c.text)}</span><span class="sp">${UI.MASTERY[c.state].label}${SEP}${esc(COURSE(c.courseId).code)}${c.origin === 'ai' ? SEP + 'AI-proposed' + (c.edited ? ', edited by you' : '') : ''}</span></span></button></li>`).join('') || `<li class="empty"><p>No cards in this state.</p></li>`}</ul></div>`;
     } else {
       const open = S.ui.glossOpen;
-      content = `<div class="sec sec-stack"><h2>Microeconomics</h2><span class="t-bs muted">${plural(S.data.glossary.length, 'term')} · ${S.data.glossary.filter((g) => g.locked).length}${UI.NBSP}locked</span></div>
+      content = `<div class="sec sec-stack"><h2>Microeconomics</h2><span class="t-bs muted">${plural(S.data.glossary.length, 'term')}${SEP}${S.data.glossary.filter((g) => g.locked).length}${UI.NBSP}locked</span></div>
         <div class="group dense"><ul class="list">${S.data.glossary.map((g) => `<li>
-        <button class="li two sl" data-act="gloss-open" data-g="${g.id}" aria-expanded="${open === g.id}"><span class="lead">${ic(g.locked ? 'lock' : 'lock_open')}</span>
-        <span class="body"><span class="hd">${esc(g.term)} · <span lang="zh" class="nowrap">${esc(g.translation)}</span></span><span class="sp">${g.locked ? 'Locked: every translation in this course uses it' : 'Not locked'}</span></span>
+        <button class="li two cq sl" data-act="gloss-open" data-g="${g.id}" aria-expanded="${open === g.id}"><span class="lead">${ic(g.locked ? 'lock' : 'lock_open')}</span>
+        <span class="body"><span class="hd">${esc(g.term)}${SEP}<span lang="zh" class="nowrap">${esc(g.translation)}</span></span><span class="sp">${g.locked ? 'Locked: every translation in this course uses it' : 'Not locked'}</span></span>
         <span class="trail">${ic(open === g.id ? 'expand_less' : 'expand_more')}</span></button>
         ${open === g.id ? `<div class="gdetail" data-mk="gloss:${g.id}" data-m="reveal"><p class="t-bm">${esc(g.definition)}</p>
           ${sourceRows(g.anchors)}
@@ -481,14 +490,14 @@
     return `<div class="scroll" data-keep-scroll="srcd:${s.id}"><div class="srcd" data-mk="srcd:${s.id}" data-m="through"><div class="srchead">
         ${thumb(s, 'lg')}
         <div class="info"><h2 class="t-hs doc-title">${esc(s.title)}</h2>
-        <p class="t-bm muted">${esc(COURSE(s.courseId).name)} · ${esc(s.detail)} · imported ${fmtDate(s.imported)}</p>
+        <p class="t-bm muted">${esc(COURSE(s.courseId).name)}${SEP}${esc(s.detail)}${SEP}imported ${fmtDate(s.imported)}</p>
         <div class="lp"><i style="width:${Math.round(s.progress * 100)}%"></i></div>
         <p class="t-bs muted">${Math.round(s.progress * 100)}% read</p></div></div>
         <div class="exits"><button class="btn filled sl primary-action" data-act="open-source" data-src="${s.id}">${ic('menu_book')}Open</button></div>
         <div class="sec"><h2>Cards from this source (${cards.length})</h2></div>
         <ul class="list">${cards.map((c) => `<li><button class="li two cq sl" data-act="open-card" data-card="${c.id}" data-from="library"><span class="lead">${ic(UI.MASTERY[c.state].icon)}</span><span class="body"><span class="hd card-q">${esc(c.text)}</span><span class="sp">${UI.MASTERY[c.state].label}</span></span></button></li>`).join('') || '<li class="t-bm muted">No cards yet. Mark a passage you do not understand to make one.</li>'}</ul>
         <div class="sec"><h2>Terms from this source (${terms.length})</h2></div>
-        <div class="optrow">${terms.map((g) => `<span class="chip">${ic(g.locked ? 'lock' : 'lock_open')}${esc(g.term)} · <span lang="zh">${esc(g.translation)}</span></span>`).join('') || '<span class="t-bm muted">None yet.</span>'}</div>
+        <div class="optrow">${terms.map((g) => `<span class="chip">${ic(g.locked ? 'lock' : 'lock_open')}${esc(g.term)}${SEP}<span lang="zh">${esc(g.translation)}</span></span>`).join('') || '<span class="t-bm muted">None yet.</span>'}</div>
       </div></div>`;
   }
 
@@ -553,7 +562,7 @@
     const both = view() === 'both';
     const sbs = both && sideBySideFits();
     const queued = (S.data.offlineQueue || []).filter((o) => o.sourceId === s.id);
-    let html = sbs ? `<div class="colhead"><span>Original · English</span><span>Translation · 中文 · AI translation · ${S.data.glossary.filter((g) => g.locked).length} locked terms</span></div>` : '';
+    let html = sbs ? `<div class="colhead"><span>Original${SEP}English</span><span>Translation${SEP}中文${SEP}AI translation${SEP}${S.data.glossary.filter((g) => g.locked).length} locked terms</span></div>` : '';
     pages.forEach((pg) => {
       const pp = ps.filter((p) => p.anchor.page === pg);
       const translated = pageTranslated(pp[0]);
@@ -579,7 +588,9 @@
         else html += heading + orig;
       });
     });
-    if (!ps.length) html = `<div class="empty"><p class="t-bm">This source has no text yet. ${s.ocrFlag ? 'Text recognition is pending.' : 'Import arrives in milestone M1.'}</p></div>`;
+    // A photographed source says what Library says about it (its text was read from the
+    // image and needs verifying), not that recognition is still pending.
+    if (!ps.length) html = `<div class="empty"><p class="t-bm">${s.ocrFlag ? 'The text read from these photos is not in the prototype. In the app it shows here, for you to verify against the photos.' : 'This source has no text yet. Import arrives in milestone M1.'}</p></div>`;
     // The column is keyed by view and layout, so Original / Both / side by side fade through;
     // a single translation revealed by a tap still reveals on its own (zh:<pid>).
     const col = `<div class="${cls}" style="${esc(style)}" data-keep-scroll="reader" id="rs"><div class="col ${sbs ? 'sbs' : ''}" data-flip="rscol" data-mk="rscol:${view()}:${sbs ? 'sbs' : 'one'}" data-m="through">${html}</div></div>`;
@@ -588,7 +599,9 @@
     const range = !pages.length ? '' : pages.length === 1 ? `${s.type === 'slides' ? 'Slide' : 'p.'} ${pages[0]}`
       : `${s.type === 'slides' ? 'Slides' : 'pp.'} ${pages[0]}–${pages[pages.length - 1]}`;
     const bar = topbar({ title: s.title, back: true, sub: range });
-    const tools = `<div class="readerbar" data-flip="readerbar" role="toolbar" aria-label="Page actions">
+    // No page actions on a source without text: nothing to view, ask about or resize. The bar
+    // keeps its scrolled-away state across renders (S.ui.rbAway, after()).
+    const tools = !ps.length ? '' : `<div class="readerbar ${S.ui.rbAway ? 'away' : ''}" data-flip="readerbar" role="toolbar" aria-label="Page actions">
       <div class="cg" role="group" aria-label="View">${[['original', 'Original'], ['both', 'Both']].map(([v, l]) => cbtn(view() === v, `data-act="view" data-v="${v}"`, l, false, `view:${v}`)).join('')}</div>
       <button class="ib sl" data-act="ask" aria-label="Ask about this source">${ic('help_center')}</button>
       <button class="ib sl ${wide() && S.ui.pane === 'glossary' ? 'on' : ''}" data-act="pane-or-sheet" data-pane="glossary" aria-label="Glossary">${ic('dictionary')}</button>
@@ -620,12 +633,12 @@
         <div class="exits"><button class="btn text sl" data-act="snack" data-msg="Compare lists where two passages agree, differ, or cover something only one has. Planned for milestone M4.">${ic('compare')}Compare</button></div>`;
     }
     if (pane === 'glossary') {
-      return `<p class="t-bm muted">Locked terms are used in every translation in this course.</p><ul class="list">${S.data.glossary.map((g) => `<li class="li two"><span class="lead">${ic(g.locked ? 'lock' : 'lock_open')}</span><span class="body"><span class="hd">${esc(g.term)} · <span lang="zh" class="nowrap">${esc(g.translation)}</span></span><span class="sp">${esc(g.definition)}</span></span></li>`).join('')}</ul>`;
+      return `<p class="t-bm muted">Locked terms are used in every translation in this course.</p><ul class="list">${S.data.glossary.map((g) => `<li class="li two"><span class="lead">${ic(g.locked ? 'lock' : 'lock_open')}</span><span class="body"><span class="hd">${esc(g.term)}${SEP}<span lang="zh" class="nowrap">${esc(g.translation)}</span></span><span class="sp">${esc(g.definition)}</span></span></li>`).join('')}</ul>`;
     }
     const ann = S.data.annotations;
     const notes = S.data.notes || [];
     return `${notes.length ? `<div class="sec"><h2>Your notes</h2></div>
-      <div class="anchors-list">${notes.map((n) => `<div class="anchor-row">${src(1, n.passageId)}<span class="t-bm">${esc(n.text)} <span class="muted">· ${fmtDate(n.date)}</span></span></div>`).join('')}</div>` : ''}${Object.entries(S.data.highlighterMeaning).map(([k, v]) => `<div class="sec"><h2><mark class="hlkey ${k}">${esc(v)}</mark></h2></div>
+      <div class="anchors-list">${notes.map((n) => `<div class="anchor-row">${src(1, n.passageId)}<span class="t-bm">${esc(n.text)}${UI.NBSP}<span class="muted">· ${fmtDate(n.date)}</span></span></div>`).join('')}</div>` : ''}${Object.entries(S.data.highlighterMeaning).map(([k, v]) => `<div class="sec"><h2><mark class="hlkey ${k}">${esc(v)}</mark></h2></div>
       ${ann.filter((a) => a.color === k).length ? `<div class="anchors-list">${ann.filter((a) => a.color === k).map((a) => `<div class="anchor-row">${src(1, a.passageId)}<span class="t-bm">${esc(a.quote)}</span></div>`).join('')}</div>` : '<p class="t-bm muted">None</p>'}`).join('')}`;
   }
 
@@ -643,7 +656,7 @@
     switch (r.kind) {
       case 'confused': {
         const card = CARD(r.cardId);
-        return `<div class="result"><h3>What don’t you see?</h3><div class="cardmeta">${mastery('confused')}<span class="t-bs muted">New card · ${esc(anchorLabel(r.pid))}</span></div>
+        return `<div class="result"><h3>What don’t you see?</h3><div class="cardmeta">${mastery('confused')}<span class="t-bs muted">New card${SEP}${esc(anchorLabel(r.pid))}</span></div>
           <div class="tf"><label for="cnote">Optional, one sentence</label><input id="cnote" data-input="card-note" data-card="${card.id}" value="${esc(card.note || '')}" placeholder="I don’t see why…"></div>
           ${helpBlock(card)}
           <div class="exits"><button class="btn outlined sl" data-act="open-card" data-card="${card.id}">${ic('style')}Open card</button></div></div>`;
@@ -783,7 +796,8 @@
   }
   function progressScreen() {
     const by = S.data.courses.map((c) => ({ c, n: Domain.stateCounts(S.data.cards.filter((x) => x.courseId === c.id)), total: S.data.cards.filter((x) => x.courseId === c.id).length })).filter((x) => x.total);
-    const moved = S.data.cards.flatMap((c) => (c.history || []).filter((h) => h.date >= '2026-12-11').map((h) => ({ c, h }))).sort((a, b) => b.h.date.localeCompare(a.h.date));
+    // Only real moves: a passed check or a retry that keeps the state is not a move.
+    const moved = S.data.cards.flatMap((c) => (c.history || []).filter((h) => h.date >= '2026-12-11' && h.from !== h.to).map((h) => ({ c, h }))).sort((a, b) => b.h.date.localeCompare(a.h.date));
     const confused = S.data.cards.filter((c) => c.state === 'confused').map((c) => {
       const since = ((c.history || []).filter((h) => h.to === 'confused').slice(-1)[0] || {}).date || TODAY;
       return { c, days: Domain.daysBetween(since, TODAY) };
@@ -791,10 +805,10 @@
     // Section headings are title-medium; bars pair a label-large state with a right-aligned
     // count (TY-16). The bar width is data, so it stays inline.
     return shell(`${topbar({ title: 'Progress', back: true })}<div class="scroll"><div class="block col-m top">
-      ${confused.length ? `<h2 class="tb-h lg">Still confusing</h2><ul class="tb-list">${confused.map(({ c, days }) => `<li>${ic('help')}<span>${esc(c.text)} <span class="muted">· marked ${days === 0 ? 'today' : days + (days === 1 ? ' day' : ' days') + ' ago'}</span></span></li>`).join('')}</ul>` : ''}
-      ${by.map(({ c, n, total }) => `<h2 class="tb-h lg">${esc(c.name)} · <span class="nowrap">${plural(total, 'card')}</span></h2><div class="bars">${Domain.STATES.map((st) => `<div class="bar"><span class="ms">${ic(UI.MASTERY[st].icon)}${UI.MASTERY[st].label}</span><span class="trk"><i style="width:${total ? (n[st] / total) * 100 : 0}%"></i></span><span class="n">${n[st]}</span></div>`).join('')}</div>`).join('')}
+      ${confused.length ? `<h2 class="tb-h lg">Still confusing</h2><ul class="tb-list">${confused.map(({ c, days }) => `<li>${ic('help')}<span>${esc(c.text)}${UI.NBSP}<span class="muted">· marked ${days === 0 ? 'today' : days + (days === 1 ? ' day' : ' days') + ' ago'}</span></span></li>`).join('')}</ul>` : ''}
+      ${by.map(({ c, n, total }) => `<h2 class="tb-h lg">${esc(c.name)}${SEP}<span class="nowrap">${plural(total, 'card')}</span></h2><div class="bars">${Domain.STATES.map((st) => `<div class="bar"><span class="ms">${ic(UI.MASTERY[st].icon)}${UI.MASTERY[st].label}</span><span class="trk"><i style="width:${total ? (n[st] / total) * 100 : 0}%"></i></span><span class="n">${n[st]}</span></div>`).join('')}</div>`).join('')}
       <h2 class="tb-h lg">Moved this week</h2>
-      <ul class="tb-list">${moved.map(({ c, h }) => `<li>${ic(UI.MASTERY[h.to].icon)}<span><span class="kp">${esc(c.text)}</span><span class="meta">${fmtDate(h.date)} · ${stateLabel(h.from)} → ${stateLabel(h.to)}</span></span></li>`).join('')}</ul>
+      ${moved.length ? `<ul class="tb-list">${moved.map(({ c, h }) => `<li>${ic(UI.MASTERY[h.to].icon)}<span><span class="kp">${esc(c.text)}</span><span class="meta">${fmtDate(h.date)}${SEP}${stateLabel(h.from)} → ${stateLabel(h.to)}</span></span></li>`).join('')}</ul>` : '<p class="t-bm muted">No card changed state this week.</p>'}
       <div class="exits"><button class="btn filled sl primary-action" data-act="nav" data-to="today">${ic('play_arrow')}Review what is due</button></div>
       </div></div>`);
   }
@@ -813,11 +827,23 @@
     const cut = text.lastIndexOf(' ');
     return `${keep(text.slice(0, cut + 1))}<span class="nowrap">${keep(text.slice(cut + 1))} ${cites}</span>`;
   };
+  // A checked sentence with its status marker in front. The marker is an inline-block, which
+  // Chrome may break after even before a no-break space, so it sits in one nowrap span with
+  // the sentence's first word and never ends a line on its own.
+  const claimSpan = (d, cl, k, checked) => {
+    const cites = checked && cl.evidence.length ? chips(cl.evidence) : '';
+    if (!checked) return `<span class="claim">${draftText(cl.text, cites)}</span>`;
+    const mark = `<span class="claimmark" data-mk="cm:${d.id}:${k}" data-mv="${cl.status}" data-m="pop"><span class="status">${ic(CLAIM[cl.status].icon)}${CLAIM[cl.status].label}</span></span>`;
+    const cut = cl.text.indexOf(' ');
+    const head = cut < 0 ? draftText(cl.text, cites) : esc(cl.text.slice(0, cut));
+    const tail = cut < 0 ? '' : draftText(cl.text.slice(cut), cites);
+    return `<span class="claim st-${cl.status}"><span class="nowrap">${mark}${head}</span>${tail}</span>`;
+  };
   function projectsList() {
     // The same grouped, inset list as Today and Library, so the list-detail screens line up.
     return `<div class="group"><ul class="list">${S.data.projects.map((p) => `<li><button class="li three sl ${wide() && S.route.projectId === p.id ? 'sel' : ''}" data-act="open-project" data-project="${p.id}">
       <span class="lead">${ic('description')}</span><span class="body"><span class="hd">${esc(p.name)}</span>
-      <span class="sp"><span class="nowrap">${esc(COURSE(p.courseId).code)}</span> · due ${fmtDate(p.due)} · ${plural(p.members.length, 'member')} · ${plural(p.questions.filter((q) => q.status !== 'resolved').length, 'open question')}</span></span></button></li>`).join('')}</ul></div>
+      <span class="sp"><span class="nowrap">${esc(COURSE(p.courseId).code)}</span>${SEP}due ${fmtDate(p.due)}${SEP}${plural(p.members.length, 'member')}${SEP}${plural(p.questions.filter((q) => q.status !== 'resolved').length, 'open question')}</span></span></button></li>`).join('')}</ul></div>
       <p class="t-bm muted pad foot">Projects are optional: use them when you write with a group.</p>`;
   }
   function projects() {
@@ -831,7 +857,7 @@
   }
   function projectScreen() {
     const p = S.data.projects.find((x) => x.id === S.route.projectId);
-    return shell(`${topbar({ title: shortName(p.name), back: true, actions: `<button class="ib sl" data-act="snack" data-msg="Export as Markdown or PDF with numbered references, or as a project bundle for your group." aria-label="Export">${ic('ios_share')}</button>` })}${projectBody(p, false)}`);
+    return shell(`${topbar({ title: shortName(p.name), back: true, wrap: compact(), actions: `<button class="ib sl" data-act="snack" data-msg="Export as Markdown or PDF with numbered references, or as a project bundle for your group." aria-label="Export">${ic('ios_share')}</button>` })}${projectBody(p, false)}`);
   }
   function projectBody(p, inPane) {
     const tab = S.route.tab || (compact() ? 'board' : 'draft');
@@ -841,13 +867,15 @@
       const all = p.draft.flatMap((d) => d.claims);
       const count = (st) => all.filter((x) => x.status === st).length;
       // Claim-status labels are UI chips in the UI face, not words in the serif prose (TY-11).
-      // Each marker pops in on the first check and pulses when its status changes.
+      // Each marker pops in on the first check and pulses when its status changes, and stays on
+      // the line of its sentence's first word (claimSpan). Each "Needs evidence" row is keyed,
+      // so a claim that leaves the list collapses in place.
       c = `<div class="pad projdraft">
         <div class="exits"><button class="btn filled sl primary-action" data-act="claim-check" data-project="${p.id}">${ic('fact_check')}Run claim check</button>
-        <span class="t-bs muted" ${checked ? `data-mk="claimsum" data-mv="${count('supported')}-${count('partly')}-${count('none')}-${count('own')}"` : ''}>${checked ? `${count('supported')} supported · ${count('partly')} partly · ${count('none')} no evidence${count('own') ? ` · ${count('own')} your own` : ''}` : 'Finds the passages behind each sentence. It never rewrites your draft.'}</span></div>
-        <div class="draft">${p.draft.map((d) => `<h3>${esc(d.section)}</h3><p>${d.claims.map((cl, k) => `${checked ? `<span class="claimmark" data-mk="cm:${d.id}:${k}" data-mv="${cl.status}" data-m="pop"><span class="status">${ic(CLAIM[cl.status].icon)}${CLAIM[cl.status].label}</span></span> ` : ''}<span class="claim ${checked ? 'st-' + cl.status : ''}">${draftText(cl.text, checked && cl.evidence.length ? chips(cl.evidence) : '')}</span>`).join(' ')}</p>`).join('')}</div>
+        <span class="t-bs muted" ${checked ? `data-mk="claimsum" data-mv="${count('supported')}-${count('partly')}-${count('none')}-${count('own')}"` : ''}>${checked ? `${count('supported')} supported${SEP}${count('partly')} partly${SEP}${count('none')} no evidence${count('own') ? `${SEP}${count('own')} your own` : ''}` : 'Finds the passages behind each sentence. It never rewrites your draft.'}</span></div>
+        <div class="draft">${p.draft.map((d) => `<h3>${esc(d.section)}</h3><p>${d.claims.map((cl, k) => claimSpan(d, cl, k, checked)).join(' ')}</p>`).join('')}</div>
         ${checked ? `<section class="subsec" data-mk="claims:${p.id}" data-m="reveal"><h3 class="tb-h lg" id="needs-evidence" tabindex="-1">Needs evidence</h3><div class="claimres">${p.draft.flatMap((d) => d.claims.map((cl, i) => ({ d, cl, i }))).filter(({ cl }) => cl.status === 'none' || cl.status === 'partly').map(({ d, cl, i }) => `
-          <div class="cr"><span class="st" data-mk="crst:${d.id}:${i}" data-mv="${cl.status}">${ic(CLAIM[cl.status].icon)}${CLAIM[cl.status].label}</span><span class="tx">${esc(cl.text)}</span>
+          <div class="cr" data-mk="cr:${d.id}:${i}" data-m="reveal"><span class="st" data-mk="crst:${d.id}:${i}" data-mv="${cl.status}">${ic(CLAIM[cl.status].icon)}${CLAIM[cl.status].label}</span><span class="tx">${esc(cl.text)}</span>
           ${cl.evidence.length ? sourceRows(cl.evidence) : ''}
           <div class="exits">
             <button class="btn tonal sl" data-act="claim-question" data-d="${d.id}" data-i="${i}">${ic('add_task')}Create open question</button>
@@ -857,7 +885,7 @@
     } else if (tab === 'board') {
       // A new question (from the claim check) slides in; a resolved one pulses its status icon.
       c = `<ul class="list">${p.questions.map((q) => `<li class="li three" data-mk="q:${q.id}" data-m="up"><span class="lead" data-mk="qst:${q.id}" data-mv="${q.status}">${ic(BOARD[q.status].icon)}</span><span class="body"><span class="hd">${esc(q.text)}</span>
-        <span class="sp">${BOARD[q.status].label} · ${esc(q.owner)}${q.fromClaim ? ' · from the claim check' : ''}</span>
+        <span class="sp">${BOARD[q.status].label}${SEP}${esc(q.owner)}${q.fromClaim ? SEP + 'from the claim check' : ''}</span>
         ${q.evidence ? `<span class="evid">${chips(q.evidence)} <span class="t-bs muted">${esc(anchorLabel(q.evidence[0]))}</span></span>` : ''}
         ${q.status !== 'resolved' ? `<span><button class="btn text sl flushl" data-act="resolve" data-q="${q.id}">${ic('link')}Resolve with evidence</button></span>` : ''}</span></li>`).join('')}</ul>
         <div class="pad foot"><button class="btn outlined sl" data-act="snack" data-msg="Paste chat or meeting notes. The app proposes open questions, and you confirm each one.">${ic('content_paste')}Paste discussion</button></div>`;
@@ -882,7 +910,7 @@
     // One centred column on tablets (SP-9); groups are block flow, spaced by their own rules.
     return shell(`${topbar({ title: 'Settings', back: true })}<div class="scroll"><div class="col-m settings">
       <h2 class="subhead">Reading</h2>
-      <button class="setrow sl" data-act="reading-settings">${ic('format_size')}<span class="body"><span class="t-bl">Page, fonts and size</span><span class="t-bm muted">${esc(S.reading.fontLatin)} · ${esc(S.reading.fontCjk)} · text size ${S.reading.size}</span></span></button>
+      <button class="setrow sl" data-act="reading-settings">${ic('format_size')}<span class="body"><span class="t-bl">Page, fonts and size</span><span class="t-bm muted">${esc(S.reading.fontLatin)}${SEP}${esc(S.reading.fontCjk)}${SEP}text size ${S.reading.size}</span></span></button>
       <button class="setrow sl" data-act="go" data-to="fonttest">${ic('timer')}<span class="body"><span class="t-bl">Compare two fonts</span><span class="t-bm muted">About 5 minutes; suggests a switch only on a clear difference</span></span></button>
       <h2 class="subhead">App colors</h2>
       <div class="optrow"><div class="cg" role="group" aria-label="App colors">${[['device', 'Follow device'], ['neutral', 'Neutral']].map(([id, l]) => { const on = (id === 'neutral') === (S.seed === 'off'); return cbtn(on, `data-act="app-colors" data-v="${id}"`, l, true, `appc:${id}`); }).join('')}</div></div>
@@ -962,7 +990,7 @@
       else
       body = `<p class="t-tl">${r.suggest ? `Suggestion: switch to <span style="font-family:${esc(FONT_LATIN[B])}">${esc(B)}</span>` : `No clear difference: keep <span style="font-family:${esc(FONT_LATIN[A])}">${esc(A)}</span>`}</p>
         <table class="steps prose ft-table"><thead><tr><th>Round</th><th style="font-family:${esc(FONT_LATIN[A])}">${esc(A)}</th><th style="font-family:${esc(FONT_LATIN[B])}">${esc(B)}</th></tr></thead><tbody>
-        ${r.pairs.map((p, k) => `<tr><td>${k + 1}</td><td>${p.a} wpm</td><td>${p.b} wpm${p.bWins ? ' · faster' : ''}</td></tr>`).join('')}
+        ${r.pairs.map((p, k) => `<tr><td>${k + 1}</td><td>${p.a} wpm</td><td>${p.b} wpm${p.bWins ? SEP + 'faster' : ''}</td></tr>`).join('')}
         <tr><td>Correct answers</td><td>${r.okA} of 4</td><td>${r.okB} of 4</td></tr></tbody></table>
         <p class="t-bm muted">${esc(B)} was faster in ${r.wins} of 4 rounds. A switch is suggested at 3 or 4 with no fewer correct answers.</p>
         <div class="exits">${r.suggest ? `<button class="btn filled sl primary-action" data-act="ft-use" data-f="${esc(B)}">${ic('check')}Use ${esc(B)}</button><button class="btn text sl" data-act="back">Keep ${esc(A)}</button>` : `<button class="btn filled sl primary-action" data-act="back">${ic('check')}Keep ${esc(winner)}</button>`}</div>`;
@@ -1192,14 +1220,22 @@
     S.root = root;
     const body = root.querySelector('#appbody');
     if (body) body.className = `appbody wc-${S.wc} ${compact() ? 'col' : ''}`;
+    // Scrolls the app makes itself (a jump to a paragraph or page, the reading anchor put back)
+    // re-sync the reader toolbar's scroll watch, so they never count as the student scrolling.
+    const progScroll = (sc) => { if (sc && sc._rbSync) sc._rbSync(); };
     const scrollTo = (pid, flash) => requestAnimationFrame(() => {
       const el = root.querySelector(`#appbody .rs [data-pid="${pid}"]:not([data-zh])`);
       const sc = root.querySelector('#rs');
       if (!el || !sc) return;
       const sheetOpen = S.ui.result && !inReaderPane();
       sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - (sheetOpen ? 16 : sc.clientHeight / 3);
+      progScroll(sc);
       if (flash) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200); }
     });
+    // A Capture menu taller than the room above the FAB scrolls, and opens at its end, so the
+    // items nearest the FAB show (components.css .fabmenu).
+    const fm = root.querySelector('#appbody .fabmenu');
+    if (fm) fm.scrollTop = fm.scrollHeight;
     // While a bottom sheet is open, pad the text so even the last paragraph can sit above it.
     const rsEl = root.querySelector('#rs');
     if (rsEl) rsEl.style.paddingBottom = S.ui.result && !inReaderPane() ? Math.round(S.size.h * 0.5) + 'px' : '';
@@ -1208,13 +1244,16 @@
     if (rsEl && S.ui.viewAnchor) {
       const { pid, off } = S.ui.viewAnchor; delete S.ui.viewAnchor;
       const p = rsEl.querySelector(`.para[data-pid="${CSS.escape(pid)}"]:not([data-zh])`);
-      if (p) { const k = root.getBoundingClientRect().width / root.offsetWidth || 1; rsEl.scrollTop += (p.getBoundingClientRect().top - rsEl.getBoundingClientRect().top) / k - off; }
+      if (p) { const k = root.getBoundingClientRect().width / root.offsetWidth || 1; rsEl.scrollTop += (p.getBoundingClientRect().top - rsEl.getBoundingClientRect().top) / k - off; progScroll(rsEl); }
     }
     if (S.route.flash) { const pid = S.route.flash; delete S.route.flash; scrollTo(pid, true); }
     if (S.ui.scrollToPid) { const pid = S.ui.scrollToPid; delete S.ui.scrollToPid; scrollTo(pid, false); }
     if (S.route.page && S.route.name === 'reader') {
       const pg = S.route.page; delete S.route.page;
-      requestAnimationFrame(() => { const t = [...root.querySelectorAll('.pg')].find((x) => x.textContent.trim().endsWith(' ' + pg)); t && t.scrollIntoView({ block: 'start' }); });
+      requestAnimationFrame(() => {
+        const t = [...root.querySelectorAll('.pg')].find((x) => x.textContent.trim().endsWith(' ' + pg));
+        if (t) { t.scrollIntoView({ block: 'start' }); progScroll(root.querySelector('#rs')); }
+      });
     }
     // The top app bar takes the container colour once content scrolls under it (SP-23). Set
     // it now too: render() has already restored the scroll position of a re-rendered screen.
@@ -1230,10 +1269,12 @@
     });
     // The reader's floating toolbar steps aside while the student scrolls down through the
     // text and comes back on any scroll up or at the end (OV-17, M3 Expressive toolbar).
+    // The state is kept in S.ui.rbAway, so a re-render draws the bar where it was (reader()).
     if (rsEl && !rsEl.dataset.rbWatch) {
       rsEl.dataset.rbWatch = 1; // after() also runs again for the same DOM (openResult)
       const rb = root.querySelector('#appbody .readerbar');
       let y = rsEl.scrollTop;
+      rsEl._rbSync = () => { y = rsEl.scrollTop; };
       if (rb) rsEl.addEventListener('scroll', () => {
         const d = rsEl.scrollTop - y;
         y = rsEl.scrollTop;
@@ -1242,6 +1283,7 @@
         const away = d > 0 && !atEnd && !S.ui.sel && !S.ui.menu;
         if (rb.classList.contains('away') === away) return;
         rb.classList.toggle('away', away);
+        S.ui.rbAway = away;
         App.placeSnack();
       }, { passive: true });
     }
@@ -1349,6 +1391,16 @@
     return card;
   };
   const updateCard = (card) => { const i = S.data.cards.findIndex((c) => c.id === card.id); S.data.cards[i] = card; };
+  // Before a render that re-wraps the reading column (Original / Both, the supporting pane
+  // opening or closing): remember the first paragraph on screen and its offset, and after()
+  // puts it back there, so the paragraph being read keeps its place.
+  const anchorReading = () => {
+    const rs = document.getElementById('rs');
+    if (!rs) return;
+    const k = S.root.getBoundingClientRect().width / S.root.offsetWidth || 1, top = rs.getBoundingClientRect().top;
+    const p = [...rs.querySelectorAll('.para[data-pid]:not([data-zh])')].find((x) => x.getBoundingClientRect().bottom > top + 1);
+    if (p) S.ui.viewAnchor = { pid: p.dataset.pid, off: (p.getBoundingClientRect().top - top) / k };
+  };
   const langOf = (id) => (S.ui.lang || {})[id] || 'en';
 
   const act = {
@@ -1373,8 +1425,36 @@
     'sheet-size'(el) {
       S.ui.sheetFull = !S.ui.sheetFull;
       const sh = el.closest('.sheet');
-      if (sh) { sh.classList.toggle('fullh', S.ui.sheetFull); el.setAttribute('aria-label', (S.ui.sheetFull ? 'Shrink' : 'Expand') + ' sheet'); }
-      App.placeSnack();
+      // Where the sheet's top ends, read before its max-height transition starts (the class
+      // toggled with transitions off, measured, toggled back), so the snack glides there with
+      // the sheet instead of waiting for it, and never sits over the handle.
+      // Not while a transition runs: a second tap reverses it from where it is, and turning
+      // transitions off would make it jump; the transitionend below places the snack then.
+      let dy = null;
+      if (sh && !sh.getAnimations().length) {
+        const t = sh.style.transition, y0 = sh.offsetTop;
+        sh.style.transition = 'none';
+        sh.classList.toggle('fullh', S.ui.sheetFull); dy = sh.offsetTop - y0;
+        sh.classList.toggle('fullh', !S.ui.sheetFull); void sh.offsetTop;
+        sh.style.transition = t;
+      }
+      if (sh) {
+        sh.classList.toggle('fullh', S.ui.sheetFull);
+        el.setAttribute('aria-label', (S.ui.sheetFull ? 'Shrink' : 'Expand') + ' sheet');
+      }
+      // The transitionend below stays as a correction (content that changed meanwhile).
+      App.placeSnack(dy != null ? { sheetDy: dy } : {});
+      // One pending handler per sheet: a second tap mid-transition reverses it (the old run is
+      // cancelled, a new one starts), so only the end of the last run places the snack.
+      if (sh) {
+        if (sh._snackDone) sh.removeEventListener('transitionend', sh._snackDone);
+        sh._snackDone = (e) => {
+          if (e.target !== sh || e.propertyName !== 'max-height') return;
+          sh.removeEventListener('transitionend', sh._snackDone); sh._snackDone = null;
+          App.placeSnack();
+        };
+        sh.addEventListener('transitionend', sh._snackDone);
+      }
     },
     'ai-info'(el) { S.ui.dialog = { kind: 'ai-info', role: el.dataset.role, anchors: (el.dataset.anchors || '').split(',').filter(Boolean) }; App.renderOverlay(); },
     'open-card'(el) {
@@ -1424,13 +1504,7 @@
 
     // reader
     view(el) {
-      // Remember the first paragraph on screen and its offset; after() puts it back there.
-      const rs = document.getElementById('rs');
-      if (rs) {
-        const k = S.root.getBoundingClientRect().width / S.root.offsetWidth || 1, top = rs.getBoundingClientRect().top;
-        const p = [...rs.querySelectorAll('.para[data-pid]:not([data-zh])')].find((x) => x.getBoundingClientRect().bottom > top + 1);
-        if (p) S.ui.viewAnchor = { pid: p.dataset.pid, off: (p.getBoundingClientRect().top - top) / k };
-      }
+      anchorReading();
       S.reading.view = el.dataset.v;
       if (el.dataset.v === 'both') { S.data.passages.filter((p) => p.sourceId === (S.route.sourceId || 's-ch5') && pageTranslated(p)).forEach((p) => App.log('translation-shown', { passage: p.id, via: 'both' })); }
       App.render();
@@ -1478,7 +1552,7 @@
       if (['breakdown', 'ask', 'calc', 'note'].includes(k)) { openResult({ kind: k, pid, text }); App.log('action', { k, passage: pid }); return; }
       if (k === 'addterm') { openResult({ kind: 'addterm', pid, text: text || (P(pid).terms || [''])[0] }); return; }
       // From the page menu these cover the whole source: a titled sheet, no paragraph quote.
-      if (k === 'related' || k === 'notes') { if (wide()) { S.ui.pane = k; S.ui.sel = null; App.render(); } else openResult({ kind: k, pid: m.kind === 'reader' ? undefined : pid }); return; }
+      if (k === 'related' || k === 'notes') { if (wide()) { anchorReading(); S.ui.pane = k; S.ui.sel = null; App.render(); } else openResult({ kind: k, pid: m.kind === 'reader' ? undefined : pid }); return; }
       if (k === 'hl-y') { S.data.annotations.push({ id: 'a' + Date.now(), passageId: pid, color: 'y', quote: text || P(pid).text.split(/(?<=\.)\s/)[0] }); S.ui.sel = null; App.render(); App.snack(`Highlighted as ${quote(S.data.highlighterMeaning.y)}.`); return; }
       if (k === 'find') { App.renderOverlay(); App.snack('Find in this source: keyword search, including Chinese two-character words.'); return; }
       if (k === 'copy') {
@@ -1491,11 +1565,11 @@
     },
     // Wide reader: reading settings are a supporting-pane occupant, beside the text (D6).
     'reading-settings'() {
-      if (wide() && S.route.name === 'reader') { S.ui.pane = S.ui.pane === 'reading' ? null : 'reading'; S.ui.sel = null; App.render(); return; }
+      if (wide() && S.route.name === 'reader') { anchorReading(); S.ui.pane = S.ui.pane === 'reading' ? null : 'reading'; S.ui.sel = null; App.render(); return; }
       openResult({ kind: 'reading' });
     },
-    'pane-or-sheet'(el) { if (wide()) { S.ui.pane = S.ui.pane === el.dataset.pane ? null : el.dataset.pane; App.render(); } else openResult({ kind: el.dataset.pane }); },
-    pane(el) { S.ui.pane = el.dataset.pane || null; App.render(); },
+    'pane-or-sheet'(el) { if (wide()) { anchorReading(); S.ui.pane = S.ui.pane === el.dataset.pane ? null : el.dataset.pane; App.render(); } else openResult({ kind: el.dataset.pane }); },
+    pane(el) { anchorReading(); S.ui.pane = el.dataset.pane || null; App.render(); },
     'show-ai-original'(el) { const id = el.dataset.pid; S.ui.showOriginal = Object.assign({}, S.ui.showOriginal, { [id]: !(S.ui.showOriginal || {})[id] }); App.render(); },
     'rs-preset'(el) { S.reading.preset = el.dataset.v; App.render(); },
     'rs-font'(el) { S.reading[el.dataset.k] = el.dataset.v; App.render(); },
@@ -1742,5 +1816,5 @@
     general(el) { S.ui.general = el.checked; App.snack(el.checked ? 'General knowledge on: answers can include facts that are not in your sources.' : 'Answers use only your sources.'); },
   };
 
-  window.Screens = { render, overlay, snack, after, act, input, change, onSelection, place };
+  window.Screens = { render, overlay, snack, after, act, input, change, onSelection, place, destOf };
 })();

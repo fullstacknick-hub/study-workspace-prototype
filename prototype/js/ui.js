@@ -29,7 +29,7 @@
 
   // Caution labels: exactly three phrases.
   const CAUTIONS = { image: 'Read from image, verify', low: 'Lower confidence', none: 'No evidence found' };
-  const caution = (kind, extra) => `<span class="caution">${ic('warning')}${CAUTIONS[kind]}${extra ? ` <span class="muted">· ${esc(extra)}</span>` : ''}</span>`;
+  const caution = (kind, extra) => `<span class="caution">${ic('warning')}${CAUTIONS[kind]}${extra ? `${NBSP}<span class="muted">· ${esc(extra)}</span>` : ''}</span>`;
 
   // Numbered source-link chip. One style everywhere.
   const src = (n, passageId) => `<button class="src" data-act="open-anchor" data-p="${esc(passageId)}" aria-label="Source ${n}">${n}</button>`;
