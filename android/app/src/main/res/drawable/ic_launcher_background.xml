@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon background: one flat light muted teal (#CAE9E9, primaryContainer of the
+     light fallback scheme, hue 200). No gradient. Source: docs/assets/icon/ic_launcher_background.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#CAE9E9"
+        android:pathData="M0,0h108v108h-108z" />
+</vector>

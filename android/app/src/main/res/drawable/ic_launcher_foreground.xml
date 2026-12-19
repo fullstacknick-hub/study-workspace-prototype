@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon foreground: the "Practising" mastery glyph (ring with its lower half
+     filled), 46 dp across, centred in the 108 dp canvas and inside the 66 dp safe zone.
+     Source: docs/assets/icon/ic_launcher_foreground.svg. See docs/SIGNATURE_SHEET.md. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#1C4E50"
+        android:fillType="evenOdd"
+        android:pathData="M54,31 A23,23 0 1,1 54,77 A23,23 0 1,1 54,31 Z M35.6,54 A18.4,18.4 0 0,1 72.4,54 Z" />
+</vector>

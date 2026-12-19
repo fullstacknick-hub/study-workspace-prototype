@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Preview sheet for the adaptive launcher icon. Self-contained: open it in any browser.
+     Rows: 1 layers and keylines; 2 launcher masks at 144 px and 48 px; 3 themed-icon mode
+     (monochrome layer tinted by the launcher), light and dark, two wallpaper hues. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="980" height="760" viewBox="0 0 980 760" font-family="Roboto, 'Segoe UI', system-ui, sans-serif">
+  <defs>
+    <!-- The one glyph path, shared by foreground and monochrome -->
+    <path id="glyph" fill-rule="evenodd" d="M54,31 A23,23 0 1,1 54,77 A23,23 0 1,1 54,31 Z M35.6,54 A18.4,18.4 0 0,1 72.4,54 Z"/>
+    <!-- Launcher masks, in the 108 dp canvas; the visible area is the centred 72 dp -->
+    <clipPath id="m-circle"><circle cx="54" cy="54" r="36"/></clipPath>
+    <clipPath id="m-squircle"><path d="M54,18 C82.8,18 90,25.2 90,54 C90,82.8 82.8,90 54,90 C25.2,90 18,82.8 18,54 C18,25.2 25.2,18 54,18 Z"/></clipPath>
+    <clipPath id="m-rsquare"><rect x="18" y="18" width="72" height="72" rx="15"/></clipPath>
+    <symbol id="full" viewBox="0 0 108 108">
+      <rect width="108" height="108" fill="#CAE9E9"/>
+      <use xlink:href="#glyph" fill="#1C4E50"/>
+    </symbol>
+  </defs>
+
+  <rect width="980" height="760" fill="#F3FBFB"/>
+  <text x="32" y="44" font-size="22" fill="#171D1D">App icon: the Practising glyph</text>
+  <text x="32" y="68" font-size="13" fill="#404949">Adaptive icon, 108 dp canvas. Background #CAE9E9 (primaryContainer), foreground #1C4E50 (onPrimaryContainer), monochrome layer.</text>
+
+  <!-- Row 1: layers and keylines -->
+  <text x="32" y="110" font-size="14" font-weight="500" fill="#171D1D">1. Layers and keylines (216 px = 108 dp at 2x)</text>
+  <g transform="translate(32,124)">
+    <svg width="216" height="216" viewBox="0 0 108 108"><rect width="108" height="108" fill="#CAE9E9"/></svg>
+    <text x="0" y="236" font-size="12" fill="#404949">Background</text>
+  </g>
+  <g transform="translate(272,124)">
+    <rect width="216" height="216" fill="#DCE4E4"/>
+    <svg width="216" height="216" viewBox="0 0 108 108"><use xlink:href="#glyph" fill="#1C4E50"/></svg>
+    <text x="0" y="236" font-size="12" fill="#404949">Foreground (transparent canvas)</text>
+  </g>
+  <g transform="translate(512,124)">
+    <svg width="216" height="216" viewBox="0 0 108 108">
+      <use xlink:href="#full" width="108" height="108"/>
+      <rect x="18" y="18" width="72" height="72" fill="none" stroke="#FFB300" stroke-width=".6" stroke-dasharray="2 1.5"/>
+      <circle cx="54" cy="54" r="33" fill="none" stroke="#FF4081" stroke-width=".6"/>
+      <circle cx="54" cy="54" r="23" fill="none" stroke="#00E5FF" stroke-width=".4"/>
+    </svg>
+    <text x="0" y="236" font-size="12" fill="#404949">Keylines: 72 visible, 66 safe, 46 glyph</text>
+  </g>
+  <g transform="translate(752,124)">
+    <rect width="216" height="216" fill="#FFFFFF" stroke="#BEC9C9"/>
+    <svg width="216" height="216" viewBox="0 0 108 108"><use xlink:href="#glyph" fill="#000000"/></svg>
+    <text x="0" y="236" font-size="12" fill="#404949">Monochrome (alpha only)</text>
+  </g>
+
+  <!-- Row 2: masks -->
+  <text x="32" y="402" font-size="14" font-weight="500" fill="#171D1D">2. Launcher masks (144 px and 48 px)</text>
+  <g transform="translate(32,416)">
+    <svg width="144" height="144" viewBox="18 18 72 72"><g clip-path="url(#m-circle)"><use xlink:href="#full" width="108" height="108"/></g></svg>
+    <svg x="160" y="96" width="48" height="48" viewBox="18 18 72 72"><g clip-path="url(#m-circle)"><use xlink:href="#full" width="108" height="108"/></g></svg>
+    <text x="0" y="164" font-size="12" fill="#404949">Circle</text>
+  </g>
+  <g transform="translate(272,416)">
+    <svg width="144" height="144" viewBox="18 18 72 72"><g clip-path="url(#m-squircle)"><use xlink:href="#full" width="108" height="108"/></g></svg>
+    <svg x="160" y="96" width="48" height="48" viewBox="18 18 72 72"><g clip-path="url(#m-squircle)"><use xlink:href="#full" width="108" height="108"/></g></svg>
+    <text x="0" y="164" font-size="12" fill="#404949">Squircle</text>
+  </g>
+  <g transform="translate(512,416)">
+    <svg width="144" height="144" viewBox="18 18 72 72"><g clip-path="url(#m-rsquare)"><use xlink:href="#full" width="108" height="108"/></g></svg>
+    <svg x="160" y="96" width="48" height="48" viewBox="18 18 72 72"><g clip-path="url(#m-rsquare)"><use xlink:href="#full" width="108" height="108"/></g></svg>
+    <text x="0" y="164" font-size="12" fill="#404949">Rounded square</text>
+  </g>
+  <g transform="translate(752,416)">
+    <rect width="216" height="144" rx="8" fill="#1B2121"/>
+    <svg x="28" y="24" width="72" height="72" viewBox="18 18 72 72"><g clip-path="url(#m-circle)"><use xlink:href="#full" width="108" height="108"/></g></svg>
+    <svg x="116" y="24" width="72" height="72" viewBox="18 18 72 72"><g clip-path="url(#m-squircle)"><use xlink:href="#full" width="108" height="108"/></g></svg>
+    <text x="28" y="122" font-size="12" fill="#DCE4E4">On a dark wallpaper</text>
+    <text x="0" y="164" font-size="12" fill="#404949">Dark home screen</text>
+  </g>
+
+  <!-- Row 3: themed icons -->
+  <text x="32" y="612" font-size="14" font-weight="500" fill="#171D1D">3. Themed-icon mode (monochrome layer, launcher colours)</text>
+  <g transform="translate(32,626)">
+    <svg width="96" height="96" viewBox="18 18 72 72"><g clip-path="url(#m-circle)"><rect width="108" height="108" fill="#C8E9EA"/><use xlink:href="#glyph" fill="#1C4E50"/></g></svg>
+    <text x="104" y="44" font-size="12" fill="#404949">Teal wallpaper,</text>
+    <text x="104" y="60" font-size="12" fill="#404949">light</text>
+  </g>
+  <g transform="translate(272,626)">
+    <rect x="-8" y="-8" width="112" height="112" rx="8" fill="#0D1515"/>
+    <svg width="96" height="96" viewBox="18 18 72 72"><g clip-path="url(#m-circle)"><rect width="108" height="108" fill="#1C3A3A"/><use xlink:href="#glyph" fill="#C8E9EA"/></g></svg>
+    <text x="112" y="44" font-size="12" fill="#404949">Teal wallpaper,</text>
+    <text x="112" y="60" font-size="12" fill="#404949">dark</text>
+  </g>
+  <g transform="translate(512,626)">
+    <svg width="96" height="96" viewBox="18 18 72 72"><g clip-path="url(#m-circle)"><rect width="108" height="108" fill="#EFE0C8"/><use xlink:href="#glyph" fill="#554421"/></g></svg>
+    <text x="104" y="44" font-size="12" fill="#404949">Warm wallpaper,</text>
+    <text x="104" y="60" font-size="12" fill="#404949">light</text>
+  </g>
+  <g transform="translate(752,626)">
+    <rect x="-8" y="-8" width="112" height="112" rx="8" fill="#141a14"/>
+    <svg width="96" height="96" viewBox="18 18 72 72"><g clip-path="url(#m-circle)"><rect width="108" height="108" fill="#273927"/><use xlink:href="#glyph" fill="#D0E9CE"/></g></svg>
+    <text x="112" y="44" font-size="12" fill="#404949">Green wallpaper,</text>
+    <text x="112" y="60" font-size="12" fill="#404949">dark</text>
+  </g>
+</svg>

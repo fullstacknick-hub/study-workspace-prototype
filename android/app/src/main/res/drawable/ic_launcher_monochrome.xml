@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome layer for themed icons: the same glyph as the foreground. The launcher uses
+     only its alpha and tints it with the wallpaper colours.
+     Source: docs/assets/icon/ic_launcher_monochrome.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M54,31 A23,23 0 1,1 54,77 A23,23 0 1,1 54,31 Z M35.6,54 A18.4,18.4 0 0,1 72.4,54 Z" />
+</vector>

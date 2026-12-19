@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Adaptive icon background, 108 x 108 dp, one flat colour: light muted teal #CAE9E9,
+     the light scheme's primaryContainer (LCH 90 / 11 / 200, fallback seed hue 200).
+     No gradient, no texture. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <rect width="108" height="108" fill="#CAE9E9"/>
+</svg>
