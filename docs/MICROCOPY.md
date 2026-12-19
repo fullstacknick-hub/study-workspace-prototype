@@ -94,6 +94,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `ai.editedByYou` | Edited by you | 已由你修改 | Marker on a corrected translation. Research 03 (AI-5): says who edited. |
 | `ai.showOriginal` | Show AI original | 查看 AI 原译 | Link beside Edited by you. 原译 (the original translation), short and exact. |
 | `ai.showYours` | Show your version | 查看你的版本 | The same link once the AI original is showing. |
+| `ai.showingOriginal` | Showing AI original | 正在显示 AI 原译 | Screen-reader state of the link once the AI original is showing (signature sheet, b). |
 
 ## AI role labels and cautions
 
@@ -337,9 +338,25 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `res.current` | Current state | 当前状态 |  |
 | `res.change` | Change | 更改 |  |
 | `res.model` | Model: `{m}` | 模型：`{m}` | AI details dialog. |
+| `res.task` | Task: `{task}` | 任务：`{task}` | AI details dialog: one sentence naming what was asked of which passage (signature sheet, b). |
 | `res.madeOn` | Made on `{date}`, cached for this passage | `{date}`生成，已为这一段缓存 |  |
 | `res.termsApplied` | `{n}` locked glossary term applied / `{n}` locked glossary terms applied | 已应用 `{n}` 个锁定术语 | Count: n = 1 / other. |
 | `res.passagesSent` | Passages sent | 已发送的段落 |  |
+| `task.translation` | Translate paragraph `{para}` of `{anchor}` into Chinese, with your `{n}` locked terms | 把`{anchor}`的第 `{para}` 段译成中文，套用你锁定的 `{n}` 个术语 | Task line for one translated paragraph. |
+| `task.translationMany` | Translate `{k}` paragraphs of `{title}` into Chinese, with your `{n}` locked terms | 把《`{title}`》的 `{k}` 段译成中文，套用你锁定的 `{n}` 个术语 | Task line for the column head in Both: the page's paragraphs. |
+| `task.hint` | Give one hint for this card, without the answer | 为这张卡片给出一条提示，不给答案 |  |
+| `task.pointer` | Find the passages in your own sources that cover this card | 在你自己的资料里找出讲到这张卡片的段落 |  |
+| `task.step` | Give only the next step after your attempt | 根据你的尝试，只讲接下来的一步 | Not 下一步, which reads as the Next button. |
+| `task.full` | Explain this card in full, with its sources | 完整解答这张卡片，并标出出处 |  |
+| `task.card` | Propose a card from `{anchor}` | 根据`{anchor}`建议一张卡片 |  |
+| `task.cardNoSource` | Propose a card for this course | 为这门课程建议一张卡片 | An AI-proposed card with no passage yet. |
+| `task.question` | Write a practice question from `{anchor}` | 根据`{anchor}`出一道练习题 |  |
+| `task.check` | Grade your answer against the card’s key points | 按卡片的要点批改你的回答 |  |
+| `task.explain` | Explain the passage you selected in `{anchor}` | 解释你在`{anchor}`选中的段落 |  |
+| `task.breakdown` | Break the sentence you selected in `{anchor}` into its parts | 把你在`{anchor}`选中的句子拆开 |  |
+| `task.expr` | Read the expression in `{anchor}`; the app does the arithmetic | 识别`{anchor}`中的算式，计算由应用完成 |  |
+| `task.entry` | Propose a glossary entry from `{anchor}` | 根据`{anchor}`建议一个术语表词条 |  |
+| `task.answer` | Answer your question from your own sources only | 只根据你自己的资料回答你的问题 |  |
 | `res.regenerate` | Regenerate | 重新生成 |  |
 | `sheet.expand` | Expand sheet | 展开面板 |  |
 | `sheet.shrink` | Shrink sheet | 收起面板 |  |
@@ -388,6 +405,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `reader.markedConfusing` | You marked this as confusing | 你把这里标为“没看懂” |  |
 | `reader.lockedTerm` | Locked term: `{term}` | 已锁定术语：`{term}` |  |
 | `reader.highlight` | Highlight: `{m}` | 高亮：`{m}` |  |
+| `reader.highlighted` | Highlighted: `{m}` | 已高亮：`{m}` | Screen readers, on a highlight, with the student's own name for that colour (signature sheet, a). |
 | `reader.pageActions` | Page actions | 页面操作 |  |
 | `reader.view` | View | 视图 |  |
 | `reader.askAria` | Ask about this source | 就这份资料提问 |  |
@@ -406,6 +424,10 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `anchor.page` | `{title}`, p. `{page}` | `{title}`，第 `{page}` 页 | Source row and chip label. The title stays as the student imported it. |
 | `anchor.slide` | `{title}`, slide `{page}` | `{title}`，第 `{page}` 张幻灯片 |  |
 | `anchor.source` | Source `{n}` | 出处 `{n}` | Numbered source chip (screen readers). 出处 is a cited passage; 资料 is a whole imported source. |
+| `anchor.sourceAt` | Source `{n}`: `{anchor}` | 出处 `{n}`：`{anchor}` | Source chip for screen readers: number and passage (signature sheet, d). |
+| `anchor.unavailable` | , unavailable | ，已不可用 | Added to a chip whose passage was deleted or whose source was removed. |
+| `anchor.opened` | Opened source `{n}`: `{anchor}` | 已打开出处 `{n}`：`{anchor}` | Announced when a chip opens its passage; the outline is visual only (signature sheet, e). |
+| `anchor.openedRow` | Opened `{anchor}` | 已打开`{anchor}` | The same, from a source row. |
 | `font.missing` | Not loaded in the prototype · KaiTi stands in | 原型未加载此字体 · 以楷体代替 |  |
 
 ## Library

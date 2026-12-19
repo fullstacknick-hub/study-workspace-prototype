@@ -35,6 +35,33 @@
     const s = SRC(p.sourceId);
     return t(s.type === 'slides' ? 'anchor.slide' : 'anchor.page', { title: s.title, page: p.anchor.page });
   };
+  // One sentence naming what the model was asked to do with which passage (the AI details' Task line).
+  function taskText(role, anchors) {
+    const n = S.data.glossary.filter((g) => g.locked).length;
+    const first = P(anchors[0]);
+    if (role === 'ai.translation') {
+      if (anchors.length > 1 && first) return t('task.translationMany', { k: anchors.length, title: SRC(first.sourceId).title, n });
+      return first ? t('task.translation', { para: first.anchor.para, anchor: anchorLabel(first.id), n }) : t('task.translationMany', { k: 0, title: '', n });
+    }
+    if (role === 'role.card' && !first) return t('task.cardNoSource');
+    return t('task.' + role.replace(/^role\./, ''), { anchor: first ? anchorLabel(first.id) : '' });
+  }
+  // Polite live region outside the re-rendered screen (index.html). Cleared first so a repeat is read again.
+  function announce(msg) {
+    const live = document.getElementById('announce'); if (!live) return;
+    live.textContent = '';
+    setTimeout(() => { live.textContent = msg; }, 50);
+  }
+  // Source chips (UI.src) name their passage for screen readers and show a missing one as unavailable.
+  UI.anchorLabel = anchorLabel;
+  UI.passage = (pid) => P(pid);
+  // A card's flags, in the signature sheet's fixed order (section c). Source changed: one of the
+  // card's passages comes from a source with a newer version (the check itself, T12, is not built).
+  const cardFlags = (card) => [
+    Domain.isCheckDue(card, TODAY) && 'checkDue',
+    card.anchors.some((a) => { const p = P(a); return p && SRC(p.sourceId).newVersion; }) && 'sourceChanged',
+    card.setByStudent && 'setByYou',
+  ].filter(Boolean);
   // A state change's reason in the UI language: history entries and Domain.transition
   // results carry why = { key, p } (dates ISO, states as keys); older saved data has only
   // the English reason, which is shown as it is.
@@ -234,7 +261,7 @@
     const last = (card.history || []).slice(-1)[0];
     return `<div class="cardhead">
         <div class="cardmeta">${mastery(card.state, 'ms:' + card.id)}<span class="t-bs muted">${esc(course.code)}${SEP}${TYPE[card.type] ? t(TYPE[card.type]) : esc(card.type)}</span>
-          ${card.origin === 'ai' ? aiTag('role.card', card.edited, card.anchors) : ''}${card.setByStudent ? `<span class="tag">${t('flag.setByYou')}</span>` : ''}</div>
+          ${cardFlags(card).map(UI.flag).join('')}${card.origin === 'ai' ? aiTag('role.card', card.edited, card.anchors) : ''}</div>
         <h2 class="q ${sources ? '' : 'sm'}">${en(card.text)}</h2>
         ${card.note ? `<p class="note">${t('common.yourNote', { note: en(card.note.replace(/'/g, '’')) })}</p>` : ''}
         ${sources && card.anchors.length ? sourceRows(card.anchors) : ''}
@@ -479,7 +506,7 @@
       const list = S.data.cards.filter((c) => f === 'all' || c.state === f);
       content = `<div class="optrow scrollx" role="group" aria-label="${t('lib.filter')}">${fl}</div><div class="group dense" data-mk="cards:${f}" data-m="through"><ul class="list">${list.map((c) => `<li>
         <button class="li two cq sl" data-act="open-card" data-card="${c.id}" data-from="library"><span class="lead">${ic(UI.MASTERY[c.state].icon)}</span>
-        <span class="body"><span class="hd card-q">${en(c.text)}</span><span class="sp">${UI.MASTERY[c.state].label}${SEP}${esc(COURSE(c.courseId).code)}${c.origin === 'ai' ? SEP + t('lib.aiProposed') + (c.edited ? t('lib.editedSuffix') : '') : ''}</span></span></button></li>`).join('') || `<li class="empty"><p>${t('empty.noCardsState')}</p></li>`}</ul></div>`;
+        <span class="body"><span class="hd card-q">${en(c.text)}</span><span class="sp">${[UI.MASTERY[c.state].label, ...cardFlags(c).map((k) => t('flag.' + k))].join(SEP)}${SEP}${esc(COURSE(c.courseId).code)}${c.origin === 'ai' ? SEP + t('lib.aiProposed') + (c.edited ? t('lib.editedSuffix') : '') : ''}</span></span></button></li>`).join('') || `<li class="empty"><p>${t('empty.noCardsState')}</p></li>`}</ul></div>`;
     } else {
       const open = S.ui.glossOpen;
       content = `<div class="sec sec-stack"><h2>Microeconomics</h2><span class="t-bs muted">${t('lib.countTerms', { n: S.data.glossary.length })}${SEP}${t('lib.countLocked', { n: S.data.glossary.filter((g) => g.locked).length })}</span></div>
@@ -561,7 +588,9 @@
     let h = esc(p.text);
     S.data.annotations.filter((a) => a.passageId === p.id).forEach((a) => {
       const q = esc(a.quote);
-      h = h.replace(q, `<mark class="${a.color}" title="${esc(t('reader.highlight', { m: S.data.highlighterMeaning[a.color] }))}">${q}</mark>`);
+      // Color is never the only signal: screen readers hear "Highlighted: Exam", in the student's own word.
+      const m = S.data.highlighterMeaning[a.color];
+      h = h.replace(q, `<mark class="${a.color}" title="${esc(t('reader.highlight', { m }))}" aria-description="${esc(t('reader.highlighted', { m }))}">${q}</mark>`);
     });
     S.data.glossary.filter((g) => g.anchors[0] === p.id).forEach((g) => {
       h = h.replace(new RegExp(`\\b(${g.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\b`, 'i'), '<b class="def">$1</b>');
@@ -579,8 +608,12 @@
   // The markers are UI text, so they carry the UI language inside the Chinese paragraph.
   function zhBlock(p, { label }) {
     const marks = [];
-    if (label) marks.push(`<span class="tag">${t('ai.translation')}</span>`);
-    if (p.zhEdited) marks.push(`<span class="tag edited">${t('ai.editedByYou')}</span><button class="linkbtn" data-act="show-ai-original" data-pid="${p.id}">${(S.ui.showOriginal || {})[p.id] ? t('ai.showYours') : t('ai.showOriginal')}</button>`);
+    // The role label is the same tappable tag as everywhere else, so the details open from the page too.
+    if (label) marks.push(aiTag('ai.translation', false, [p.id]));
+    if (p.zhEdited) {
+      const showing = !!(S.ui.showOriginal || {})[p.id];
+      marks.push(`<span class="tag edited">${t('ai.editedByYou')}</span><button class="linkbtn" data-act="show-ai-original" data-pid="${p.id}"${showing ? ` aria-description="${esc(t('ai.showingOriginal'))}"` : ''}>${showing ? t('ai.showYours') : t('ai.showOriginal')}</button>`);
+    }
     if (p.formula) marks.push(caution('low', t('caution.formula')));
     else if (p.lowConfidence) marks.push(caution('low', p.lowConfidenceWhy ? t(p.lowConfidenceWhy.key, p.lowConfidenceWhy.p) : p.lowConfidence));
     // Keyed per passage: a translation that appears under its paragraph reveals in place.
@@ -603,7 +636,7 @@
     const both = view() === 'both';
     const sbs = both && sideBySideFits();
     const queued = (S.data.offlineQueue || []).filter((o) => o.sourceId === s.id);
-    let html = sbs ? `<div class="colhead"><span>${t('reader.original')}${SEP}${t('lang.en')}</span><span>${t('reader.translation')}${SEP}中文${SEP}${t('ai.translation')}${SEP}${t('reader.lockedTerms', { n: S.data.glossary.filter((g) => g.locked).length })}</span></div>` : '';
+    let html = sbs ? `<div class="colhead"><span>${t('reader.original')}${SEP}${t('lang.en')}</span><span>${t('reader.translation')}${SEP}中文${SEP}${aiTag('ai.translation', false, ps.filter(pageTranslated).map((p) => p.id))}${SEP}${t('reader.lockedTerms', { n: S.data.glossary.filter((g) => g.locked).length })}</span></div>` : '';
     const slides = s.type === 'slides';
     pages.forEach((pg) => {
       const pp = ps.filter((p) => p.anchor.page === pg);
@@ -784,9 +817,10 @@
           <div class="exits"><button class="btn text sl" data-act="close">${t('common.cancel')}</button><button class="btn filled sl" data-act="do-override" data-card="${card.id}" ${pick === card.state ? 'disabled' : ''}>${t('res.change')}</button></div></div>`;
       }
       case 'ai-info':
-        // r.role is the role label's i18n key (role.*, ai.translation).
+        // r.role is the role label's i18n key (role.*, ai.translation). The details name the model,
+        // the task, the date and the passages sent (research 03, AI-4; signature sheet, section b).
         return `<div class="result"><h3>${esc(t(r.role))}</h3>
-          <ul class="tb-list"><li>${ic('memory')}<span>${t('res.model', { m: esc(S.data.ai.model) })}</span></li><li>${ic('event')}<span>${t('res.madeOn', { date: fmtDate(TODAY) })}</span></li>
+          <ul class="tb-list"><li>${ic('memory')}<span>${t('res.model', { m: esc(S.data.ai.model) })}</span></li><li>${ic('assignment')}<span>${t('res.task', { task: esc(taskText(r.role, r.anchors)) })}</span></li><li>${ic('event')}<span>${t('res.madeOn', { date: fmtDate(TODAY) })}</span></li>
           <li>${ic('lock')}<span>${t('res.termsApplied', { n: S.data.glossary.filter((g) => g.locked).length })}</span></li></ul>
           ${r.anchors.length ? `<h4 class="tb-h">${t('res.passagesSent')}</h4>${sourceRows(r.anchors)}` : ''}</div>`;
       case 'capture-menu':
@@ -1529,6 +1563,9 @@
     'open-anchor'(el) {
       const p = P(el.dataset.p); if (!p) return;
       App.log('open-anchor', { passage: p.id });
+      // The outline is visual only, so screen readers hear where they landed.
+      const n = el.classList.contains('src') ? el.textContent.trim() : '';
+      announce(n ? t('anchor.opened', { n, anchor: anchorLabel(p.id) }) : t('anchor.openedRow', { anchor: anchorLabel(p.id) }));
       if (S.route.name === 'reader' && S.route.sourceId === p.sourceId) { S.ui.result = null; S.route.flash = p.id; App.render(); return; }
       App.go('reader', { sourceId: p.sourceId, flash: p.id });
     },

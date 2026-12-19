@@ -8,7 +8,7 @@ The app's identity comes from five parts only this app has (AE-9). This sheet fi
 How to read it:
 - Colors are Material color roles (`MaterialTheme.colorScheme.*`) unless they belong to the reading page, which has its own fixed colors (`ReadingColors`, below).
 - Hex values are the prototype's stand-in for the teal `SchemeNeutral` fallback (seed hue 200, the harness "Off" swatch). `Color.kt` will be generated once with Material Color Utilities; recompute the ratios below from its values (the page does it for the CSS automatically). Under "Follow device", the same roles take the device's values.
-- Sizes are dp; type sizes are sp. Chinese strings follow `prototype/js/i18n.js` (and `docs/MICROCOPY.md`, which owns them); strings this sheet adds are marked *new*.
+- Sizes are dp; type sizes are sp. Chinese strings follow `prototype/js/i18n.js` (and `docs/MICROCOPY.md`, which owns them); strings this sheet adds are marked *new*; they are now rows in `docs/MICROCOPY.md` and `prototype/js/i18n.js`.
 - Contrast ratios are WCAG 2.x, computed by `signature.html` from the prototype CSS. Text needs 4.5:1; graphics and boundaries that identify a control need 3:1.
 
 Fallback scheme values used below:
@@ -103,7 +103,7 @@ Contrast (computed): ink on page 17.40 / 7.51 / 11.24 / 14.19; secondary ink on 
 
 **Compose.** Two small composables. `AiRegion(role, edited, onDetails, content)`: `Surface(shape = shapes.medium, color = Color.Transparent, border = BorderStroke(1.dp, colorScheme.outlineVariant))` with `Modifier.semantics { isTraversalGroup = true }`. `OriginTag(label, onClick)`: `Box(Modifier.minimumInteractiveComponentSize().height(24.dp).clip(shapes.extraSmall).border(1.dp, colorScheme.outline, shapes.extraSmall).clickable(role = Role.Button, onClickLabel = …).padding(horizontal = 8.dp))` with `Text(style = typography.labelMedium, color = colorScheme.onSurfaceVariant)`. "Edited by you" draws its border in `drawBehind { drawRoundRect(outline, cornerRadius = CornerRadius(4.dp.toPx()), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))) }`. Not a chip: M3 chips are 32 dp with 8 dp corners and would read as filters.
 
-**Changes from the prototype.**
+**Changes from the prototype** (applied to the prototype on 19 Dec 2026).
 1. The reader's "AI translation" label is a plain `span` in `screens.js`; here it is the same tappable role tag as everywhere else, so the details open from the page too.
 2. "Set by you" used the outlined tag shape (`screens.js` card head). It moves to the flag style in (c), so the outlined tag stays exclusive to AI origin.
 3. The details sheet gains a **Task** line (the plan asks for model, task, date and passages; the prototype shows model, date, terms, passages).
@@ -168,7 +168,7 @@ Canvas(modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscree
 }
 ```
 
-**Changes from the prototype.** Drawn series replaces the five Material Symbols; Practising fills from below instead of the vertical `contrast` split; "Set by you" becomes a flag (icon + words) instead of an outlined tag; Check due and Source changed get a defined look (T9 and T12 are not built yet).
+**Changes from the prototype** (applied on 19 Dec 2026). Drawn series replaces the five Material Symbols; Practising fills from below instead of the vertical `contrast` split; "Set by you" becomes a flag (icon + words) instead of an outlined tag; Check due and Source changed get a defined look (T9 and T12 are not built yet).
 
 ---
 
@@ -218,7 +218,7 @@ Opening a chip or a source row goes to the anchored passage and outlines it once
 
 **Compose.** `Modifier.drawWithContent { drawContent(); drawRoundRect(ink.copy(alpha = a), topLeft = Offset(-o, -o), size = Size(width + 2 * o, height + 2 * o), cornerRadius = CornerRadius(r), style = Stroke(2.dp.toPx())) }` where `o` = current offset + 1 dp (the stroke's centre line), driven by an `Animatable` with `keyframes { durationMillis = 1100 … }`. The paragraph's container must not clip (a `LazyColumn` item does not). Compose snaps animations to their end when the animator scale is 0, which would hide the ring at once: read `Settings.Global.ANIMATOR_DURATION_SCALE` and, when it is 0, show the ring and remove it after a 1100 ms `delay`.
 
-**Change from the prototype.** `motion.css` draws the ring as a 2 px `box-shadow` at the paragraph's edge, closing in from 6 px. At 0 dp the ring touches the first letter of every line (visible on `signature.html`). Moved to 6 dp outside, closing in from 12 dp. The prototype's `.rs .para.flash` should follow (for whoever owns `motion.css`: `outline: 2px solid; outline-offset: 6px`, animated from 12px).
+**Change from the prototype** (applied on 19 Dec 2026). `motion.css` drew the ring as a 2 px `box-shadow` at the paragraph's edge, closing in from 6 px. At 0 dp the ring touches the first letter of every line (visible on `signature.html`). Moved to 6 dp outside, closing in from 12 dp. Applied to the prototype's `.rs .para.flash` in `motion.css` (`outline: 2px solid; outline-offset: 6px`, animated from 12px).
 
 ---
 
