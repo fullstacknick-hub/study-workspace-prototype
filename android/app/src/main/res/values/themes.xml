@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the window background before Compose draws; colors come from ui/theme. -->
+    <style name="Theme.Study" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_surface</item>
+    </style>
+    <color name="splash_surface">#F3FBFB</color>
+</resources>

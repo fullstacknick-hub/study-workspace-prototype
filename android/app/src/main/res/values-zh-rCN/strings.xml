@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  简体中文。用语以 docs/MICROCOPY.md（原型的 prototype/js/i18n.js）为准，两边同时修改。
+  排版：中文与拉丁字母、数字之间留空格（第 113 页）；日期写作 12月16日，前面跟中文时留空格，
+  后面不留；中文句子用全角标点；短标签不加句号；用“你”，不用“您”。
+-->
+<resources>
+    <string name="app_name">学习</string>
+
+    <string name="nav_today">今天</string>
+    <string name="nav_library">资料库</string>
+    <string name="nav_projects">项目</string>
+    <string name="settings">设置</string>
+    <string name="back">返回</string>
+
+    <!-- 掌握状态与标记（MICROCOPY 核心术语） -->
+    <string name="state_new">未开始</string>
+    <string name="state_confused">没看懂</string>
+    <string name="state_practising">练习中</string>
+    <string name="state_explained">能讲清</string>
+    <string name="state_retained">已掌握</string>
+    <string name="flag_set_by_you">已由你设定</string>
+    <string name="origin_ai_proposed">AI 建议</string>
+    <string name="origin_ai_proposed_edited">AI 建议，已由你修改</string>
+    <string name="edited_by_you">已由你修改</string>
+
+    <string name="action_check_without_help">闭卷自测</string>
+    <string name="action_work_through">借助提示弄懂</string>
+    <string name="action_practise">练习</string>
+
+    <plurals name="today_cards_to_review">
+        <item quantity="other">%d 张卡片待复习</item>
+    </plurals>
+    <plurals name="today_checks">
+        <item quantity="other">%d 张待闭卷自测</item>
+    </plurals>
+    <string name="today_confused">%d 张没看懂</string>
+    <string name="today_to_practise">%d 张待练习</string>
+    <string name="today_start_review">开始复习</string>
+    <string name="today_due_now">待复习</string>
+    <string name="today_nothing_due">今天没有待复习的卡片</string>
+    <string name="today_next_review">下次复习在 %s。</string>
+    <string name="today_no_reviews">还没有安排复习。</string>
+    <string name="today_continue_reading">继续阅读</string>
+    <string name="today_last_read">第 %1$d 页 · %3$s在%2$s上读到这里</string>
+    <string name="device_tablet">平板</string>
+    <string name="device_phone">手机</string>
+    <string name="today_waiting">等待联网</string>
+    <string name="today_offline_task">翻译《%2$s》第 %1$d 页</string>
+    <string name="today_progress">各课程进度</string>
+    <string name="today_progress_line">%2$d 张中有 %1$d 张能讲清或已掌握</string>
+
+    <string name="library_search">搜索或提问你的资料</string>
+    <string name="library_sources">资料</string>
+    <string name="library_cards">卡片</string>
+    <string name="library_glossary">术语表</string>
+    <plurals name="pages">
+        <item quantity="other">%d 页</item>
+    </plurals>
+    <string name="source_new_version">有新版本</string>
+    <string name="caution_image">从图片识别，请核对</string>
+    <string name="glossary_locked">已锁定</string>
+    <string name="capture">添加</string>
+
+    <string name="project_due">%s截止</string>
+    <plurals name="project_members">
+        <item quantity="other">%d 名成员</item>
+    </plurals>
+    <plurals name="project_open_questions">
+        <item quantity="other">%d 个待解决问题</item>
+    </plurals>
+    <plurals name="project_unsupported">
+        <item quantity="other">%d 句未找到依据</item>
+    </plurals>
+
+    <!-- 出处：卡片引用的段落（“资料”只指导入的文件）。 -->
+    <string name="card_sources">出处</string>
+    <string name="card_source_item">%1$s，第 %2$d 页</string>
+    <string name="card_history">记录</string>
+    <string name="card_why">状态原因</string>
+    <string name="card_i_dont_get_this">没看懂</string>
+    <string name="card_change_state">更改状态</string>
+    <string name="card_next_due">%s到期</string>
+    <string name="card_m0_note">提示阶梯、练习、讲解和闭卷自测会在第 1 步后续的界面中加入。</string>
+
+    <!-- 状态变化的原因（与 i18n.js 的 why.* 一致） -->
+    <string name="reason_marked_confused">你在 %s标为“没看懂”。</string>
+    <string name="reason_marked_confused_paused">你在 %s标为“没看懂”。在你重新讲清之前，闭卷自测暂停。</string>
+    <string name="reason_first_attempt">从 %s起练习中：你完成了第一次尝试。</string>
+    <string name="reason_teachback_assisted">讲解时打开了提示或资料，所以只算练习，不算讲解。关掉它们再试一次。</string>
+    <string name="reason_explained">能讲清：要点全部讲到，没有矛盾，追问也已回答。第一次闭卷自测在 %s。</string>
+    <string name="reason_not_passed_still">还没有通过：漏了一些要点。仍在练习中，看看还要补充什么。</string>
+    <string name="reason_not_passed_moved">还没有通过：漏了一些要点。已转为练习中，看看还要补充什么。</string>
+    <string name="reason_check_assisted">打开了提示，所以这次不算自测，自测仍待完成。</string>
+    <string name="reason_checks_passed">已通过 %1$d/%2$d 次自测。下次自测在 %3$s。</string>
+    <string name="reason_retained">已掌握：在不同日期通过了 %1$d 次自测。下次自测在 %2$s。</string>
+    <string name="reason_retained_checked">已掌握。%1$s已自测，下次自测在 %2$s。</string>
+    <string name="reason_back_to_practising">回到练习中：你漏掉了“%s”。把这一点重新讲一遍，就能回到“能讲清”。</string>
+    <string name="reason_back_to_practising_any">回到练习中：你漏掉了一个要点。把这一点重新讲一遍，就能回到“能讲清”。</string>
+    <string name="reason_set_by_you">已由你设定：%1$s → %2$s。更改已记录，已安排的自测照常进行。</string>
+
+    <string name="settings_app_colors">应用配色</string>
+    <string name="settings_colors_neutral">中性</string>
+    <string name="settings_colors_neutral_desc">应用自带的青绿色配色</string>
+    <string name="settings_colors_device">跟随设备</string>
+    <string name="settings_colors_device_desc">取自壁纸的颜色（Android 12 及以上）</string>
+    <string name="settings_colors_note">阅读页面始终不使用设备配色。</string>
+    <string name="settings_language">应用语言</string>
+    <string name="settings_language_desc">English 或中文，在系统设置中更改</string>
+</resources>

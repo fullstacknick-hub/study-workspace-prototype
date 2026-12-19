@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Study" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_surface</item>
+    </style>
+    <color name="splash_surface">#0D1515</color>
+</resources>
