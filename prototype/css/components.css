@@ -81,6 +81,10 @@
 .muted { color: var(--on-surface-variant); }
 /* Chinese in UI text: a CJK-first stack, also on elements that set a type role */
 :where(.app) [lang|="zh"], :where(.app) .tf [lang|="zh"] { font-family: var(--font-cjk-ui); letter-spacing: normal; }
+/* English content inside the Chinese UI (screens.js marks it lang="en"): the Latin-first stack,
+   so apostrophes and quotes keep their Latin shapes instead of the full-width CJK forms. Not on
+   the reading surface, the project draft (in the reading font) or the font specimens. */
+.app.ui-zh [lang="en"]:not(.rs *, .draft *, .fontbtn *, .ft-pass) { font-family: var(--font-ui-latin); }
 .nowrap { white-space: nowrap; }
 
 /* ---------- Icons: Material Symbols Outlined, one weight, one style ---------- */

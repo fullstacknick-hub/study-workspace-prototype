@@ -28,11 +28,11 @@
     { id: 'clay', name: 'Wallpaper: clay', h: 50, ...TONAL },
     { id: 'rose', name: 'Wallpaper: rose (frame turns reddish; red is not reserved in the frame)', h: 15, ...TONAL },
   ];
-  // v4: typographic apostrophes in the sample data, help-ladder progress and provider settings
-  // in the data. Older saved data would keep the old strings, so only the harness settings
-  // (device, variant, theme, wallpaper, reading) carry over from v3.
-  const STORE = 'studyproto.v4';
-  const OLD_STORE = 'studyproto.v3';
+  // v5: state-change reasons are stored as keys (why) so they follow the UI language, and the
+  // UI language is a harness setting. Older saved data would keep English-only reasons, so only
+  // the harness settings (device, variant, theme, wallpaper, reading, language) carry over.
+  const STORE = 'studyproto.v5';
+  const OLD_STORE = 'studyproto.v4';
   const MOTION_KEY = 'studyproto.motion';
 
   const saved = (() => {
@@ -40,7 +40,7 @@
       const v = JSON.parse(localStorage.getItem(STORE));
       if (v) return v;
       const o = JSON.parse(localStorage.getItem(OLD_STORE)) || {};
-      return { dev: o.dev, variant: o.variant, theme: o.theme, seed: o.seed, reading: o.reading };
+      return { dev: o.dev, variant: o.variant, theme: o.theme, seed: o.seed, reading: o.reading, lang: o.lang };
     } catch { return {}; }
   })();
 
@@ -49,6 +49,7 @@
     variant: saved.variant || 'a',
     theme: saved.theme || 'light',
     seed: saved.seed || 'off',
+    lang: saved.lang === 'zh' ? 'zh' : 'en', // UI language (chrome only; course content keeps its own)
     reading: Object.assign({
       preset: 'auto',           // auto = light by day, dark when the system is dark
       size: 17, lhLatin: 1.5, lhCjk: 1.7, gap: 1.1, measure: 'medium',
@@ -65,7 +66,7 @@
 
   const persist = () => {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ dev: S.dev, variant: S.variant, theme: S.theme, seed: S.seed, reading: S.reading, data: S.data, route: S.route }));
+      localStorage.setItem(STORE, JSON.stringify({ dev: S.dev, variant: S.variant, theme: S.theme, seed: S.seed, lang: S.lang, reading: S.reading, data: S.data, route: S.route }));
     } catch { /* storage full or blocked: prototype keeps working in memory */ }
   };
 
@@ -117,12 +118,21 @@
     screenEl.classList.toggle('vb', S.variant === 'b');
     document.body.classList.toggle('h-dark', S.theme === 'dark');
   }
+  // UI language: i18n.js words every string from it; the app root carries lang="zh-CN" and
+  // the .ui-zh class (Chinese UI font stack, no Latin tracking; tokens.css). Reading-surface
+  // typography is set per passage in reading.css and does not change.
+  function applyLang() {
+    I18n.set(S.lang);
+    screenEl.lang = S.lang === 'zh' ? 'zh-CN' : 'en';
+    screenEl.classList.toggle('ui-zh', S.lang === 'zh');
+  }
 
   function harnessButtons() {
     document.querySelectorAll('[data-dev]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dev === S.dev)));
     document.querySelectorAll('[data-var]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.var === S.variant)));
     document.querySelectorAll('[data-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
     document.querySelectorAll('[data-seed]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seed === S.seed)));
+    document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
     document.querySelectorAll('[data-motion]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.motion === MotionPref.pref)));
   }
 
@@ -349,6 +359,7 @@
   // opts.nav: 'forward' | 'back' | 'through' | null; opts.harness: a harness change, no motion.
   function render(opts = {}) {
     renders += 1;
+    applyLang();
     applyScheme();
     fit();
     harnessButtons();
@@ -454,9 +465,11 @@
       render({ nav: 'through', scrolls: back ? back.scrolls : null });
     },
     focusAfter(...sels) { Focus.next = sels; },
-    snack(text, action) {
+    // text: an i18n key (worded with params), a state-change result { why, reason }, or plain
+    // text. Screens.snack words it at render time, so it follows a language switch.
+    snack(text, params) {
       const id = ++snackSeq;
-      S.snack = { id, text, action };
+      S.snack = { id, text, params };
       renderSnack();
       clearTimeout(App._st);
       App._st = setTimeout(() => { if (S.snack && S.snack.id === id) App.closeSnack(); }, 4000);
@@ -468,7 +481,7 @@
       renderSnack();
     },
     log(type, detail = {}) {
-      const e = Object.assign({ t: Date.now(), type, variant: S.variant, dev: S.dev, motion: MotionPref.pref, reducedMotion: MotionPref.reduced() }, detail);
+      const e = Object.assign({ t: Date.now(), type, variant: S.variant, dev: S.dev, lang: S.lang, motion: MotionPref.pref, reducedMotion: MotionPref.reduced() }, detail);
       S.events.push(e);
       window.dispatchEvent(new CustomEvent('proto:event', { detail: e }));
     },
@@ -565,6 +578,8 @@
     else if (b.dataset.var) { S.variant = b.dataset.var; render({ harness: true }); App.log('variant', { to: S.variant }); }
     else if (b.dataset.theme) { S.theme = b.dataset.theme; render({ harness: true }); }
     else if (b.dataset.seed) { S.seed = b.dataset.seed; render({ harness: true }); }
+    // A language switch is a harness change: no motion, and the open snack is reworded too.
+    else if (b.dataset.lang) { S.lang = b.dataset.lang; render({ harness: true }); renderSnack(); App.log('ui-language', { to: S.lang }); }
     else if (b.dataset.motion) { MotionPref.set(b.dataset.motion); }
   });
   window.addEventListener('resize', () => { if (S.dev === 'window') render({ harness: true }); else fit(); });

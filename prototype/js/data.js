@@ -15,13 +15,13 @@ window.APP_DATA = {
   ],
 
   sources: [
-    { id: 's-ch5', courseId: 'econ', type: 'pdf', title: 'Chapter 5: Elasticity', detail: 'Course reader, English', pages: 24, language: 'en', imported: '2026-12-02', lastOpened: '2026-12-16', progress: 0.38, versionGroup: 'ch5' },
-    { id: 's-l6', courseId: 'econ', type: 'slides', title: 'Lecture 6: Elasticity', detail: 'Slides exported as PDF', pages: 38, language: 'en', imported: '2026-12-09', lastOpened: '2026-12-15', progress: 0.5, versionGroup: 'l6', newVersion: true },
-    { id: 's-ps3', courseId: 'econ', type: 'image', title: 'Problem set 3', detail: '2 photos, recognized text', pages: 2, language: 'en', imported: '2026-12-14', lastOpened: '2026-12-14', progress: 1, ocrFlag: true },
-    { id: 's-n1', courseId: 'econ', type: 'note', title: 'My notes: elasticity', detail: 'Typed note', pages: 1, language: 'zh', imported: '2026-12-10', lastOpened: '2026-12-16', progress: 1 },
-    { id: 's-st7', courseId: 'stat', type: 'pdf', title: 'Chapter 7: Sampling distributions', detail: 'Course reader, English', pages: 31, language: 'en', imported: '2026-11-25', lastOpened: '2026-12-11', progress: 0.72 },
-    { id: 's-st9', courseId: 'stat', type: 'slides', title: 'Lecture 9: Confidence intervals', detail: 'Slides exported as PDF', pages: 41, language: 'en', imported: '2026-12-08', lastOpened: '2026-12-12', progress: 0.2 },
-    { id: 's-w2', courseId: 'writ', type: 'pdf', title: 'Paraphrasing and citation guide', detail: 'Handout, English', pages: 12, language: 'en', imported: '2026-11-18', lastOpened: '2026-12-03', progress: 1 },
+    { id: 's-ch5', courseId: 'econ', type: 'pdf', title: 'Chapter 5: Elasticity', detail: 'Course reader, English', detailKey: 'src.readerEn', pages: 24, language: 'en', imported: '2026-12-02', lastOpened: '2026-12-16', progress: 0.38, versionGroup: 'ch5' },
+    { id: 's-l6', courseId: 'econ', type: 'slides', title: 'Lecture 6: Elasticity', detail: 'Slides exported as PDF', detailKey: 'src.slidesPdf', pages: 38, language: 'en', imported: '2026-12-09', lastOpened: '2026-12-15', progress: 0.5, versionGroup: 'l6', newVersion: true },
+    { id: 's-ps3', courseId: 'econ', type: 'image', title: 'Problem set 3', detail: '2 photos, recognized text', detailKey: 'src.photos', detailP: { n: 2 }, pages: 2, language: 'en', imported: '2026-12-14', lastOpened: '2026-12-14', progress: 1, ocrFlag: true },
+    { id: 's-n1', courseId: 'econ', type: 'note', title: 'My notes: elasticity', detail: 'Typed note', detailKey: 'src.typedNote', pages: 1, language: 'zh', imported: '2026-12-10', lastOpened: '2026-12-16', progress: 1 },
+    { id: 's-st7', courseId: 'stat', type: 'pdf', title: 'Chapter 7: Sampling distributions', detail: 'Course reader, English', detailKey: 'src.readerEn', pages: 31, language: 'en', imported: '2026-11-25', lastOpened: '2026-12-11', progress: 0.72 },
+    { id: 's-st9', courseId: 'stat', type: 'slides', title: 'Lecture 9: Confidence intervals', detail: 'Slides exported as PDF', detailKey: 'src.slidesPdf', pages: 41, language: 'en', imported: '2026-12-08', lastOpened: '2026-12-12', progress: 0.2 },
+    { id: 's-w2', courseId: 'writ', type: 'pdf', title: 'Paraphrasing and citation guide', detail: 'Handout, English', detailKey: 'src.handoutEn', pages: 12, language: 'en', imported: '2026-11-18', lastOpened: '2026-12-03', progress: 1 },
   ],
 
   // Passages of Chapter 5, section 5.1 to 5.2. Anchor = page + paragraph.
@@ -72,6 +72,7 @@ window.APP_DATA = {
       zh: '香烟税说明了这一点在政策上的意义。由于吸烟者在短期内对价格的反应很弱，提高税率起初会增加税收；但在数年之内，随着开始吸烟的年轻人减少，需求量会进一步下降，税收的增幅也随之缩小。',
       terms: ['total revenue'],
       lowConfidence: 'Term “revenue gain” is not in your glossary',
+      lowConfidenceWhy: { key: 'caution.notInGlossary', p: { term: '“revenue gain”' } }, // the same, worded in the UI language (i18n.js)
     },
     // Lecture slides
     { id: 'p-l14', sourceId: 's-l6', anchor: { page: 14, para: 1 }, heading: 'Slide 14',
@@ -114,10 +115,11 @@ window.APP_DATA = {
   offlineQueue: [{ id: 'oq1', task: 'Translate page 114', sourceId: 's-ch5', made: '2026-12-16 22:40' }],
 
   // Mastery states: new, confused, practicing, explained, retained.
-  // history is the mastery-event log: every change has a visible reason.
+  // history is the mastery-event log: every change has a visible reason. reason is the English
+  // sentence (logs, exports); why names it for the UI (i18n.js, why.*) in the student's language.
   cards: [
     { id: 'c1', courseId: 'econ', type: 'question', text: 'Why does elasticity change along a straight demand line when the slope stays the same?', note: 'I don’t see why a constant slope does not mean constant responsiveness.', anchors: ['p-l14'], state: 'confused', origin: 'student', edited: false, due: '2026-12-17', ladderKey: 'line',
-      history: [{ date: '2026-12-15', from: 'new', to: 'confused', event: 'mark-confused', reason: 'Marked as confusing by you on 15\u00A0Dec, on Lecture 6, slide 14.' }] },
+      history: [{ date: '2026-12-15', from: 'new', to: 'confused', event: 'mark-confused', reason: 'Marked as confusing by you on 15\u00A0Dec, on Lecture 6, slide 14.', why: { key: 'markConfusedAt', p: { date: '2026-12-15', anchor: 'p-l14' } } }] },
     { id: 'c2', courseId: 'econ', type: 'concept', text: 'Price elasticity of demand: what it measures and how to read its size', anchors: ['p1', 'p2'], state: 'explained', origin: 'ai', edited: true, due: '2026-12-17', checksPassed: 0, step: 0,
       // A check asks something different from what was practised (report 04, T6 guard).
       check: {
@@ -136,12 +138,12 @@ window.APP_DATA = {
         { text: 'Below 1 means inelastic; exactly 1 means unit elastic', anchor: 'p2', match: [['inelastic', 'below 1', 'less than 1', 'below one', 'less than one', 'unit']], matchZh: [['缺乏弹性', '小于 1', '小于1', '单位弹性']] },
       ],
       history: [
-        { date: '2026-12-11', from: 'new', to: 'practicing', event: 'attempt', reason: 'Practising since 11\u00A0Dec: you made a first attempt.' },
-        { date: '2026-12-15', from: 'practicing', to: 'explained', event: 'teachback', reason: 'Explained: all key points, no contradictions, follow-up answered. First check without help on 17\u00A0Dec.' },
+        { date: '2026-12-11', from: 'new', to: 'practicing', event: 'attempt', reason: 'Practising since 11\u00A0Dec: you made a first attempt.', why: { key: 'attempt', p: { date: '2026-12-11' } } },
+        { date: '2026-12-15', from: 'practicing', to: 'explained', event: 'teachback', reason: 'Explained: all key points, no contradictions, follow-up answered. First check without help on 17\u00A0Dec.', why: { key: 'tbPass', p: { date: '2026-12-17' } } },
       ] },
     { id: 'c3', courseId: 'econ', type: 'concept', text: 'Midpoint method for percentage changes', anchors: ['p3', 'p-st3'], state: 'practicing', origin: 'ai', edited: false, due: '2026-12-17', ladderKey: 'midpoint',
       followUp: { q: 'Prices go from $8 to $12. Which number do you divide the $4 change by, and why?', match: [['10', 'average', 'midpoint', 'mean']], matchZh: [['10', '平均', '中点']] },
-      history: [{ date: '2026-12-13', from: 'confused', to: 'practicing', event: 'attempt', reason: 'Practising since 13\u00A0Dec: you made a first attempt.' }] },
+      history: [{ date: '2026-12-13', from: 'confused', to: 'practicing', event: 'attempt', reason: 'Practising since 13\u00A0Dec: you made a first attempt.', why: { key: 'attempt', p: { date: '2026-12-13' } } }] },
     { id: 'c4', courseId: 'econ', type: 'question', text: 'If demand is inelastic and the price rises, which way does total revenue move, and why?', anchors: ['p6'], state: 'new', origin: 'ai', edited: false, due: '2026-12-18', ladderKey: 'revenue',
       keyPoints: [
         { text: 'Total revenue is price times quantity', anchor: 'p6', match: [['revenue', 'p × q', 'p*q', 'price times', 'price x']], matchZh: [['总收益', '价格乘']] },
@@ -151,8 +153,8 @@ window.APP_DATA = {
       followUp: { q: 'A bus company faces elastic demand. Should it raise fares to earn more? Why or why not?', match: [['no', 'not', 'lower', 'fall', 'decrease', 'less']], matchZh: [['不', '降低', '减少']] } },
     { id: 'c5', courseId: 'econ', type: 'term', text: 'Substitutes and elasticity', anchors: ['p5'], state: 'retained', origin: 'student', edited: false, due: '2027-01-09', checksPassed: 3, step: 3,
       history: [
-        { date: '2026-11-24', from: 'explained', to: 'retained', event: 'check', reason: 'Retained: 2 checks passed on different days. Next check on 8\u00A0Dec.' },
-        { date: '2026-12-10', from: 'retained', to: 'retained', event: 'check', reason: 'Retained. Checked on 10\u00A0Dec. Next check on 9\u00A0Jan.' },
+        { date: '2026-11-24', from: 'explained', to: 'retained', event: 'check', reason: 'Retained: 2 checks passed on different days. Next check on 8\u00A0Dec.', why: { key: 'retained', p: { n: 2, next: '2026-12-08' } } },
+        { date: '2026-12-10', from: 'retained', to: 'retained', event: 'check', reason: 'Retained. Checked on 10\u00A0Dec. Next check on 9\u00A0Jan.', why: { key: 'retainedAgain', p: { date: '2026-12-10', next: '2027-01-09' } } },
       ] },
     { id: 'c6', courseId: 'stat', type: 'concept', text: 'Standard error vs standard deviation', anchors: ['p-st3'], state: 'practicing', origin: 'student', edited: false, due: '2026-12-17' },
     { id: 'c7', courseId: 'stat', type: 'question', text: 'Why does the sampling distribution narrow as n grows?', anchors: ['p-st3'], state: 'explained', origin: 'ai', edited: false, due: '2026-12-19', checksPassed: 1, step: 1 },

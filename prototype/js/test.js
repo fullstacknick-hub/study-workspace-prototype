@@ -17,25 +17,31 @@
 (function () {
   const KEY = 'studyproto.tests.v2';
   // VisAWI-S English form (Moshagen and Thielsch, 2013): one overall score, not four facets.
+  // The participant-facing text (tasks, questionnaire, preference) comes from i18n.js (test.*)
+  // in the UI language; the moderator's own text in this panel stays English.
+  // UNVALIDATED DRAFT: the Chinese VisAWI-S items, instructions and scale anchors (test.v1-v4,
+  // test.agree, test.disagree, test.agreeEnd) are a first translation only. They need forward
+  // and back-translation and a check against any published Chinese version before Chinese
+  // ratings are compared with English ones or with the 4.5 threshold (docs/MICROCOPY.md).
   const VISAWI_S = [
-    { id: 'v1', text: 'Everything goes together in this app.' },
-    { id: 'v2', text: 'The layout is pleasantly varied.' },
-    { id: 'v3', text: 'The color composition is attractive.' },
-    { id: 'v4', text: 'The layout appears professionally designed.' },
+    { id: 'v1', key: 'test.v1', text: 'Everything goes together in this app.' },
+    { id: 'v2', key: 'test.v2', text: 'The layout is pleasantly varied.' },
+    { id: 'v3', key: 'test.v3', text: 'The color composition is attractive.' },
+    { id: 'v4', key: 'test.v4', text: 'The layout appears professionally designed.' },
   ];
   const THRESHOLD = 4.5; // VisAWI-S level above which a new site tends to be rated positively
   // Two equivalent task sets: same steps, different paragraphs and help ladders.
   const SETS = {
     1: [
-      { id: 's1t1', text: 'Open "Chapter 5: Elasticity". Find the paragraph you highlighted in yellow and show its Chinese translation.',
+      { id: 's1t1', key: 'test.task1.s1', text: 'Open "Chapter 5: Elasticity". Find the paragraph you highlighted in yellow and show its Chinese translation.',
         done: (e) => e.type === 'translation-shown' && e.passage === 'p3' },
-      { id: 's1t2', text: 'In the same chapter, mark the paragraph about the straight-line demand curve as confusing, then ask for a hint.',
+      { id: 's1t2', key: 'test.task2.s1', text: 'In the same chapter, mark the paragraph about the straight-line demand curve as confusing, then ask for a hint.',
         done: (e) => e.type === 'ladder-open' && e.level === 0 && e.passage === 'p4' && !!e.card },
     ],
     2: [
-      { id: 's2t1', text: 'Open "Chapter 5: Elasticity". Find the paragraph you highlighted in pink and show its Chinese translation.',
+      { id: 's2t1', key: 'test.task1.s2', text: 'Open "Chapter 5: Elasticity". Find the paragraph you highlighted in pink and show its Chinese translation.',
         done: (e) => e.type === 'translation-shown' && e.passage === 'p7' },
-      { id: 's2t2', text: 'In the same chapter, mark the paragraph about total revenue as confusing, then ask for a hint.',
+      { id: 's2t2', key: 'test.task2.s2', text: 'In the same chapter, mark the paragraph about total revenue as confusing, then ask for a hint.',
         done: (e) => e.type === 'ladder-open' && e.level === 0 && e.passage === 'p6' && !!e.card },
     ],
   };
@@ -76,7 +82,8 @@
     // The motion setting is logged per variant run: Variant B's longer transitions add time
     // on task, so timings are only comparable between runs with the same motion state.
     const MP = window.MotionPref;
-    T.run = { variant: v, set: T.sets[T.step], tasks: [], visawi: {}, difficulty: null, change: '', aiLook: '',
+    // lang: the UI language of the run; Chinese questionnaire answers use the unvalidated draft.
+    T.run = { variant: v, set: T.sets[T.step], lang: App.S.lang, tasks: [], visawi: {}, difficulty: null, change: '', aiLook: '',
       motion: MP ? { pref: MP.pref, reduced: MP.reduced() } : null };
     draw();
   }
@@ -241,9 +248,9 @@
     }
     if (T.phase === 'prefer') {
       p.innerHTML = `<h3>Both versions done</h3>
-        <h4>Which version would you rather use for studying?</h4>
-        <div class="row"><label><input type="radio" name="pref" value="${T.order[0]}"> The first one</label><label><input type="radio" name="pref" value="${T.order[1]}"> The second one</label></div>
-        <h4>Why?</h4><textarea id="t-why"></textarea>
+        <h4>${t('test.prefer')}</h4>
+        <div class="row"><label><input type="radio" name="pref" value="${T.order[0]}"> ${t('test.first')}</label><label><input type="radio" name="pref" value="${T.order[1]}"> ${t('test.second')}</label></div>
+        <h4>${t('test.why')}</h4><textarea id="t-why"></textarea>
         ${issueForm}
         <p class="err" id="t-err" role="alert" hidden></p><div class="row"><button class="go" id="t-prefer">Save</button></div>`;
       applyForm();
@@ -252,15 +259,15 @@
     const v = T.run.variant;
     if (T.phase === 'survey') {
       p.innerHTML = `<h3>${T.step === 0 ? 'First' : 'Second'} version: questionnaire</h3>
-        <p>How much do you agree? 1 = strongly disagree, 7 = strongly agree.</p>
-        ${VISAWI_S.map((it) => `<h4>${esc(it.text)}</h4><div class="likert">${[1, 2, 3, 4, 5, 6, 7].map((n) =>
+        <p>${t('test.agree')}</p>
+        ${VISAWI_S.map((it) => `<h4>${esc(t(it.key))}</h4><div class="likert">${[1, 2, 3, 4, 5, 6, 7].map((n) =>
           `<label><input type="radio" name="${it.id}" value="${n}"><span>${n}</span></label>`).join('')}</div>
-          <div class="ends"><span>strongly disagree</span><span>strongly agree</span></div>`).join('')}
-        <h4>Overall, how easy or difficult were the tasks?</h4><div class="likert">${[1, 2, 3, 4, 5, 6, 7].map((n) =>
+          <div class="ends"><span>${t('test.disagree')}</span><span>${t('test.agreeEnd')}</span></div>`).join('')}
+        <h4>${t('test.difficulty')}</h4><div class="likert">${[1, 2, 3, 4, 5, 6, 7].map((n) =>
           `<label><input type="radio" name="diff" value="${n}"><span>${n}</span></label>`).join('')}</div>
-        <div class="ends"><span>very difficult</span><span>very easy</span></div>
-        <h4>What would you change?</h4><textarea id="t-change"></textarea>
-        <h4>Did anything on these screens look or read as if an AI tool made it? What?</h4><textarea id="t-ai"></textarea>
+        <div class="ends"><span>${t('test.veryDifficult')}</span><span>${t('test.veryEasy')}</span></div>
+        <h4>${t('test.change')}</h4><textarea id="t-change"></textarea>
+        <h4>${t('test.aiLook')}</h4><textarea id="t-ai"></textarea>
         ${issueForm}
         <p class="err" id="t-err" role="alert" hidden></p><div class="row"><button class="go" id="t-submit">Save and continue</button></div>`;
       applyForm();
@@ -270,7 +277,7 @@
     p.innerHTML = `<h3>Participant ${T.participant} · ${T.step === 0 ? 'first' : 'second'} version (${v.toUpperCase()}, task set ${T.run.set})</h3>
       <p class="note">Read the task aloud. Do not help unless the participant is stuck; then press "Assisted". The task ends by itself when it is done.</p>
       ${T.run.motion ? `<p class="note">Motion follows this PC for the session: ${T.run.motion.reduced ? 'reduced (short fades)' : 'full'}.</p>` : ''}
-      <h4>Task ${T.task + 1} of ${tasks().length}</h4><p>${esc(task.text)}</p>
+      <h4>Task ${T.task + 1} of ${tasks().length}</h4><p>${esc(t(task.key))}</p>
       <div class="row"><span class="timer" id="t-timer">0.0 s</span><button id="t-assist">Assisted (${T.assists})</button><button id="t-giveup">Gave up</button></div>
       <ol>${T.run.tasks.map((x) => `<li class="done">${x.id}: ${x.success} in ${x.seconds} s${x.assists ? `, ${x.assists} assist(s)` : ''}</li>`).join('')}</ol>
       ${issueForm}`;

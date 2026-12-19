@@ -55,6 +55,8 @@
   --font-ui: Roboto, "Roboto Flex", "Segoe UI", system-ui, "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-mono: "Roboto Mono", "Cascadia Mono", Consolas, monospace;
   --font-cjk-ui: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  /* The Latin-first stack, kept for English content inside the Chinese UI (components.css). */
+  --font-ui-latin: Roboto, "Roboto Flex", "Segoe UI", system-ui, "Noto Sans SC", "Microsoft YaHei", sans-serif;
 
   /* M3 type roles: weight size/line-height family. Tracking is separate (letter-spacing
      is not part of the font shorthand); the role classes in components.css apply both. */
@@ -73,6 +75,31 @@
   --type-label-l: 500 14px/20px var(--font-ui);     --ls-label-l: .1px;
   --type-label-m: 500 12px/16px var(--font-ui);     --ls-label-m: .5px;
   --type-label-s: 500 11px/16px var(--font-ui);     --ls-label-s: .5px;   /* badges only: nothing a student reads is below 12px */
+}
+/* Chinese UI (harness "UI language: 中文", app.js puts .ui-zh and lang="zh-CN" on #screen):
+   the chrome uses a CJK-first stack and no tracking, which is for Latin letters (docs/
+   MICROCOPY.md). The type roles are declared again here because a custom property that
+   refers to --font-ui is resolved where it is declared (:root), not where it is used.
+   The reading surface sets its own fonts (reading.css) and is not affected. */
+.app.ui-zh {
+  --font-ui: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --type-display-l: 400 57px/64px var(--font-ui);
+  --type-display-m: 400 45px/52px var(--font-ui);
+  --type-display-s: 400 36px/44px var(--font-ui);
+  --type-headline-l: 400 32px/40px var(--font-ui);
+  --type-headline-m: 400 28px/36px var(--font-ui);
+  --type-headline-s: 400 24px/32px var(--font-ui);
+  --type-title-l: 400 22px/28px var(--font-ui);
+  --type-title-m: 500 16px/24px var(--font-ui);
+  --type-title-s: 500 14px/20px var(--font-ui);
+  --type-body-l: 400 16px/24px var(--font-ui);
+  --type-body-m: 400 14px/20px var(--font-ui);
+  --type-body-s: 400 12px/16px var(--font-ui);
+  --type-label-l: 500 14px/20px var(--font-ui);
+  --type-label-m: 500 12px/16px var(--font-ui);
+  --type-label-s: 500 11px/16px var(--font-ui);
+  --ls-display-l: 0; --ls-title-m: 0; --ls-title-s: 0; --ls-body-l: 0; --ls-body-m: 0; --ls-body-s: 0;
+  --ls-label-l: 0; --ls-label-m: 0; --ls-label-s: 0;
 }
 /* Wider windows: 24 dp margins and roomier sections. The width class sits on #screen
    (and on #appbody), so sheets and snackbars in #overlay inherit it. */

@@ -42,13 +42,15 @@
   const num = (n) => String(n).replace(/^-/, '\u2212'); // real minus sign, as in the expressions
 
   /**
-   * Apply an event to a card. Returns { card, reason }. reason is the sentence the
-   * student sees; null means the event does not apply and the card is unchanged.
+   * Apply an event to a card. Returns { card, reason, why }. reason is the English sentence
+   * (kept for logs and exports); why = { key, p } names the same sentence for the UI, which
+   * words it in the student's UI language (i18n.js, keys why.*; dates stay ISO and states
+   * stay keys in p). null means the event does not apply and the card is unchanged.
    */
   function transition(card, ev, today = todayIso()) {
     const c = Object.assign({}, card);
     const from = c.state;
-    let reason = null;
+    let reason = null, why = null;
     const log = (rating) => { c.reviews = (c.reviews || []).concat([{ date: today, rating, state: c.state, event: ev.type }]); };
 
     switch (ev.type) {
@@ -59,12 +61,14 @@
         reason = from === 'explained' || from === 'retained'
           ? `Marked as confusing by you on ${day(today)}. Its checks are paused until you explain it again.`
           : `Marked as confusing by you on ${day(today)}.`;
+        why = { key: from === 'explained' || from === 'retained' ? 'markConfusedPaused' : 'markConfused', p: { date: today } };
         break;
 
       case 'attempt': // T3: practice answer, written attempt, or step check
         if (from === 'new' || from === 'confused') {
           c.state = 'practicing';
           reason = `Practising since ${day(today)}: you made a first attempt.`;
+          why = { key: 'attempt', p: { date: today } };
         }
         break;
 
@@ -73,23 +77,26 @@
         if (ev.assisted) { // help or sources were open: counts as practice only
           if (from !== 'practicing') { c.state = 'practicing'; }
           reason = 'Help or sources were open while you explained, so this counts as practice, not as a teach-back. Try again with them closed.';
+          why = { key: 'tbAssisted', p: {} };
         } else if (ev.pass) { // T4
           c.state = 'explained';
           c.step = 0; c.checksPassed = 0;
           c.due = addDays(today, STEPS[0]);
           log(3);
           reason = `Explained: all key points, no contradictions, follow-up answered. First check without help on ${day(c.due)}.`;
+          why = { key: 'tbPass', p: { date: c.due } };
         } else { // T5
           c.state = 'practicing';
           reason = from === 'practicing'
             ? 'Not passed yet: some key points were missing. Still practising; see what to add.'
             : 'Not passed yet: some key points were missing. Moved to practising; see what to add.';
+          why = { key: from === 'practicing' ? 'tbFailStill' : 'tbFailMoved', p: {} };
         }
         break;
 
       case 'check': // T6, T7, T8
         if (from !== 'explained' && from !== 'retained') break;
-        if (ev.assisted) { reason = 'Help was open, so this does not count as a check. The check stays due.'; break; }
+        if (ev.assisted) { reason = 'Help was open, so this does not count as a check. The check stays due.'; why = { key: 'checkAssisted', p: {} }; break; }
         if (ev.pass) {
           c.checksPassed = (c.checksPassed || 0) + 1;
           c.step = Math.min((c.step || 0) + 1, STEPS.length - 1);
@@ -100,8 +107,10 @@
             reason = from === 'retained'
               ? `Retained. Checked on ${day(today)}. Next check on ${day(c.due)}.`
               : `Retained: ${c.checksPassed} checks passed on different days. Next check on ${day(c.due)}.`;
+            why = from === 'retained' ? { key: 'retainedAgain', p: { date: today, next: c.due } } : { key: 'retained', p: { n: c.checksPassed, next: c.due } };
           } else {
             reason = `${c.checksPassed} of ${CHECKS_FOR_RETAINED} checks passed. Next check on ${day(c.due)}.`;
+            why = { key: 'checkPassed', p: { n: c.checksPassed, total: CHECKS_FOR_RETAINED, next: c.due } };
           }
         } else {
           c.state = 'practicing';
@@ -109,6 +118,7 @@
           c.due = addDays(today, 1);
           log(1);
           reason = `Back to practising: you missed ${ev.missed || 'a key point'}. A short re-teach of that point can make it explained again.`;
+          why = ev.missed ? { key: 'checkFailed', p: { missed: ev.missed } } : { key: 'checkFailedAny', p: {} };
         }
         break;
 
@@ -118,14 +128,15 @@
           c.setByStudent = true;
           c.overrides = (c.overrides || []).concat([{ from, to: ev.to, why: ev.why || '', date: today }]);
           reason = `Set by you: ${LABEL[from]} → ${LABEL[ev.to]}. The change is logged; scheduled checks go ahead as planned.`;
+          why = { key: 'override', p: { from, to: ev.to } };
         }
         break;
     }
-    if (!reason) return { card, reason: null };
+    if (!reason) return { card, reason: null, why: null };
     // A state the student earns later replaces the one they set: the "Set by you" mark goes.
     if (ev.type !== 'override') c.setByStudent = false;
-    c.history = (c.history || []).concat([{ date: today, from, to: c.state, event: ev.type, reason }]);
-    return { card: c, reason };
+    c.history = (c.history || []).concat([{ date: today, from, to: c.state, event: ev.type, reason, why }]);
+    return { card: c, reason, why };
   }
 
   /** Cards due today, in review order: checks first, then confused (oldest first), then practice. */
@@ -140,12 +151,13 @@
   /** Pass rule: all essential key points covered (with a verified quote), no verified contradiction. */
   const teachbackPasses = (r) => r.missing.filter((k) => k.essential !== false).length === 0 && r.contradictions.length === 0;
 
-  /** Help ladder: levels 1-2 are free; 3-4 open after one attempt; each opens after the one before. */
+  /** Help ladder: levels 1-2 are free; 3-4 open after one attempt; each opens after the one before.
+   *  id names the level for the UI (i18n.js: help.<id>, help.<id>.desc, role.<id>); name and desc are the English, kept for logs. */
   const LADDER = [
-    { name: 'Hint', desc: 'One sentence, no answer' },
-    { name: 'Pointer', desc: 'Your own passages on this' },
-    { name: 'One step', desc: 'Only the next step' },
-    { name: 'Full explanation', desc: 'A complete answer with sources' },
+    { id: 'hint', name: 'Hint', desc: 'One sentence, no answer' },
+    { id: 'pointer', name: 'Pointer', desc: 'Your own passages on this' },
+    { id: 'step', name: 'One step', desc: 'Only the next step' },
+    { id: 'full', name: 'Full explanation', desc: 'A complete answer with sources' },
   ];
   const levelState = (opened, level, hasAttempt) => {
     if (level < opened) return 'open';
