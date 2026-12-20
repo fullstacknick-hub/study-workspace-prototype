@@ -38,20 +38,19 @@
 .shelf .tilebtn::before { inset: -8px; border-radius: 14px; }
 .shelf .stand { align-self: end; display: grid; gap: 6px; }
 .shelf .tname { font: var(--type-body-m); font-weight: 500; color: var(--on-surface); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; align-self: start; }
-.shelf .tflag { display: flex; align-items: center; gap: 6px; font: var(--type-body-m); color: var(--on-surface-variant); margin-top: 2px; }
+.shelf .tflag { display: flex; align-items: center; gap: 6px; font: var(--type-body-m); margin-top: 2px; }
 .shelf .tflag .ic { font-size: 20px; }
 .shelf .lp, .covhead .lp { width: var(--w, 100%); }
 /* The bar under a cover is as wide as the cover */
 .shelf .stand .lp { --w: min(100%, calc(220px * var(--ar))); }
 /* Adding is the last place on the first shelf, the same shape as a page */
-.addtile { display: grid; place-content: center; justify-items: center; gap: var(--s2); width: min(100%, 156px); aspect-ratio: .707; border: 2px dashed var(--outline); border-radius: 10px; color: var(--on-surface-variant); font: var(--type-label-l); padding: var(--s3); text-align: center; }
+.addtile { display: grid; place-content: center; justify-items: center; gap: var(--s2); width: min(100%, 156px); aspect-ratio: .707; border: 2px dashed var(--outline); border-radius: 10px; font: var(--type-label-l); padding: var(--s3); text-align: center; }
 .addtile .ic { font-size: 32px; }
 
 /* A course name that opens its page */
 .coursehead { display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: 56px; padding: var(--s4) var(--m) var(--s1); text-align: left; }
 .coursehead .cn { flex: 1; font: var(--type-title-m); color: var(--on-surface); text-wrap: balance; }
-.coursehead .cc { font: var(--type-body-m); color: var(--on-surface-variant); white-space: nowrap; }
-.coursehead > .ic { color: var(--on-surface-variant); }
+.coursehead .cc { font: var(--type-body-m); white-space: nowrap; }
 .coursehead + :is(.group, .shelf) { margin-top: 0; }
 :is(.detailpane .scroll, .pane2) .coursehead { padding-inline: 0; }
 
@@ -62,7 +61,7 @@
 .covhead .info { display: grid; gap: var(--s2); }
 .covhead h1 { font: var(--type-headline-m); font-family: var(--title-font, var(--font-ui)); color: var(--on-surface); text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .covhead h1:lang(zh) { font-family: var(--font-cjk-ui); }
-.covhead .facts { font: var(--type-body-l); color: var(--on-surface-variant); }
+.covhead .facts { font: var(--type-body-l); }
 .covhead .lp { width: 100%; height: 6px; border-radius: 3px; margin-top: var(--s2); }
 .covhead .go { display: flex; gap: var(--s2); margin-top: var(--s4); }
 .covhead .go .btn { flex: 1; }
@@ -77,13 +76,12 @@
 /* One notice at most, and only when the student can act on it */
 .notice { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--surface-container); text-align: left; font: var(--type-body-m); color: var(--on-surface); }
 .notice > span:not(.ic) { flex: 1; }
-.notice > .ic { color: var(--on-surface-variant); }
 .detailpane .notice { background: var(--surface-high); }
 
 /* Contents: heading, then its page at the end of the line */
 .toc { list-style: none; padding: 0; }
 .toc .li { min-height: 56px; padding-inline: var(--m); }
-.toc .pgno { font: var(--type-body-m); color: var(--on-surface-variant); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.toc .pgno { font: var(--type-body-m); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .detailpane .toc .li, .sheet .toc .li, .dialog .toc .li, .pbody .toc .li { padding-inline: 0; }
 
 /* Page strip: choose a page as the cover, or look at the pages of a photo set */
@@ -96,7 +94,7 @@
 /* Add to library: the cover is the first thing the student sees of a new file */
 .adddraft { display: grid; gap: var(--s4); }
 .adddraft .cover.page { --mh: 240px; --mw: 280px; margin-inline: auto; }
-.adddraft .opening { display: grid; place-items: center; width: 170px; height: 240px; margin-inline: auto; border-radius: 10px; background: var(--surface-highest); color: var(--on-surface-variant); }
+.adddraft .opening { display: grid; place-items: center; width: 170px; height: 240px; margin-inline: auto; border-radius: 10px; background: var(--surface-highest); }
 .adddraft .opening .ic { font-size: 40px; }
 /* Dropping a file on the app */
 .screen.dropping::after { content: attr(data-drop); position: absolute; inset: 12px; z-index: 70; display: grid; place-items: center; border: 3px dashed var(--primary); border-radius: var(--r-xl); background: color-mix(in srgb, var(--surface) 88%, transparent); font: var(--type-title-l); color: var(--primary); pointer-events: none; }

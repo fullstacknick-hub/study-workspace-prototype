@@ -1,6 +1,7 @@
 /*
  * Chinese versions of the study content the app makes or the student writes: card questions,
- * hints, practice items, key points, definitions, project sentences and course names.
+ * hints, explanations, practice items, key points, definitions, and the names and questions of
+ * the sample courses and project.
  *
  * Keyed by the English text itself, so a record saved by an older version, or one made while
  * the interface was in English, still finds its Chinese version, and the data in data.js
@@ -15,10 +16,6 @@
 (function () {
   const ZH = {
     // Courses
-    'Principles of Microeconomics': '微观经济学原理',
-    'Introduction to Microeconomics': '微观经济学导论',
-    'Statistics for Social Science': '社会科学统计',
-    'Academic Writing in English': '英语学术写作',
     'Introduction to Economic Analysis': '经济分析导论',
     'Introduction to Statistics and Statistical Computing': '统计学与统计计算导论',
     'Writing Academically: Arts and Social Sciences': '学术写作：人文与社会科学',
@@ -72,7 +69,7 @@
     'With inelastic demand the fall in quantity is proportionally smaller than the rise in price, so price × quantity goes up.': '需求缺乏弹性时，数量下降的比例小于价格上涨的比例，所以价格 × 数量会增加。',
 
     // Help ladder
-    'Compare dividing by the starting value with dividing by the average. Which one gives the same size of change in both directions?': '比较一下：除以起点值和除以平均数，哪一种在两个方向上算出的变化一样大？',
+    'A percentage needs a value to divide by. Ask which value you divide by when the price goes up, and which one when it comes back down.': '算百分比总要除以一个数。想一想：涨价时除以的是哪个数，降回来时除以的又是哪个数？',
     'Your chapter and your statistics notes both cover this.': '你的教材章节和统计资料里都讲到了这一点。',
     'Going from 40 to 60 is +50% of 40, but going from 60 to 40 is −33% of 60. The midpoint method divides both by 50.': '从 40 到 60，是 40 的 +50%；从 60 到 40，却是 60 的 −33%。中点法把两者都除以 50。',
     'A simple percentage depends on the base, so a rise and a fall between the same two values give different answers. The midpoint method divides each change by the average of the two values, which makes the result the same in both directions.': '普通百分比取决于基数，所以在同样两个数值之间，上升和下降会得到不同的结果。中点法把变动量除以两个数值的平均数，因此两个方向的结果相同。',
@@ -85,7 +82,7 @@
     'Near the top of the line, Q is small. A drop of one unit in Q is therefore a large percentage change in Q, while the same price step is a small percentage of a high P.': '在需求线的上端，Q 很小，所以 Q 减少一个单位就是很大的百分比变动；而同样的价格变动，相对于很高的 P 只是很小的百分比。',
     'Slope is ΔP/ΔQ in units, which is the same everywhere on a straight line. Elasticity is (ΔQ/Q)/(ΔP/P), which also depends on where you are: the ratio P/Q falls as you move down the line. High P and low Q give |E| > 1; low P and high Q give |E| < 1; the midpoint gives exactly 1.': '斜率是以单位计的 ΔP/ΔQ，在直线上处处相同。弹性是 (ΔQ/Q)/(ΔP/P)，还取决于所在的位置：沿着线往下走，P/Q 越来越小。P 高、Q 低时 |E| > 1；P 低、Q 高时 |E| < 1；中点处恰好等于 1。',
 
-    // Explanations, sentence breakdown, answers
+    // Explanation of one passage, sentence breakdown, answer
     'The passage contrasts two measures. Slope counts units: how many dollars per ticket. Elasticity counts percentages, so the same unit step means more where the starting quantity is small.': '这一段在对比两个量。斜率数的是单位：每张票多少钱。弹性数的是百分比，所以起始数量越小，同样一个单位的变动就越重要。',
     'where: a linear demand curve': '交代范围：直线型需求曲线',
     'claim 1: ΔP/ΔQ never changes': '论点一：ΔP/ΔQ 始终不变',
@@ -104,7 +101,7 @@
     'Goods that can be used in place of each other.': '可以互相代替使用的商品。',
 
     // The group project
-    'Group report: should the city raise its cigarette tax?': '小组报告：该不该提高香烟税？',
+    'Group report: should Singapore raise its cigarette tax?': '小组报告：新加坡该不该提高香烟税？',
     'Find a local estimate of cigarette demand elasticity': '找一份本地的香烟需求弹性估计',
     'Check whether slide 21 numbers are for gasoline only': '核对第 21 张幻灯片的数字是否只针对汽油',
     'Agree on the revenue time frame (1 year or 5 years)': '商定税收的时间范围（1 年还是 5 年）',
@@ -167,7 +164,7 @@
     'Your chapter and your lecture slides both cover this.': '你的教材章节和课件里都讲到了这一点。',
     'List the ways to use less fuel. Most of them, such as a smaller car or a home closer to work, take time.': '列出少用汽油的办法。大多数办法都需要时间，例如换小排量的车，或搬到离工作地点更近的地方。',
     'Right after a price rise buyers still own the same car and live in the same place, so quantity falls only a little. Over the years they replace cars, change habits and find substitutes, so quantity falls further. For gasoline, elasticity is about 0.1 to 0.3 in the first year and about 0.6 to 0.8 after five years.': '刚涨价时，买家开的还是同一辆车，住的还是同一个地方，所以数量只下降一点。几年下来，他们会换车、改变习惯、找到替代品，数量就会进一步下降。以汽油为例，第一年的弹性约为 0.1 至 0.3，五年后约为 0.6 至 0.8。',
-    'One of the two is a range of numbers and the other is a percentage. Ask which one describes the method.': '两者之中，一个是数值范围，另一个是百分比。想一想：哪一个描述的是方法？',
+    'Ask what each of them describes: the one sample you have, or the method when it is used on many samples?': '想一想两者各自说的是什么：是你手上的这一个样本，还是反复抽样时这种方法的表现？',
     'Two of your lecture slides answer this.': '你的两张课件回答了这个问题。',
     'Imagine 100 samples and one interval from each. Count how many of the 100 intervals contain the population mean.': '想象抽取 100 个样本，每个样本算出一个区间。数一数，这 100 个区间里有多少个包含总体均值。',
     'A confidence interval is the range you calculate from one sample, for example 13 to 17 hours. The confidence level, for example 95%, says how often intervals built this way contain the population mean over many samples. It is not the probability that the population mean lies inside the one interval you have.': '置信区间是用一个样本算出的范围，例如 13 至 17 小时。置信水平（例如 95%）说的是：反复抽样时，用这种方法构造的区间有多大比例包含总体均值。它不是总体均值落在你手上这个区间里的概率。',
@@ -205,6 +202,181 @@
     'The chance that the next sample mean is exactly 15': '下一个样本均值恰好是 15 的可能性',
     'How often intervals built this way contain the population mean': '用这种方法构造的区间有多大比例包含总体均值',
     'The confidence level describes the method over many samples. It says nothing about single students, and one finished interval either contains the population mean or does not.': '置信水平描述的是多次抽样时这种方法的表现。它不涉及单个学生；已经算出的某一个区间，要么包含总体均值，要么不包含。',
+  });
+
+  // Ideas that only passages lead to: their key points, follow-ups and help
+  Object.assign(ZH, {
+    'In the short run smokers respond weakly, so demand is inelastic': '短期内，吸烟者对价格的反应很弱，所以需求缺乏弹性',
+    'So a higher tax raises revenue at first': '所以提高税率起初会增加税收',
+    'Over several years quantity falls further and the gain shrinks': '几年之后，需求量进一步下降，税收的增幅随之缩小',
+    'A sample mean changes from one sample to the next': '样本均值会随样本而变化',
+    'The sampling distribution collects the means of all possible samples of the same size': '抽样分布由所有容量相同的可能样本的均值构成',
+    'Its average equals the population mean': '它的平均数等于总体均值',
+    'The sampling distribution of the mean approaches a normal distribution': '均值的抽样分布趋近于正态分布',
+    'This happens as the sample size increases': '样本容量增大时就会这样',
+    'It holds whatever the shape of the population': '无论总体是什么形状，这一点都成立',
+    'An interval is the point estimate plus or minus a margin of error': '区间等于点估计加减误差幅度',
+    'The margin of error is the critical value times the standard error': '误差幅度等于临界值乘以标准误',
+    'A higher confidence level or a smaller sample makes it wider': '置信水平越高或样本越小，区间越宽',
+    'A paraphrase uses your own words and your own sentence structure': '转述要用自己的话和自己的句子结构',
+    'Changing a few words is patchwriting, not paraphrasing': '只换几个词是拼凑式改写，不是转述',
+    'A paraphrase still needs a citation': '转述也要注明出处',
+    'Cite any idea, figure or argument that came from someone else': '凡是来自他人的观点、数据或论点，都要注明出处',
+    'This covers quotations, paraphrases and summaries': '直接引用、转述和概括都包括在内',
+    'Put the citation beside the claim it supports': '引用标注要放在它所支持的论点旁边',
+
+    'A cheap substitute for cigarettes appears in year three. What would you expect to happen to the extra tax revenue, and why?': '第三年出现了一种便宜的香烟替代品。你预计多收的税会怎么变？为什么？',
+    'You draw one sample and plot its 50 values. Is that a sampling distribution? Why or why not?': '你抽取一个样本，把其中的 50 个数值画成图。这是抽样分布吗？为什么？',
+    'Incomes in a city are strongly skewed. Would you trust the normal approximation with n = 10? Why or why not?': '某个城市的收入分布严重偏态。n = 10 时，你会相信正态近似吗？为什么？',
+    'Two surveys have the same standard deviation, but one has four times the sample. How do their intervals compare?': '两项调查的标准差相同，但其中一项的样本量是另一项的四倍。它们的区间有什么不同？',
+    'Your sentence keeps the original order of ideas but swaps six words for synonyms. Is it a paraphrase? Why or why not?': '你的句子保留了原文的叙述顺序，只把六个词换成了同义词。这算转述吗？为什么？',
+    'You take a figure from a report and round it. Do you still need to cite the report? Why?': '你从一份报告里取了一个数字，并做了四舍五入。还需要注明这份报告吗？为什么？',
+
+    'Tax revenue is the tax per pack times the number of packs sold. Ask how each of the two changes in the first year, and how each changes later.': '税收等于每包的税额乘以售出的包数。想一想：这两个量在第一年各怎么变？之后又各怎么变？',
+    'In the first year the number of packs falls only a little, so the higher tax per pack decides the result.': '第一年，售出的包数只下降一点，所以结果取决于每包税额的提高。',
+    'At first demand is inelastic, so the higher tax per pack outweighs the small fall in sales and revenue rises. Over several years fewer young people start smoking and sales fall further. Revenue can still be higher than before the tax rise, but the gain is smaller than in the first year.': '起初需求缺乏弹性，每包税额提高的影响超过销量的小幅下降，所以税收增加。几年之后，开始吸烟的年轻人变少，销量进一步下降。税收可能仍然高于加税之前，但增幅比第一年小。',
+    'Ask what one point in the picture stands for: one person, or the mean of one whole sample?': '想一想：图上的一个点代表什么？是一个人，还是一整个样本的均值？',
+    'One passage in your statistics chapter answers this.': '你的统计教材里有一段回答了这个问题。',
+    'Draw a sample and write down its mean. Do the same with a second sample, then a third. The list of means is what the distribution shows.': '抽取一个样本，记下它的均值。再抽第二个、第三个，同样记下均值。这个分布展示的就是这一串均值。',
+    'A sampling distribution is the distribution of a statistic over all possible samples of the same size. For the mean, it shows how much sample means vary, and its average is the population mean. In practice you have one sample, and the standard error estimates how much its mean could have differed.': '抽样分布，是某个统计量在所有容量相同的可能样本上的分布。对均值来说，它显示样本均值的变化有多大，而它的平均数就是总体均值。实际中你只有一个样本，标准误估计的是这个样本的均值可能会有多大的差别。',
+    'The theorem is about the means of many samples, not about the shape of the data itself.': '这个定理说的是许多样本的均值，不是数据本身的形状。',
+    'Keep the population fixed and let n increase. Ask what shape the sample means take, even when the population is skewed.': '总体不变，让 n 增大。想一想：即使总体是偏态的，样本均值会呈现什么形状？',
+    'When random samples are large enough, their means follow a distribution close to normal, whatever the shape of the population, provided its variance is finite. The more skewed the population is, the larger n has to be. This is why intervals based on the normal distribution can be used for data that are not normal.': '只要方差有限，无论总体是什么形状，随机样本足够大时，样本均值的分布都接近正态分布。总体越偏，需要的 n 就越大。正因为如此，即使数据不服从正态分布，也可以使用基于正态分布的区间。',
+    'Start at the sample mean and ask how far the interval reaches on each side.': '从样本均值出发，想一想：区间向两边各延伸多远？',
+    'Multiply the standard error by the critical value. For 95% confidence and a large sample, the critical value is 1.96.': '用标准误乘以临界值。置信水平为 95%、样本较大时，临界值是 1.96。',
+    'The interval is the point estimate ± critical value × standard error. With a mean of 15 hours and a standard error of 1 hour, the 95% interval is about 13.0 to 17.0 hours. A higher confidence level raises the critical value and widens the interval; a larger sample lowers the standard error and narrows it.': '区间是点估计 ± 临界值 × 标准误。均值为 15 小时、标准误为 1 小时的时候，95% 区间约为 13.0 至 17.0 小时。置信水平越高，临界值越大，区间越宽；样本越大，标准误越小，区间越窄。',
+    'Compare the order of the ideas and the shape of the sentence, not only the words.': '不要只比较用词，还要比较叙述的顺序和句子的结构。',
+    'Two passages in your writing guide answer this.': '你的写作指南里有两段回答了这个问题。',
+    'Close the source, write the idea in one sentence from memory, and then check it against the original.': '合上原文，凭记忆用一句话写下这个观点，再和原文对照。',
+    'A paraphrase keeps the meaning and changes both the words and the sentence structure. If you only swap words, the sentence still belongs to the author, and that is patchwriting. Write from memory, check that the meaning is the same, and cite the source.': '转述保留意思，但用词和句子结构都要改变。如果只是换词，句子仍然是原作者的，这就是拼凑式改写。凭记忆来写，检查意思是否一致，并注明出处。',
+    'Ask where the idea came from, not who chose the words.': '要问的是这个观点从哪里来，而不是用词是谁选的。',
+    'Mark each sentence of your paragraph as “mine” or “from a source”. Every sentence marked “from a source” needs a citation.': '给段落里的每个句子标上“我自己的”或“来自文献”。凡是标了“来自文献”的句子，都需要注明出处。',
+    'Cite every idea, figure or argument that came from someone else, also when you put it in your own words. Common knowledge needs no citation. Place the citation beside the claim it supports, and use a signal phrase to show where the source begins.': '凡是来自他人的观点、数据或论点，都要注明出处，用自己的话写出来也一样。常识不需要注明。引用标注放在它所支持的论点旁边，并用引述短语表明从哪里开始是文献的内容。',
+
+    '1% to 3%': '1% 至 3%',
+    '6% to 8%': '6% 至 8%',
+    '60% to 80%': '60% 至 80%',
+  });
+
+  // Explanations of the passages
+  Object.assign(ZH, {
+    'Elasticity compares two percentages, so it shows how strong the reaction is whatever the price or the unit of the good. The sign is negative because people buy less when the price rises, so usually only the size of the number is reported.': '弹性比较的是两个百分比，所以无论商品的价格是多少、用什么单位，它都能显示反应有多强。价格上涨时人们买得更少，所以符号为负；通常只报告数值的大小。',
+    'The number 1 is the dividing line because it means that quantity and price change by the same percentage. Above 1 the change in quantity is stronger, so a price rise reduces spending; below 1 the change in price is stronger, so a price rise increases spending.': '1 是分界线，因为它表示数量和价格变动的百分比相同。大于 1 时，数量的变动更大，所以涨价会减少支出；小于 1 时，价格的变动更大，所以涨价会增加支出。',
+    'From $40 to $60 is a rise of 50%, but from $60 to $40 is a fall of 33%, although the gap is the same $20. Dividing both by the average, $50, gives 40% in each direction, and quantity is treated in the same way.': '从 40 美元到 60 美元是上涨 50%，从 60 美元到 40 美元却是下降 33%，虽然差额同样是 20 美元。两者都除以平均数 50 美元，两个方向就都是 40%。数量也用同样的方法处理。',
+    'Demand is elastic when buyers have something else to choose, and inelastic when they do not. More time has a similar effect to more substitutes, because buyers can use it to find alternatives.': '买家有别的选择时，需求富有弹性；没有时，需求缺乏弹性。时间更长和替代品更多的效果相似，因为买家可以利用这段时间找到别的选择。',
+    'A price rise does two things at once: each unit earns more, but fewer units are sold. Elasticity tells you which effect is larger, and therefore which way total revenue moves.': '提价同时带来两个结果：每件商品的收入增加，但卖出的件数减少。弹性告诉你哪个影响更大，也就知道总收益会往哪个方向变。',
+    'The tax makes each pack more expensive, and because smokers cut back only a little at first, the government collects more. After some years fewer people take up smoking, so the tax is paid on fewer packs and the extra revenue becomes smaller.': '加税让每包烟更贵，而吸烟者起初只少买一点，所以政府收到的税增加。几年之后，开始吸烟的人变少，要交税的包数也变少，多收的税就变小了。',
+    'A percentage has no unit, so the result is the same whether you count cups, kilograms or tons. This is why elasticity can compare very different goods, while the slope of a demand curve cannot.': '百分比没有单位，所以无论按杯、千克还是吨来数，结果都一样。正因为如此，弹性可以用来比较差别很大的商品，而需求曲线的斜率不行。',
+    'Both changes are divided by an average, so price and quantity each move by 40%. Equal percentages mean unit elastic demand, which is why 4 × 120 and 6 × 80 give the same revenue.': '两个变动量都除以平均数，所以价格和数量各变动 40%。百分比相等就是单位弹性，因此 4 × 120 和 6 × 80 的总收益相同。',
+    'The slide splits the line at its midpoint, where the percentage changes in price and quantity are equal. Above it the price is high and the quantity is low, so one step in quantity is a large percentage; below it the opposite is true.': '这张幻灯片以中点把需求线分成两段，在中点处，价格和数量变动的百分比相等。中点以上，价格高、数量低，所以数量变动一步就是很大的百分比；中点以下则相反。',
+    'Each line compares two percentages, the rise in price and the fall in quantity, and the larger one decides the result. At the midpoint they are equal, so moving the price in either direction makes total revenue smaller.': '每一行都在比较两个百分比：价格的涨幅和数量的降幅，较大的一个决定结果。在中点处两者相等，所以无论价格往哪个方向变，总收益都会变小。',
+    'An elasticity of 0.2 means that a 10% price rise cuts gasoline use by about 2% in the first year. After five years people have had time to change cars, routes or homes, so the same price rise cuts use by about 6% to 8%.': '弹性为 0.2，表示价格上涨 10%，第一年的汽油用量大约减少 2%。五年之后，人们有时间换车、换路线或搬家，所以同样的涨价会让用量减少约 6% 至 8%。',
+    'The formula puts the quantity of one good over the price of another, so its sign shows how the two goods are connected. If margarine sells better when butter becomes more expensive, people are replacing one with the other, and the result is positive.': '这个公式用一种商品的数量除以另一种商品的价格，所以它的符号显示两种商品是什么关系。如果黄油涨价时人造黄油卖得更好，说明人们在用一种代替另一种，结果为正。',
+    'The problem gives two prices and two quantities, so each change has to be divided by its own average. One division is then left: the percentage change in quantity over the percentage change in price.': '题目给出两个价格和两个数量，所以每个变动量都要除以各自的平均数。之后只剩一步除法：用数量变动的百分比除以价格变动的百分比。',
+    'Only the price of tea changes, so its 10% is the bottom number in both answers. The sign of each result, not its size, tells you whether the good is a substitute or a complement.': '只有茶的价格变了，所以两个答案的分母都是这 10%。判断一种商品是替代品还是互补品，看的是结果的符号，不是大小。',
+    'The question asks about two points in time, so your answer needs an elasticity for each of them. What connects them is adjustment: the longer people have, the more of them quit or never start, and the further quantity falls.': '题目问的是两个时间点，所以答案里要分别用到各自的弹性。把两者联系起来的是调整：时间越长，戒烟或从未开始吸烟的人越多，数量也就下降得越多。',
+    'Your note compares the same $1 cut at two price levels and finds two very different percentages. The slope counts only dollars and units, so it cannot show this difference.': '你的笔记比较了在两种价格下同样降价 1 美元的情况，得到两个差别很大的百分比。斜率只数金额和件数，所以显示不出这个差别。',
+    'Your note gives the reason for the difference: in the short run people keep the car and the home they already have. Your chapter answers the open question on p. 115: cigarettes follow the same pattern, because over several years fewer young people start smoking.': '你的笔记说出了差别的原因：短期内，人们开的还是原来的车，住的还是原来的地方。那个还没想明白的问题，教材第 115 页有答案：香烟也是这样，因为几年之后，开始吸烟的年轻人会变少。',
+    'Imagine a chart in which each point is the mean of one whole sample, not one person. These means scatter around the population mean, so the sample mean is neither too high nor too low on average.': '想象一张图，图上每个点是一整个样本的均值，而不是一个人。这些均值分散在总体均值周围，所以平均来看，样本均值既不偏高，也不偏低。',
+    'One extreme value moves the mean of 5 numbers a lot but barely moves the mean of 500. Because of the square root, precision is expensive: half the spread needs four times the data.': '一个极端值会让 5 个数的均值变动很大，却几乎不影响 500 个数的均值。由于平方根的关系，提高精度的代价很高：离散程度要减半，数据就要增加到四倍。',
+    'The same change looks larger when you divide it by a small number and smaller when you divide it by a large one. Using the average as the base removes this difference between a rise and a fall.': '同样的变动量，除以小的数显得更大，除以大的数显得更小。用平均数作基数，上升和下降之间就没有这种差别了。',
+    'The two terms answer different questions: how much do the people in the sample differ, and how far could their average be from the true one? Dividing the first by √n gives the second.': '这两个术语回答不同的问题：样本里的人彼此差多少？他们的平均数可能偏离真实的平均数多远？前者除以 √n，就得到后者。',
+    'Asking more students does not make them more alike, so the standard deviation stays near 8 hours. It does make their average more reliable, so the standard error falls from 1 hour to 0.5 hours.': '多问一些学生，并不会让他们彼此更相似，所以标准差仍在 8 小时左右。但他们的平均数会更可靠，所以标准误从 1 小时降到 0.5 小时。',
+    'The theorem is about averages, not about the data itself: incomes can be strongly skewed while the means of many samples still form a bell shape. This is why methods based on the normal distribution work for so many kinds of data.': '这个定理说的是平均数，不是数据本身：收入可以严重偏态，而许多样本的均值仍然呈钟形。正因为如此，基于正态分布的方法适用于许多种数据。',
+    'A single number does not show how uncertain it is, so the interval adds a margin on both sides. The margin grows when the standard error is larger or when you ask for more confidence.': '单独一个数字看不出它有多不确定，所以区间在两边各加上一段误差幅度。标准误越大，或要求的置信水平越高，误差幅度就越大。',
+    'The 95% tells you how often the method works, like a net that catches the fish in 95 of 100 throws. After one throw the fish is either in the net or not, and in the same way one finished interval either contains the mean or does not.': '95% 说的是这种方法有多大比例奏效，就像一张渔网，撒 100 次有 95 次能捕到那条鱼。撒完一次，鱼要么在网里，要么不在；同样，已经算出的某一个区间，要么包含均值，要么不包含。',
+    'Both intervals have 15 hours in the middle because the data are the same; only the critical value changes, from 1.96 to 2.58. The price of more confidence is a wider, less precise range.': '两个区间的中心都是 15 小时，因为数据相同；变的只有临界值，从 1.96 变成 2.58。置信水平更高的代价，是范围更宽、更不精确。',
+    'Each line changes one part of the margin of error: the critical value, the standard deviation or the sample size. The level is chosen in advance so that the result cannot influence the choice.': '每一行改变误差幅度的一个部分：临界值、标准差或样本量。置信水平要事先选定，这样结果就不会影响选择。',
+    'The test is the structure as well as the words: if your sentence follows the original step by step, it is still the author’s sentence. A citation shows where the idea came from, but it does not make copied wording your own.': '判断时既看用词，也看结构：如果你的句子一步步照着原句来，它就仍然是原作者的句子。注明出处只说明观点从哪里来，并不会把照抄的文字变成你自己的。',
+    'When you cannot see the original, you have to write from understanding, so your sentence takes its own shape. Comparing the two versions afterwards finds two different mistakes: a changed meaning and a copied phrase.': '看不到原文时，你只能凭理解来写，句子自然会有自己的结构。事后对照两个版本，可以发现两种不同的错误：意思变了，或者照抄了某个说法。',
+    'The rule depends on where the idea came from, not on how you present it, so using your own words does not remove the need to cite. Common knowledge is the exception, because no single author is its source.': '这条规则看的是观点从哪里来，而不是你怎么表达，所以用自己的话来写，也仍然要注明出处。常识是例外，因为它不来自某一位作者。',
+    'For every sentence the reader should be able to tell who is speaking. The signal phrase marks where the source begins, and the citation beside the claim shows how far it reaches.': '读者应该能看出每一句话是谁说的。引述短语标出文献内容从哪里开始，论点旁边的引用标注表明它到哪里为止。',
+  });
+
+  // Sentence breakdowns: what each part does
+  Object.assign(ZH, {
+    'names the term to be defined': '点出要定义的术语',
+    'what is measured: the size of the reaction': '衡量的内容：反应的大小',
+    'what causes the reaction': '引起反应的原因',
+    'condition: the size of the number, without its sign': '条件：只看数值的大小，不看正负号',
+    'the name for this case': '这种情况的名称',
+    'what the name means': '这个名称的含义',
+    'purpose: the problem to be solved': '目的：要解决的问题',
+    'main statement: what the method does': '主句：这种方法怎么做',
+    'the number to divide by': '除以哪个数',
+    'main statement: the reaction becomes stronger': '主句：反应变得更强',
+    'when: as buyers have more time': '时间：随着买家有更多时间',
+    'reason': '原因',
+    'condition: buyers react weakly': '条件：买家的反应很弱',
+    'result: price × quantity goes up': '结果：价格 × 数量增加',
+    'reason: compares two percentages': '原因：比较两个百分比',
+    'reason: demand is inelastic at first': '原因：起初需求缺乏弹性',
+    'first result: more tax revenue': '第一个结果：税收增加',
+    'what changes with time': '随时间变化的因素',
+    'second result: the increase becomes smaller': '第二个结果：增幅变小',
+    'condition: a procedure to imagine, not one to carry out': '条件：一个设想的过程，不必真的去做',
+    'the result of that procedure': '这个过程的结果',
+    'the term being defined': '正在定义的术语',
+    'main statement: how fast the spread falls': '主句：离散程度缩小得有多快',
+    'rules out a common mistake': '排除一个常见错误',
+    'example: four times the data, half the spread': '例子：数据增加到四倍，离散程度减半',
+    'what is measured: a possible distance': '衡量的内容：可能偏离的距离',
+    'the point it is measured from': '从哪里量起',
+    'condition: a repetition to imagine': '条件：设想重复很多次',
+    'what is counted: intervals, not students or means': '数的是什么：区间，不是学生，也不是均值',
+    'what those intervals have in common': '这些区间的共同点',
+    'the action being described': '所说的做法',
+    'the name for this action': '这种做法的名称',
+    'the consequence': '后果',
+    'a citation does not change the consequence': '注明出处也不会改变后果',
+    'the instruction': '要求怎么做',
+    'what to avoid': '要避免的做法',
+    'purpose: keeps the source and your own ideas apart': '目的：把文献的观点和你自己的观点分开',
+  });
+
+  // Prepared questions and answers
+  Object.assign(ZH, {
+    'What is cross elasticity, and what does its sign mean?': '什么是交叉弹性？它的正负号说明什么？',
+    'Cross elasticity is the percentage change in quantity of one good divided by the percentage change in price of another good.': '交叉弹性等于一种商品数量变动的百分比除以另一种商品价格变动的百分比。',
+    'A positive sign means the goods are substitutes, a negative sign means they are complements, and a value near zero means they are unrelated.': '正号表示两种商品是替代品，负号表示是互补品，接近零则表示两者没有关系。',
+    'Why does the extra revenue from a cigarette tax shrink over time?': '提高香烟税多收的税，为什么会随时间变少？',
+    'Smokers respond only weakly to price at first, so a higher tax brings in more revenue in the short run.': '吸烟者起初对价格的反应很弱，所以短期内提高税率会增加税收。',
+    'Over several years fewer young people start smoking and quantity falls further, so the gain shrinks.': '几年之后，开始吸烟的年轻人变少，需求量进一步下降，所以增幅缩小。',
+    'Other goods follow the same pattern: for gasoline, elasticity rises from about 0.1 to 0.3 in the first year to about 0.6 to 0.8 after five years.': '其他商品也是这样：汽油的需求弹性第一年约为 0.1 至 0.3，五年后升到约 0.6 至 0.8。',
+    'Why does elasticity change along a straight demand line?': '需求线是直线，弹性为什么会沿线变化？',
+    'The slope compares unit changes, so it is the same everywhere on the line. Elasticity compares percentage changes, which depend on the price and quantity you start from.': '斜率比较的是单位变动，所以在线上处处相同。弹性比较的是百分比变动，取决于起点的价格和数量。',
+    'Demand is elastic in the upper half, unit elastic at the midpoint and inelastic in the lower half.': '上半段需求富有弹性，中点是单位弹性，下半段缺乏弹性。',
+    'Why is long-run demand more elastic than short-run demand?': '为什么长期需求比短期需求更有弹性？',
+    'With more time buyers find more ways to adjust, so quantity reacts more to the same change in price.': '时间越长，买家能找到的调整办法越多，所以同样的价格变动会引起更大的数量变动。',
+    'For gasoline, elasticity is about 0.1 to 0.3 in the first year and about 0.6 to 0.8 after five years.': '以汽油为例，弹性在第一年约为 0.1 至 0.3，五年后约为 0.6 至 0.8。',
+    'When does a price increase raise total revenue?': '什么时候提价会增加总收益？',
+    'When demand is inelastic, quantity falls by a smaller percentage than price rises, so price times quantity goes up.': '需求缺乏弹性时，数量下降的百分比小于价格上涨的百分比，所以价格乘以数量会增加。',
+    'When demand is elastic, the same price increase lowers total revenue. At unit elasticity total revenue does not change.': '需求富有弹性时，同样的提价会减少总收益。单位弹性时，总收益不变。',
+    'What is the difference between the standard error and the standard deviation?': '标准误和标准差有什么区别？',
+    'The standard deviation describes how far individual values lie from the mean within one sample.': '标准差描述同一个样本中各个数值偏离均值的程度。',
+    'The standard error describes how far the sample mean is likely to lie from the population mean, and it is estimated as s / √n.': '标准误描述样本均值可能偏离总体均值的程度，用 s / √n 来估计。',
+    'With 64 students and a standard deviation of 8 hours, the standard error is 1 hour.': '有 64 名学生、标准差为 8 小时的时候，标准误是 1 小时。',
+    'How much larger must a sample be to halve the standard error?': '要让标准误减半，样本要增加到多大？',
+    'It must be four times as large, because the spread of the sampling distribution shrinks with the square root of n.': '要增加到原来的四倍，因为抽样分布的离散程度随 n 的平方根缩小。',
+    'For example, with a standard deviation of 8 hours, 64 students give a standard error of 1 hour and 256 students give 0.5 hours.': '例如标准差为 8 小时：64 名学生的标准误是 1 小时，256 名学生的是 0.5 小时。',
+    'What does 95% confidence mean?': '95% 置信水平是什么意思？',
+    'If you repeated the sampling many times, about 95% of the intervals built this way would contain the population mean.': '如果重复抽样很多次，用这种方法构造的区间中约有 95% 会包含总体均值。',
+    'One finished interval either contains the population mean or does not, so the 95% describes the method and not that single interval.': '已经算出的某一个区间，要么包含总体均值，要么不包含，所以 95% 描述的是方法，而不是这一个区间。',
+    'With the same data, a 99% interval is wider than a 95% interval.': '数据相同时，99% 区间比 95% 区间更宽。',
+    'Do I need a citation when I paraphrase?': '转述也要注明出处吗？',
+    'Yes. Cite every idea, figure or argument that came from someone else, whether you quote it or paraphrase it.': '要。凡是来自他人的观点、数据或论点，无论是直接引用还是转述，都要注明出处。',
+    'A paraphrase also needs its own words and its own sentence structure. Changing a few words is patchwriting.': '转述还要有自己的用词和自己的句子结构。只换几个词是拼凑式改写。',
+    'Small model, sample output': '小模型，示例输出',
+  });
+
+  // Glossary definitions: statistics and academic writing
+  Object.assign(ZH, {
+    'The distribution of a statistic over all possible samples of the same size.': '某个统计量在所有容量相同的可能样本上的分布。',
+    'How far a sample mean is likely to lie from the population mean.': '样本均值可能偏离总体均值多远。',
+    'How far individual values typically lie from their mean.': '各个数值通常偏离均值多远。',
+    'A range calculated from a sample: the point estimate plus or minus a margin of error.': '用一个样本算出的范围：点估计加减误差幅度。',
+    'One idea from a source, restated in your own words and sentence structure.': '用自己的话和自己的句子结构，重新表达文献中的一个观点。',
+    'Words that tell the reader whose idea comes next.': '告诉读者接下来是谁的观点的短语。',
   });
 
   window.Content = {

@@ -5,26 +5,26 @@
  * colours. The reader and a card page fill the screen, so the bars around them take the preset too.
  */
 .rs, .screen:has(.main > .rs) {
-  --rs-bg: #ffffff; --rs-ink: #151716; --rs-sub: #3d433f; --rs-rule: #bfc4c0;
+  --rs-bg: #ffffff; --rs-ink: #151716; --rs-rule: #bfc4c0;
   --rs-line: #6a716c; --rs-mark: #0b5239; --rs-press: #083d2a; --rs-on-mark: #ffffff;
   --hl-yellow: #FFF07A; --hl-green: #86C98A; --hl-blue: #CCE4FA; --hl-pink: #F09ABB; /* research 02, item 7: text 8:1 or better, CVD-separated */
 }
 .rs.sepia, .screen:has(.main > .rs.sepia) {
-  --rs-bg: #F4ECD8; --rs-ink: #5B4636; --rs-sub: #5F4A3A; --rs-rule: #CFC0A2; --rs-line: #806B57;
+  --rs-bg: #F4ECD8; --rs-ink: #5B4636; --rs-rule: #CFC0A2; --rs-line: #806B57;
   --hl-yellow: #F6E08E; --hl-green: #AEC593; --hl-blue: #D5E1EA; --hl-pink: #E3AFBA;
 }
 .rs.green, .screen:has(.main > .rs.green) {
-  --rs-bg: #D3EBCF; --rs-ink: #1F2E22; --rs-sub: #34473A; --rs-rule: #A6C4A2; --rs-line: #55705A;
+  --rs-bg: #D3EBCF; --rs-ink: #1F2E22; --rs-rule: #A6C4A2; --rs-line: #55705A;
   --hl-yellow: #F1E58E; --hl-green: #A9D9A4; --hl-blue: #B9D7E8; --hl-pink: #EFC6CF;
 }
 .rs.dark, .screen:has(.main > .rs.dark) {
-  --rs-bg: #121413; --rs-ink: #e4e7e3; --rs-sub: #c6ccc7; --rs-rule: #424844;
+  --rs-bg: #121413; --rs-ink: #e4e7e3; --rs-rule: #424844;
   --rs-line: #8b938d; --rs-mark: #86c9a6; --rs-press: #a3d8bc; --rs-on-mark: #0d1c14;
   --hl-yellow: #6A5E22; --hl-green: #1B4026; --hl-blue: #335A80; --hl-pink: #4E2240;
 }
 .screen:has(.main > .rs) { background: var(--rs-bg); color: var(--rs-ink); }
 .rs {
-  --surface: var(--rs-bg); --on-surface: var(--rs-ink); --on-surface-variant: var(--rs-sub);
+  --surface: var(--rs-bg); --on-surface: var(--rs-ink);
   --outline: var(--rs-line); --outline-variant: var(--rs-rule);
   --error: #a3241b; --caution: #7a4a00;   /* the light pair of tokens.css, whatever the app's scheme is */
   --primary: var(--rs-mark); --primary-press: var(--rs-press); --on-primary: var(--rs-on-mark);
@@ -46,26 +46,26 @@
   margin: 0 0 calc(var(--rs-size) * var(--rs-gap));
   text-align: left; hyphens: manual; position: relative;
 }
-.rs .para.zh, .rs .zh {
+.rs .para.zh {
   font-family: var(--rs-font-cjk); line-height: var(--rs-lh-cjk);
   text-align: justify; text-justify: inter-character; /* CJK is set justified; Latin never is */
 }
-.rs .zh-size { font-size: var(--rs-size); }   /* hanzi are denser than letters: never smaller than the original */
 .rs .zh .zt { display: block; text-indent: 2em; } /* clreq: 2-character first-line indent for Chinese body text */
 /* Passage headings (class rsh, not .sec, which is the app's section-row layout) */
 .rs h3.rsh { font-family: var(--rs-font-latin); font-size: calc(var(--rs-size) * 1.18); line-height: 1.3; font-weight: 700; margin: var(--s2) 0 var(--s3); }
+.rs h3.rsh:lang(zh) { font-family: var(--rs-font-cjk); }
 
 /* Paragraph pairing in the bilingual view */
 .rs .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s8); }
 .rs .pair > .para { align-self: start; }
 .rs .pair.sel > .para { background: color-mix(in srgb, var(--rs-ink) 6%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rs-ink) 6%, transparent); }
-.rs .inter .zh { margin-top: calc(var(--rs-size) * -.25); }
-.rs .zh .marks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 2px; font-family: var(--font-ui); }
+.rs .inter > [data-tr] { margin-top: calc(var(--rs-size) * -.25); }
+.rs .para .marks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 2px; font-family: var(--font-ui); }
 /* Column heads in side by side */
 .rs .colhead { display: grid; align-items: baseline; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s8); font: var(--type-label-m); margin-bottom: var(--s3); }
 .rs .pageblock { font: var(--type-body-m); display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); }
 .rs .term-locked { text-decoration: underline dotted; text-underline-offset: 4px; }
-.rs .zh .caution { margin-bottom: 2px; }
+.rs .para .caution { margin-bottom: 2px; }
 
 /* Highlighters (text stays the preset's ink color) */
 .rs mark { color: inherit; padding: 0 1px; }
@@ -76,5 +76,5 @@
 .rs b.def { font-weight: 700; }
 
 /* Confusion marker sits at the start of the paragraph it describes */
-.rs .pmark { display: inline-flex; vertical-align: -3px; margin-right: 4px; color: var(--rs-sub); }
+.rs .pmark { display: inline-flex; vertical-align: -3px; margin-right: 4px; }
 .rs .pmark .ic { font-size: 24px; }

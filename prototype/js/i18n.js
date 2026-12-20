@@ -111,7 +111,7 @@
 
     // ## Help ladder
     'help.title': ['Help', '分级提示'], // Heading over the ladder: hints in levels. 提示 alone is level 1. Rejected: 求助 (reads as asking a person for rescue).
-    'help.hint.desc': ['One sentence, no answer', '一句话，不给答案'],
+    'help.hint.desc': ['Points the way, no answer', '指个方向，不给答案'],
     'help.pointer.desc': ['Your own passages on this', '你的资料里讲到这一点的段落'],
     'help.step.desc': ['Only the next step', '只给出下一步'],
     'help.full.desc': ['A complete answer with sources', '完整的答案，附出处'],
@@ -123,12 +123,10 @@
     'help.attemptFirst': ['Your attempt first', '先写写你的想法'], // 想法, not 尝试: 尝试 as a noun is translated English.
     'help.attemptHow': ['Write your best answer, or the point where you get stuck. Levels 3 and 4 open after this.', '写下你的答案，或者卡在哪里。写完就能看第 3、4 级。'],
     'help.attemptLabel': ['Attempt', '你的想法'],
-    'help.attemptPh': ['I think it changes because…', '我觉得它会变，是因为……'], // Placeholder. Chinese prose uses the six-dot ellipsis.
     'help.saveAttempt': ['Save attempt', '保存'],
     'help.yourAttempt': ['Your attempt: {text}', '你的想法：{text}'],
     'help.seTitle': ['Now explain one step of it in your own words', '现在用自己的话讲一讲其中一步'], // Self-explanation after Full explanation.
     'help.seLabel': ['One step, your words', '用自己的话讲一步'],
-    'help.sePh': ['The percentage change is bigger at the top because…', '越靠近上端，百分比变化越大，是因为……'],
     'help.seSaved': ['Saved with this card: {text}', '已随卡片保存：{text}'],
 
     // ## Practice
@@ -140,7 +138,7 @@
     // ## Check without help
     'check.prompt': ['Explain in two or three sentences: {text}', '用两三句话解释：{text}'],
 
-    // ## Card page (review.js)
+    // ## Card page
     'rv.write': ['Explain it in your own words…', '用自己的话讲讲看……'], // Label of the answer field. Says the one thing to do; the only instruction on the page.
     'rv.submit': ['Submit', '提交'],
     'rv.forgot': ['I don’t remember', '想不起来'], // Due check only, in place of the hint. Counts as not passed.
@@ -171,7 +169,6 @@
     'res.confused': ['What don’t you see?', '哪里没看懂？'], // Sheet after I don’t get this.
     'res.newCard': ['New card', '新卡片'],
     'res.noteLabel': ['Optional, one sentence', '选填，一句话'],
-    'res.notePh': ['I don’t see why…', '我不明白为什么……'],
     'res.openCard': ['Open card', '打开卡片'],
     'res.translation': ['Translation', '翻译'],
     'res.fromGlossary': ['From your glossary', '来自你的术语表'],
@@ -185,7 +182,6 @@
     'res.whatItDoes': ['What it does', '作用'],
     'res.breakdownFew': ['No breakdown for this sentence yet.', '这句话还没有拆解。'], // In place of a breakdown.
     'res.ask': ['Ask about this passage', '就这一段提问'],
-    'res.askNote': ['Questions from your reading start with a hint. Open more only if you need it.', '阅读时提的问题会先给提示，需要时再看更多。'],
     'res.calc': ['Calculate', '计算'],
     'res.calcSelect': ['Select a formula or numbers first.', '请先选中公式或数字。'],
     'res.computed': ['Computed by the app', '由应用计算'], // The model reads the expression; the app does the arithmetic.
@@ -265,7 +261,6 @@
     'reader.original': ['Original', '原文'], // View switch, and the column head in side by side.
     'reader.both': ['Both', '双语'], // View switch. Rejected: 对照 (needs 中英 in front to be clear), 两者 (literal).
     'reader.translation': ['Translation', '译文'], // Column head in side by side.
-    'reader.lockedTerms': [['{n} locked term', '{n} locked terms'], '{n} 个锁定译法'],
     'reader.page': ['Page {n}', '第 {n} 页'], // Page divider.
     'reader.slide': ['Slide {n}', '第 {n} 张幻灯片'],
     'reader.rangeP': ['p. {a}', '第 {a} 页'], // Top bar subtitle.
@@ -298,6 +293,7 @@
     'pane.yourNotes': ['Your notes', '你的笔记'],
     'anchor.page': ['{title}, p. {page}', '{title}，第 {page} 页'], // Source row and chip label. The title stays as the student imported it.
     'anchor.slide': ['{title}, slide {page}', '{title}，第 {page} 张幻灯片'],
+    'anchor.para': ['Paragraph {n}', '第 {n} 段'], // Under the page in About this card: two sources can be on one page.
     'anchor.source': ['Source {n}', '出处 {n}'], // Numbered source chip (screen readers). 出处 is a cited passage; 资料 is a whole imported source.
     'anchor.sourceAt': ['Source {n}: {anchor}', '出处 {n}：{anchor}'], // Source chip for screen readers: number and passage (signature sheet, d).
     'anchor.unavailable': [', unavailable', '，已不可用'], // Added to a chip whose passage was deleted or whose source was removed.
@@ -345,7 +341,6 @@
     'ask.allCourses': ['All courses', '全部课程'],
     'ask.general': ['Use general knowledge', '允许用资料以外的知识'], // Off by default.
     'ask.generalOff': ['Off: answers use only your sources', '关闭时只根据你的资料回答'],
-    'ask.from': ['from {n} of your passages', '依据你资料里的 {n} 段内容'],
     'ask.sources': ['Sources', '出处'], // Heading over the cited passages, not the Library tab.
 
     // ## Progress
@@ -366,9 +361,7 @@
     'claim.own': ['Your own argument', '你自己的观点'],
     'proj.due': ['due {date}', '{date}截止'],
     'proj.count': [['{n} project', '{n} projects'], '{n} 个项目'], // Beside the page name in the masthead.
-    'proj.countMembers': [['{n} member', '{n} members'], '{n} 名成员'],
     'proj.countOpen': [['{n} open question', '{n} open questions'], '{n} 个待解决问题'],
-    'proj.optional': ['Projects are optional: use them when you write with a group.', '和小组一起写报告时，可以在这里建项目。'],
     'proj.export': ['Export', '导出'],
     'proj.draft': ['Draft', '草稿'], // Project tabs.
     'proj.board': ['Board', '看板'], // Rejected: 问题板 (not a word), 公告板 (a notice board).
@@ -471,6 +464,7 @@
     'why.checkAssisted': ['Help was open, so this does not count as a check. The check stays due.', '你看了提示，这次不算自测，之后还要再测一次。'],
     'why.retainedAgain': ['Retained. Checked on {date}. Next check on {next}.', '已掌握。{date}已自测，下次自测在 {next}。'],
     'why.retained': ['Retained: {n} checks passed on different days. Next check on {next}.', '已掌握：在不同日期通过了 {n} 次自测。下次自测在 {next}。'],
+    'why.checkSameDay': ['You already passed a check on this card today. Two on one day count as one.', '这张卡片今天已经通过一次自测，同一天只算一次。'], // The state and the next date stay as they are.
     'why.checkPassed': ['{n} of {total} checks passed. Next check on {next}.', '已通过 {n}/{total} 次自测。下次自测在 {next}。'],
     'why.checkFailed': ['Back to practising: you missed {missed}. A short re-teach of that point can make it explained again.', '回到“练习中”：你漏掉了“{missed}”。把这一点重新讲一遍，就能回到“能讲清”。'],
     'why.checkFailedAny': ['Back to practising: you missed a key point. A short re-teach of that point can make it explained again.', '回到“练习中”：你漏掉了一个要点。把这一点重新讲一遍，就能回到“能讲清”。'],
@@ -655,9 +649,7 @@
     get region() { return region; },
     setRegion(r) { region = r === 'us' ? 'us' : 'sg'; },
     t, date, dateLong, dateYear, time, when, has: (k) => k in STR,
-    // For checks: every key, and keys with no Chinese.
-    keys: () => Object.keys(STR),
-    untranslated: () => Object.keys(STR).filter((k) => STR[k][1] == null || STR[k][1] === ''),
+    rows: STR, us: US, // for js/checks.js
   };
   window.t = t;
 })();

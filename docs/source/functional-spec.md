@@ -1,6 +1,6 @@
 # Learning app functional specification
 
-Dec 16, 2026 · @fazzi · (source document, copied verbatim from the brief)
+Dec 16, 2026 · @fazzi · **Amended on 20 December 2026.** This is the brief's document with a few rules brought in step with the web prototype. Every change is marked *[Amended]*; the first version is in git at commit `2b2816b`. Features that are described here and not built yet are listed in `docs/EXECUTION_PLAN.md`.
 
 ## Scope and principles
 
@@ -35,12 +35,15 @@ All four functions read and write the same eight objects, which is what makes th
 | Project | A container for group work | Members, sources, cards, draft, open questions |
 | Session record | The log of one feedback session | Card, help levels used, result, date |
 
+*[Amended]* A glossary entry also belongs to a course: the one of the source it was taken from.
+
 **Mastery states.** Every concept and question card is in one of five states: new, confused, practicing, explained, retained.
 
 - A card becomes confused when the student marks it.
+- *[Amended]* It becomes practicing with the student's first attempt, or when a teach-back does not pass.
 - It becomes explained when a teach-back passes.
-- It becomes retained when a delayed re-test passes without help.
-- A failed re-test returns it to practicing.
+- *[Amended]* It becomes retained when two delayed re-tests pass without help, on different days. Two on the same day count as one.
+- *[Amended]* A failed re-test returns it to practicing, and the count of passed re-tests starts again.
 
 ## Function 1: personal materials
 
@@ -84,21 +87,21 @@ The student marks what they do not understand, chooses how much help to receive,
 | ID | Feature | Behavior |
 |---|---|---|
 | F2.1 | Confusion mark | Selecting any passage and choosing "I don't get this" creates a question card in the confused state, with an optional note on what is unclear. |
-| F2.2 | Help ladder | Four levels the student picks from, starting at the lowest by default. Each level used is logged. |
+| F2.2 | Help ladder | *[Amended]* Four levels, opened one after the other from the lowest. Levels 3 and 4 open only after the student has written an attempt. Each level used is logged. |
 | F2.3 | Step check | The student selects one line of a derivation, written with a stylus or photographed. The app says whether the step follows from the previous one and names the kind of error, without giving the correction unless asked. |
-| F2.4 | Teach-back | The student explains a card by voice or typing. The app checks the explanation against the source passages, asks up to three follow-up questions, and shows the result. |
+| F2.4 | Teach-back | The student explains a card by voice or typing. The app checks the explanation against the source passages, asks a follow-up question when every key point is there *[Amended: was up to three]*, and shows the result. |
 | F2.5 | Practice questions | Questions are generated from passages, each with its anchor: short answer, multiple choice, and apply-to-a-new-case. The student can flag a bad question. |
-| F2.6 | Delayed re-test | Two or more days after a teach-back passes, the card returns in the review queue with help switched off. The interval is adjustable. |
+| F2.6 | Delayed re-test | Two or more days after a teach-back passes, the card returns in the review queue with help switched off. *[Amended]* The intervals grow: 2, 6, 14, 30, 60 days. The student cannot change them yet. |
 | F2.7 | Progress view | Per course: how many cards are in each mastery state and which moved this week. |
 
 ### The four help levels
 
-1. **Hint.** One sentence that points in a direction and gives no answer.
+1. **Hint.** *[Amended]* A short hint that points in a direction and never gives the answer.
 2. **Pointer.** The student's own passages that address the question.
 3. **One step.** Only the next step of the reasoning.
 4. **Full explanation.** A complete answer with sources.
 
-**How a teach-back is judged.** The result lists three things: key points covered, points missing, and statements that contradict the source. A pass needs all key points and no contradictions.
+**How a teach-back is judged.** The result lists three things: key points covered, points missing, and statements that contradict the source. A pass needs all key points and no contradictions. *[Amended]* It also needs a good answer to the follow-up question, and no help or source open during the explanation.
 
 ### Rules
 
@@ -164,7 +167,7 @@ Both devices run the same app with the same features; the phone leads on capture
 | Activity | Phone | Tablet |
 |---|---|---|
 | Capture | Camera capture, share-sheet import, camera lookup | File import, drag in from another app in split screen |
-| Reading | One column; tap a paragraph to switch between original and translation | Original and translation side by side, with a related-material panel |
+| Reading | *[Amended]* One column; tap a paragraph to show its translation below it. The original stays in view | *[Amended]* Held sideways: original and translation side by side while each column has room, with a panel for results and related material. Held upright: as on the phone |
 | Handwriting | Photograph paper work | Stylus derivations, step check, handwritten annotations |
 | Review | Review queue, teach-back by voice | The same, plus longer practice sets |
 | Project | Open-questions board, quick additions | Draft editing and the unsupported-claim check |
@@ -250,7 +253,7 @@ The app passes when one student can complete this path in a single discipline, u
 2. Read the chapter in the bilingual view and lock five glossary terms.
 3. Mark one passage as confusing and work up the help ladder.
 4. Pass a teach-back on that card.
-5. Pass the re-test two days later with help off.
+5. Pass the first re-test two days later with help off. *[Amended]* The card then shows Explained, 1 of 2 checks; the second re-test, on a later day, makes it Retained.
 6. Add the card to a project and write a paragraph that uses it.
 7. Run the claim check and see one unsupported sentence flagged.
 8. Open the same project on the second device and continue.

@@ -56,7 +56,11 @@
   .x-over { position: relative; padding: var(--s6); }
   .x-over .dialog { position: relative; width: auto; max-width: var(--dialog-max); max-height: none; }
   .x-hit :is(.x-col :not(.li) > .src, .tag.role, .linkbtn)::after { outline: 1px dashed var(--outline); outline-offset: -1px; }
-  .rs.x-spec { height: 100%; padding: var(--s6) var(--s6) var(--s8); }
+  /* The app's default reading settings (app.js); there the page passes on the student's own. */
+  .rs.x-spec {
+    --rs-size: 17px; --rs-lh-latin: 1.5; --rs-lh-cjk: 1.7; --rs-gap: 1.1; --rs-font-latin: Literata, Georgia, serif; --rs-font-cjk: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+    height: 100%; padding: var(--s6) var(--s6) var(--s8);
+  }
   .x-spec > .x-cap:first-child { display: block; }
   .x-legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-top: var(--s5); font: var(--type-label-m); }
   .x-glyphs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s3); }
@@ -112,7 +116,7 @@
   </div>
 
   <section class="x-sec"><h2>Colour, rules and type</h2>
-    <p>Paper, ink, rules and white space. One green marks three things only: the current section, the main action, and marks of progress or state. Corners are square. Nothing has a shadow or a gradient, and only selected text in the reader has a tint.</p>
+    <p>Paper, ink, rules and white space. All text is ink, none is grey. One green marks three things only: the current section, the main action, and marks of progress or state. Corners are square. Nothing has a shadow or a gradient, and only selected text in the reader has a tint.</p>
     <div class="x-duo" data-duo="look"></div></section>
 
   <section class="x-sec"><h2>(a) Reading page</h2>
@@ -159,7 +163,7 @@
       <li>No sparkle, wand, robot or brain, on markers or on buttons that call a model.</li>
       <li>No mascot, avatar, persona name or greeting.</li>
       <li>No colour as the only signal, and no red for a mastery state.</li>
-      <li>No small grey text that carries information, and no text under 14 px.</li>
+      <li>No grey text, and no text under 14 px.</li>
       <li>No motion other than the three, and none while the student reads.</li>
       <li>No AI output without its marker, and no such marker on anything else.</li>
     </ul></section>
@@ -191,7 +195,7 @@
   // The same control in a state that only a pointer or a key can give it (see "states" below).
   const as = (html, cls) => html.replace('class="', `class="is-${cls} `);
 
-  const ROLES = [['--surface', 'paper'], ['--on-surface', 'ink: text and rules'], ['--on-surface-variant', 'placeholders and margin marks'], ['--outline', 'the edge of a control'], ['--outline-variant', 'hairlines between columns and items'],
+  const ROLES = [['--surface', 'paper'], ['--on-surface', 'ink: all text, and rules'], ['--outline', 'the edge of a control'], ['--outline-variant', 'hairlines between columns and items'],
     ['--primary', 'the green'], ['--primary-press', 'the main button while it is pressed'], ['--on-primary', 'text on the green'], ['--error', 'errors, always in words too'], ['--caution', 'the three caution phrases']];
   const RULES = [['--heavy', 'starts a part of the page, a sheet or a dialog'], ['--mark', 'green: under the chosen word, or under what changed'], ['--hairline', 'between items and columns; in ink, the edge of a bar']];
   const TYPES = [['--type-display-l', 'nav.today', 'the name of a page'], ['--type-display-m', 'c1', 'the lead headline'], ['--type-headline-l', 'c3', 'the title of an open page'], ['--type-headline-s', 'ai.translation', 'the title of a sheet or dialog'], ['--type-title-m', 'today.due', 'a section, a headline in a list'], ['--type-title-s', 'practice.title', 'a small heading, a row'],
@@ -212,7 +216,7 @@
     ai() {
       const p = P('p2'), tag = aiTag('ai.translation');
       return `${sub('In a result')}
-        <div class="aibox"><div class="hdr">${aiTag('role.full')}<span>${t('ask.from', { n: 2 })}</span></div><p class="t-bl">${loc(D.ai.ladder.measure[3].text)} ${src(1, 'p1')}${src(2, 'p2')}</p></div>
+        <div class="aibox"><div class="hdr">${aiTag('role.full')}</div><p class="t-bl">${loc(D.ai.ladder.measure[3].text)} ${src(1, 'p1')}${src(2, 'p2')}</p></div>
         <div class="exits"><button class="btn outlined">${t('exit.save')}</button><button class="btn outlined">${t('action.stillDontGet')}</button></div>
         ${sub('The box, and what can follow it')}<div class="x-cells">${cell(tag, 'a button')}${cell(tag.replace('"tag', '"is-focus-visible tag'), 'keyboard focus')}
         ${cell(`<span class="tag edited">${t('ai.editedByYou')}</span>`, 'not a button')}${cell(`<button class="linkbtn">${t('ai.showOriginal')}</button>`, 'shows the AI’s version')}</div>
@@ -240,12 +244,12 @@
     const a = D.annotations.find((x) => x.passageId === 'p1'), p1 = P('p1'), p2 = P('p2');
     const right = SAMPLES.c1[set.lang].teach[0].split(zh() ? /(?<=。)/ : /(?<=\.) /)[0], wrong = zh() ? '斜率就是弹性，所以处处相同。' : 'The slope is the elasticity, so it never changes.';
     const trans = LOCKED.reduce((h, g) => h.split(g.translation).join(`<span class="term-locked">${g.translation}</span>`), p2.zh);
-    return `<div class="rs x-spec ${cls}" data-preset="${id}" style="--rs-size:17px;--rv-font:var(--rs-font-${zh() ? 'cjk' : 'latin'})">
+    return `<div class="rs x-spec ${cls}" data-preset="${id}" style="--rv-font:var(--rs-font-${zh() ? 'cjk' : 'latin'})">
       ${cap(`<b>${t('rs.' + id)}</b> <span data-ratio></span>`)}
       <div class="pg"><span>${t('reader.page', { n: p1.anchor.page })}</span><hr></div>
       <div lang="en"><h3 class="rsh">${p1.heading}</h3><p class="para">${esc(p1.text).replace(a.quote, `<mark class="g">${a.quote}</mark>`)}</p>
       <p class="para"><span class="pmark">${ic('m:confused')}</span>${esc(p2.text)}</p></div>
-      <div class="inter"><div class="para zh zh-size" lang="zh"><div class="marks" lang="${zh() ? 'zh-CN' : 'en'}">${aiTag('ai.translation')}<span class="tag edited">${t('ai.editedByYou')}</span><button class="linkbtn">${t('ai.showOriginal')}</button></div><span class="zt">${trans}</span></div></div>
+      <div class="inter"><div class="para zh" lang="zh"><div class="marks" lang="${zh() ? 'zh-CN' : 'en'}">${aiTag('ai.translation')}<span class="tag edited">${t('ai.editedByYou')}</span><button class="linkbtn">${t('ai.showOriginal')}</button></div><span class="zt">${trans}</span></div></div>
       <div class="x-legend">${Object.entries(D.highlighterMeaning).map(([k, v]) => `<mark class="hlkey ${k}">${esc(Content.local(v))}</mark>`).join('')}</div>
       ${sub('The student’s answer, after it is marked')}<p class="rvtext"><mark class="y">${esc(right)}</mark>${zh() ? '' : ' '}<span class="contra">${esc(wrong)}</span></p>
       ${cap('Highlighted: covers a key point. Wavy line: the source says otherwise.')}</div>`;
@@ -288,7 +292,7 @@
   const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const resolve = (host, v) => { const el = document.createElement('i'); el.style.color = v.startsWith('--') ? `var(${v})` : v; host.append(el); const c = getComputedStyle(el).color; el.remove(); return c; };
-  const PAIRS = [['Text', '--on-surface', '--surface', 4.5], ['Placeholders and margin marks', '--on-surface-variant', '--surface', 4.5], ['Edge of a control', '--outline', '--surface', 3],
+  const PAIRS = [['Text', '--on-surface', '--surface', 4.5], ['Edge of a control', '--outline', '--surface', 3],
     ['Green on paper: rules, focus ring, chosen words', '--primary', '--surface', 4.5], ['Text on the main button', '--on-primary', '--primary', 4.5], ['Text on the main button, pressed', '--on-primary', '--primary-press', 4.5],
     ['Error text', '--error', '--surface', 4.5], ['Caution text', '--caution', '--surface', 4.5], ['Hairline (decorative)', '--outline-variant', '--surface', 0],
     ['Text of the selected paragraph', '--rs-ink', 'color-mix(in srgb, var(--rs-ink) 6%, var(--rs-bg))', 4.5], ...['yellow', 'green', 'blue', 'pink'].map((h) => [`Text on the ${h} highlighter`, '--rs-ink', '--hl-' + h, 4.5])];
@@ -312,7 +316,7 @@
     $('#page').classList.toggle('x-hit', set.hit === 'on');
     $$('[data-duo]').forEach((h) => { h.innerHTML = ['light', 'dark'].map((s) => `<div class="x-col wc-medium scheme-${s} ${cls}" lang="${lang}">${SECTIONS[h.dataset.duo]()}</div>`).join(''); });
     $('#presets').innerHTML = PRESETS.map((p) => `<div class="${cls}" lang="${lang}">${specimen(p)}</div>`).join('');
-    $('#flashes').innerHTML = PRESETS.map(([p]) => `<div class="${cls}" lang="${lang}"><div class="rs x-spec ${p}" style="--rs-size:17px"><div lang="en"><p class="para flash">${esc(P('p4').text)}</p></div></div></div>`).join('');
+    $('#flashes').innerHTML = PRESETS.map(([p]) => `<div class="${cls}" lang="${lang}"><div class="rs x-spec ${p}"><div lang="en"><p class="para flash">${esc(P('p4').text)}</p></div></div></div>`).join('');
     $('#icons').innerHTML = [['#CAE9E9', '#1C4E50', 'The files today'], ['#ffffff', 'var(--primary)', 'Proposal, green on paper'], ['var(--primary)', '#ffffff', 'Proposal, paper on green']].map(([bg, fg, label]) =>
       `<figure><svg width="96" height="96" viewBox="17 17 74 74" aria-hidden="true"><g clip-path="url(#m-circle)"><rect width="108" height="108" fill="${bg}"/><use href="#icon-glyph" fill="${fg}"/></g><circle cx="54" cy="54" r="36" fill="none" stroke="var(--outline-variant)"/></svg><figcaption>${label}</figcaption></figure>`).join('');
     const d = $('#demo'); d.className = `x-demo wc-medium scheme-light ${cls}`; d.lang = lang;

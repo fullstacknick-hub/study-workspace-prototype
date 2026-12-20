@@ -1,6 +1,6 @@
 # Execution plan: bilingual study app
 
-Date: 17 December 2026. Amended on 19 December 2026, when the owner chose a new look, Broadsheet. It is in the web prototype. **The Android code still has the earlier Material look.**
+Date: 17 December 2026. Amended on 19 December 2026, when the owner chose a new look, Broadsheet. It is in the web prototype. **The Android code still has the earlier Material look.** Amended again on 20 December 2026 after stage 1 of the second round (`docs/stages/stage-1.md`): type rule, checks, saved data and two learning rules.
 Inputs: the aesthetic plan and the functional specification (both 16 Dec 2026, in `docs/source/`; the aesthetic plan was rewritten on 19 December 2026), and eight research reports in `docs/research/`:
 
 | No. | Report | Area code |
@@ -48,7 +48,7 @@ The layout instincts are right (4 dp grid, AI output beside the text), but four 
 
 **What it is for:** to fix the flows, the information architecture, the sample content and the learning rules before the Android build, and the look, and to run the student test of it. Report 07 recommends that the Android "front-end prototype" be built in Compose with fake data (section 7). This web prototype is the specification that the Compose step follows, for the flows and now also for the look.
 
-**What it shows** (checked on 19 Dec 2026 at 412 × 915, 800 × 1280 and 1280 × 800, English and Chinese, light and dark: an automatic pass over the screens found no sideways overflow and no script errors, and the main flows were clicked through):
+**What it shows** (checked by `node prototype/js/test.js` at 412 × 915, 800 × 1280 and 1280 × 800, English and Chinese, light and dark: the learning rules, then every page and sheet for script errors, sideways overflow, small text, contrast and missing words, then whole tasks with real clicks):
 
 | Part of the loop | Prototype behaviour | Research basis |
 |---|---|---|
@@ -60,16 +60,18 @@ The layout instincts are right (4 dp grid, AI output beside the text), but four 
 | Results | Standard bottom sheet, partial height, no scrim, quote pinned on top (phone; max 720 dp on medium); supporting pane with Result · Related · Notes · Glossary tabs on wide screens; same result view in both | LY-10, LY section 7 |
 | Universal exits | Save as card · I still don't get this · Attach to… on every explanation and answer | PL-1 |
 | Help ladder | On the card page: a sheet that shows one level at a time, with A little more for the next. In the reader: a vertical list. In both: Hint and Pointer free; One step and Full explanation open only after a written attempt; a self-explanation prompt after level 4; the rule "help never lowers this card's state" shown before use | LS section 3, LY-5 |
-| State machine | T1–T8 and T10 of LS section 7, with the reason for every change shown and logged; expanding intervals 2, 6, 14, 30, 60 days; retained after two unaided checks on different days; reviews logged in FSRS shape | LS section 7 |
+| State machine | T1–T8 and T10 of LS section 7, with the reason for every change shown and logged; expanding intervals 2, 6, 14, 30, 60 days; retained after two unaided checks on different days; a failed check starts the count again; reviews logged in FSRS shape | LS section 7 |
 | Card page | One question on a page, in the reader's paper style: write, submit, see the result. The sentences that cover a key point are highlighted in the student's own text, then only the missing points are listed, each with a source number; a contradiction is underlined with the source sentence quoted. One apply-or-why follow-up before "explained". Opening help or a source makes the answer count as practice. English or Chinese, detected from the text. Sources, notes, quiz, state, history and the override are in "About this card" | LS sections 2 and 6 |
 | Check without help | The same card page with help and sources hidden, a prompt that differs from the practised one, and "I don't remember" in place of the hint | LS T6–T8 |
 | Ask my materials | Cited answer from two passages; "Use general knowledge" off by default; a choice of scope | PL-4 |
 | Projects | Draft with claim check (status marker at the start of each sentence); "No evidence found" leads to Create open question · Search all my sources · Mark as my own argument; board with a column for each state and resolve-with-evidence | PL-1 |
 | Settings | Reading page, fonts and size; provider with API style, base URL, extra headers (`x-opencode-session`), key in protected storage, fast and strong model; never-send per course; session-record export | ST section 7 |
 | Compare two fonts | Replaces the one-minute test: two fonts, A B B A A B B A, rotated passages, a question after each, suggestion only at 3 of 4 rounds with no fewer correct answers; a run with any passage over 600 words per minute suggests nothing | EV item 3 |
-| Student test | "Student test" in the harness bar, one version: four tasks in a fixed order, recognized when done and timed, success yes/partial/no, assists, VisAWI-S, difficulty, "what would you change", the AI-look question, severity-rated issues, JSON export. The owner's own data is put aside during a session and restored | EV item 5, AI section 8 |
+| Student test | "Test panel" in the harness bar, part "Student test", one version: four tasks in a fixed order, recognized when done and timed, success yes/partial/no, assists, VisAWI-S, difficulty, "what would you change", the AI-look question, severity-rated issues, JSON export. The owner's own data is put aside during a session and restored | EV item 5, AI section 8 |
+| Checks and demo controls | The other two parts of the test panel. Checks: the logic checks, with their results. Demo controls: advance the sample course by a day, go back to 17 December, reset the sample data. The course's "today" is 17 December 2026 plus the days advanced, so a later check can be shown without waiting | Owner, 19 Dec 2026 |
+| Saved data | Everything is kept in this browser. When a new version adds fields or sample content, saved data gets them at load; nothing the student has is removed or replaced. Every submitted answer is kept as a record, and unfinished words move on to the next day | Owner, 19 Dec 2026 |
 
-**Known limits of the prototype:** text selection uses the browser's, not Android's; T9 (check due), T11 (dispute one graded item) and T12 (source changed) are not built (the student can only change the state by hand, which is logged); working without a connection is not simulated; Today has no place yet for items assigned to you, requests waiting for a connection or version changes; the grader is a keyword stand-in for the model grader; only the elasticity chapter has canned help; the device frames are drawn, not real.
+**Known limits of the prototype:** text selection uses the browser's, not Android's; T9 (check due), T11 (dispute one graded item) and T12 (source changed) are not built (the student can only change the state by hand, which is logged); working without a connection is not simulated; Today has no place yet for items assigned to you, requests waiting for a connection or version changes; the grader is a keyword stand-in for the model grader; help, explanations and translations are prepared texts: every sample source has them, but a question the student types always gets the same answer; the device frames are drawn, not real.
 
 ---
 
@@ -98,11 +100,11 @@ The layout instincts are right (4 dp grid, AI output beside the text), but four 
 
 ## 4. Learning rules
 
-The prototype's `prototype/js/domain.js` is the reference implementation, written without DOM access so it ports line by line to Kotlin.
+The prototype's `prototype/js/domain.js` is the reference implementation, written without DOM access so it ports line by line to Kotlin. The Kotlin port in `android/` was made before 20 December 2026 and is behind in two points of rule 3: it counts two passed checks on one day, and keeps the count after a failed check.
 
 1. **States** stay new, confused, practicing, explained, retained. Flags (never states): check due, source changed, set by you.
 2. **Transitions T1–T12** as in LS section 7. Every change shows its reason; the student can override and the override is logged.
-3. **Retained** means two passed unaided checks on different days after explained, and the last check not overdue. *Decision needed:* the spec's acceptance step 5 ("pass the re-test") then shows "1 of 2 checks passed". Recommended: keep the stricter rule and reword step 5 as "pass the first help-off check; the card shows Explained, 1 of 2 checks", with a labelled demo interval for demos and at least 2 days in the trial (with FSRS defaults the first check falls about 3 days out).
+3. **Retained** means two passed unaided checks on different days after explained. Two on one day count as one, and a failed check starts the count again. *Decided on 19 December 2026:* this stricter rule stays. The spec's acceptance step 5 now reads "pass the first check with help off; the card shows Explained, 1 of 2 checks". For a demonstration the test panel advances the day; the trial keeps at least 2 days (with FSRS defaults the first check falls about 3 days out).
 4. **Help ladder:** Hint and Pointer are free; One step and Full explanation open after one written attempt; after Full explanation, ask the student to explain one step. Help never lowers a state. Assisted attempts can start practice but never pass a teach-back or count as a check.
 5. **Teach-back gate:** closed book; all essential key points covered, each with a quote verified in code; no verified contradiction; one apply-or-why follow-up answered. Grade one key point per request (LS section 6). The verdict is **advisory** until the grader's false-pass rate, measured against two human raters, is at or below a threshold set before the trial; until then the student confirms the state change.
 6. **Checks:** rotate a closed-book explanation of one key point, an apply-to-a-new-case question, and a short-answer question. Never repeat the last practised prompt.
@@ -151,7 +153,7 @@ The look is **Broadsheet**: a newspaper page made of paper, ink, rules and colum
 1. **Palette.** Paper, ink, two gray rules and one bottle green (#0B5239, in the dark #86C9A6). The green marks the current section, the main action, and progress or a change of state. No device or wallpaper colors, and no setting for them.
 2. **Red** is for errors and destructive actions, everywhere. A low mastery state is never red.
 3. **Signature sheet** (`docs/SIGNATURE_SHEET.md`, drawn live by `prototype/signature.html`): colors, rules and type; the reading page; the AI and "Edited by you" marker; the mastery glyphs; the numbered source chip; the rule under an opened source; the three motions; contrast.
-4. **Emphasis and motion.** One filled button on a page. No cards, rounded corners, shadows, ripple or floating button. Three fixed motions (position, level, state), all in `prototype/css/motion.css`; nothing moves while the student reads; reduced motion leaves only short fades.
+4. **Emphasis and motion.** One filled button on a page. No cards, rounded corners, shadows, ripple or floating button. No text is grey and none is under 14 px; the size of the reading text is the student's own. Three fixed motions (position, level, state), all in `prototype/css/motion.css`; nothing moves while the student reads; reduced motion leaves only short fades.
 5. **Reading presets:** Light #FFFFFF / #151716 (18.0:1), Sepia #F4ECD8 / #5B4636 (7.5:1), Green #D3EBCF / #1F2E22 (11.2:1), Dark #121413 / #E4E7E3 (14.8:1). Light and Dark are the paper and ink of the app. Highlighters per preset as computed in EV item 7 (`prototype/css/reading.css`), each with a student-given name; color is never the only signal. Protect presets from forced dark modes (AE-11).
 6. **App icon:** the half-filled Practising glyph, adaptive with a monochrome layer. Its files still have the teal of the earlier look; the new colors are not decided.
 7. **Copy:** sentence case; controls named by their action and kept through the flow ("Lock term" leads to "Term locked"); progress text names the work; no persona, praise, typewriter streaming or model-written headings; a bilingual microcopy list fixes the Chinese for I don't get this, Hint, Pointer, One step, Full explanation (AE rec. 13; AI rules 15–24).
@@ -201,14 +203,16 @@ The owner's three steps map onto report 07's plan:
 | Milestone | Contents | Done when | Status |
 |---|---|---|---|
 | **M0 Flow prototype** | Section 2 | The whole loop is clickable in about two minutes on phone and tablet | Done (web), in the new look; the Compose rebuild (step 1) has started, in the earlier look |
-| **M1 Core slice** (real data, one device, one model) | Spike first: PDF page text to paragraphs on the real chapter and slides (section 7); text-PDF import and share sheet; passages with anchors; keyword search; reader with per-paragraph translation; "I don't get this" → card; one answer engine with help modes; Pointer by keyword retrieval with chips that open the anchor; teach-back graded against stored key points; check scheduler with a demo interval; Today queue; mastery-event log; override; provider setup with test connection; cache; evaluation set of 10–15 cases each for hint, one step, cited answer, grade teach-back, translate; bundled sample chapter with precomputed outputs | Import a chapter, mark a passage, get a hint whose chip opens the passage, pass a teach-back, see the check arrive and pass it with help off, and see why each state changed | Must |
+| **M1 Core slice** (real data, one device, one model) | Spike first: PDF page text to paragraphs on the real chapter and slides (section 7); text-PDF import and share sheet; passages with anchors; keyword search; reader with per-paragraph translation; "I don't get this" → card; one answer engine with help modes; Pointer by keyword retrieval with chips that open the anchor; teach-back graded against stored key points; check scheduler with a demo control for the day; Today queue; mastery-event log; override; provider setup with test connection; cache; evaluation set of 10–15 cases each for hint, one step, cited answer, grade teach-back, translate; bundled sample chapter with precomputed outputs | Import a chapter, mark a passage, get a hint whose chip opens the passage, pass a teach-back, see the check arrive and pass it with help off, and see why each state changed | Must |
 | **M2 Reading depth** | Aligned bilingual view; glossary locking applied to later translations; stored corrections; annotations; Ask my materials; practice questions wired to practicing; Progress view; OCR; camera capture | A locked term visibly changes a later translation; a practice answer moves a card | Should |
 | **M3 Thin group extension** | Projects with shared sources and cards; claim check with stored results; open questions resolved with evidence; board; bundle export and import with add-only merge; Markdown export | The revised acceptance path below | Should |
 | **M4 Connections** | Related from earlier (after the embeddings decision); Compare; version tracking; who-can-explain-what (opt-in); discussion intake | | Later |
 
+**In the specification and in no milestone yet:** browse by topic (F1.1); apply to this problem (F1.6); step check (F2.3); teach-back by voice (F2.4); figure reading and comparison charts (F3.4, F3.6); expression practice (F3.8); camera lookup (F3.9).
+
 If the deadline is short (under about six weeks part time, PL's estimate), ship M0 and M1 and show M2–M3 as prototype screens marked as such.
 
-**Revised acceptance path (M3):** import a foreign-language chapter and slides; read bilingually, lock five terms, translate a later page and see them applied; mark a slide passage as confusing and work up the ladder, with the pointer citing the chapter; pass a teach-back and see why the state changed; pass the check with help off (demo interval; two days or more in the trial); add the card to a project and use it in a paragraph; run the claim check and turn an unsupported sentence into an open question with an owner, then resolve it with evidence; export the bundle, import it on the second device and continue from the recorded position.
+**Revised acceptance path (M3):** import a foreign-language chapter and slides; read bilingually, lock five terms, translate a later page and see them applied; mark a slide passage as confusing and work up the ladder, with the pointer citing the chapter; pass a teach-back and see why the state changed; pass the check with help off (the demo control advances the day; two days or more in the trial); add the card to a project and use it in a paragraph; run the claim check and turn an unsupported sentence into an open question with an owner, then resolve it with evidence; export the bundle, import it on the second device and continue from the recorded position.
 
 ---
 
@@ -223,7 +227,7 @@ The owner chose the look, so the test no longer compares two variants and no lon
 5. **Throughout:** a list of issues, each with a severity from 1 to 4, merged across participants.
 6. **What the result is for:** severe issues and failed tasks become fixes. Report the VisAWI-S mean against 4.5. With 5–8 people its 95% uncertainty is roughly ±0.7 to ±1.5 points, so it is a hint and not a pass mark (EV item 5).
 
-The harness in `prototype/js/test.js` implements steps 2–5 and exports JSON. Results of the earlier two-variant test stay in the export and are not counted. The font comparison stays out of the student test; it lives in Settings.
+The part "Student test" of the test panel (`prototype/js/test.js`) implements steps 2–5 and exports JSON. Results of the earlier two-variant test stay in the export and are not counted. The font comparison stays out of the student test; it lives in Settings.
 
 ---
 
@@ -235,7 +239,7 @@ Session records include: card id, event (T1–T12), state before and after, high
 
 ## 11. Corrections to the source documents
 
-The aesthetic plan was rewritten on 19 December 2026 and now includes the corrections that still apply. The rows on its colors, components, icons and the choice of the look give the new decision.
+The specification was amended on 20 December 2026, with the changes marked, where the learning rules and the reader of the prototype differ from it. The aesthetic plan was rewritten on 19 December 2026 and now includes the corrections that still apply. The rows on its colors, components, icons and the choice of the look give the new decision.
 
 | Document and section | Change | Basis |
 |---|---|---|
@@ -279,7 +283,7 @@ The aesthetic plan was rewritten on 19 December 2026 and now includes the correc
 ## 13. Decisions for the owner
 
 1. Language pair (English ↔ Chinese assumed throughout).
-2. Retained after one check (matches the spec's acceptance step) or two (recommended)?
+2. ~~Retained after one check or two?~~ Decided on 19 December 2026: two, on different days.
 3. Keep "Compare two fonts" in v1, or drop the font test?
 4. Users in mainland China? This decides providers, Play-services-free builds and distribution (sideloaded APK or store filing).
 5. Does anyone need a browser link (for example competition judges)? If yes, keep composables Android-free and plan the Compose Multiplatform web module.

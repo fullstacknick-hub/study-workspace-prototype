@@ -68,8 +68,7 @@
 
 .scheme-light {
   color-scheme: light;
-  --surface: #ffffff; --on-surface: #151716;
-  --on-surface-variant: #3d433f;                  /* supporting text, 10:1 */
+  --surface: #ffffff; --on-surface: #151716;      /* all text is ink: there is no grey for text */
   --outline: #6a716c;                             /* the edge of a control, 5:1 */
   --outline-variant: #bfc4c0;                     /* hairlines between columns and items */
   --primary: #0b5239; --primary-press: #083d2a; --on-primary: #ffffff;
@@ -79,7 +78,6 @@
 .scheme-dark {
   color-scheme: dark;
   --surface: #121413; --on-surface: #e4e7e3;
-  --on-surface-variant: #c6ccc7;
   --outline: #8b938d;
   --outline-variant: #424844;
   --primary: #86c9a6; --primary-press: #a3d8bc; --on-primary: #0d1c14;

@@ -200,6 +200,7 @@
   const withProgress = (s) => Object.assign(s, { progress: Math.round(((s.lastPage - s.firstPage + 1) / s.pages) * 100) / 100 });
 
   window.APP_DATA = {
+    dayOffset: 0, // days since the sample course's first day (store.js)
     student: { id: 'me', name: 'You' },
 
     regions: REGIONS,
@@ -600,7 +601,7 @@
           { level: 'Full explanation', text: 'Suppose the price rises by 10%. If quantity falls by 20%, the elasticity is 2 and demand is elastic. If quantity falls by 5%, it is 0.5 and demand is inelastic. If quantity also falls by 10%, it is exactly 1, which is unit elastic.', anchors: ['p1', 'p2'] },
         ],
         midpoint: [
-          { level: 'Hint', text: 'Compare dividing by the starting value with dividing by the average. Which one gives the same size of change in both directions?' },
+          { level: 'Hint', text: 'A percentage needs a value to divide by. Ask which value you divide by when the price goes up, and which one when it comes back down.' },
           { level: 'Pointer', text: 'Your chapter and your statistics notes both cover this.', anchors: ['p3', 'p-st3'] },
           { level: 'One step', text: 'Going from 40 to 60 is +50% of 40, but going from 60 to 40 is −33% of 60. The midpoint method divides both by 50.' },
           { level: 'Full explanation', text: 'A simple percentage depends on the base, so a rise and a fall between the same two values give different answers. The midpoint method divides each change by the average of the two values, which makes the result the same in both directions.', anchors: ['p3', 'p-st3'] },
@@ -666,7 +667,7 @@
           { level: 'Full explanation', text: 'The standard deviation describes how much single values differ, and collecting more data does not make it shrink. The standard error describes how far the sample mean is likely to be from the population mean, and it is estimated as s / √n. With a standard deviation of 8 hours, the standard error is 1 hour for 64 students and 0.5 hours for 256.', anchors: ['p-st4', 'p-st5'] },
         ],
         confidence: [
-          { level: 'Hint', text: 'One of the two is a range of numbers and the other is a percentage. Ask which one describes the method.' },
+          { level: 'Hint', text: 'Ask what each of them describes: the one sample you have, or the method when it is used on many samples?' },
           { level: 'Pointer', text: 'Two of your lecture slides answer this.', anchors: ['p-ci8', 'p-ci5'] },
           { level: 'One step', text: 'Imagine 100 samples and one interval from each. Count how many of the 100 intervals contain the population mean.' },
           { level: 'Full explanation', text: 'A confidence interval is the range you calculate from one sample, for example 13 to 17 hours. The confidence level, for example 95%, says how often intervals built this way contain the population mean over many samples. It is not the probability that the population mean lies inside the one interval you have.', anchors: ['p-ci8', 'p-ci12'] },
@@ -856,6 +857,8 @@
         'p-w3': 'The rule depends on where the idea came from, not on how you present it, so using your own words does not remove the need to cite. Common knowledge is the exception, because no single author is its source.',
         'p-w4': 'For every sentence the reader should be able to tell who is speaking. The signal phrase marks where the source begins, and the citation beside the claim shows how far it reaches.',
       },
+      // Where an explanation also rests on other passages: all of them, its own first.
+      explainFrom: { 'p-n2': ['p-n2', 'p7'] },
       // [part of the passage as printed, what that part does]
       breakdown: {
         p1: [
@@ -1006,5 +1009,7 @@
     ],
 
     sessions: [],
+    // Today's help and answers for each card (screens.js helpOf, review.js rec).
+    help: {}, review: {},
   };
 })();

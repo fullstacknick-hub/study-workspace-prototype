@@ -48,10 +48,14 @@
 .listing .tabs { margin: -5px; }
 .picks { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s5); padding: var(--s1) 0; }
 .picks .optrow { gap: 0 var(--s4); }
+/* Four English words in one line at 412 px: closer together, and 4 px into the page margin. */
+.wc-compact .picks .optrow { gap: 0 var(--s3); margin-right: calc(-1 * var(--s1)); }
 .states { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); }
 .states .optrow { display: contents; }
 .states .btn { margin-left: auto; min-height: 44px; font: var(--type-label-m); }
-.picks .chip { min-height: 44px; font: var(--type-label-m); }
+/* Each word keeps room for its bold form (::before), so a choice never moves the words after it. */
+.picks .chip { flex-direction: column; justify-content: center; align-items: flex-start; min-height: 44px; font: var(--type-label-m); }
+.picks .chip::before { content: attr(data-word) / ""; height: 0; visibility: hidden; font-weight: 700; }
 .picks .chip.on { font-weight: 700; }
 .picks .chip.on::after { bottom: 5px; }
 .sort { display: flex; align-items: baseline; gap: var(--s4); font: var(--type-label-m); }

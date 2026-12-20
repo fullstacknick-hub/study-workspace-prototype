@@ -10,7 +10,8 @@
  *   await page.click('[data-act="start"]');       // a real mouse click at the element's centre
  *   await page.eval('document.title');
  *   page.errors;                                  // script errors, console errors, failed local files
- *   await page.shot('C:/…/out.png');
+ *   page.dialogs;                                 // texts of alert() and confirm(), which are always accepted
+ *   await page.shot('C:/…/out.png', '#screen');   // the page, or only this element
  *   await chrome.close(); site.close();
  *
  * Set CHROME to a browser's path if it is not found.
@@ -70,9 +71,9 @@ async function launch() {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const cmd = (m, p) => send(m, p, sessionId);
-    const errors = [], loaded = [];
+    const errors = [], dialogs = [], loaded = [];
     const P = {
-      errors, cmd, wait,
+      errors, dialogs, cmd, wait,
       size: (w, h) => cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }),
       media: (d, rm) => cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: d ? 'dark' : 'light' }, { name: 'prefers-reduced-motion', value: rm ? 'reduce' : 'no-preference' }] }),
       async goto(url) { const done = new Promise((r) => loaded.push(r)); await cmd('Page.navigate', { url }); await Promise.race([done, wait(15000)]); },
@@ -91,21 +92,21 @@ async function launch() {
           if (Date.now() > end) throw new Error('Timed out waiting for: ' + String(code).slice(0, 200));
         }
       },
-      /* The middle of the first visible match, after scrolling it into view and letting motion settle. */
+      /* The middle of the first visible match, after scrolling it into view and waiting until it
+         stands still and nothing covers it (a page that is still unfolding shows only a part). */
       async at(sel) {
         const r = await P.eval(async (s) => {
           const el = [...document.querySelectorAll(s)].find((e) => e.checkVisibility() && !e.closest('#ghosts'));
           if (!el) return null;
           el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
           let a = el.getBoundingClientRect();
-          for (let i = 0; i < 60; i++) {
+          for (let i = 0; ; i++) {
             await new Promise(requestAnimationFrame);
-            const b = el.getBoundingClientRect();
-            if (i > 2 && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 0.3) break;
+            const b = el.getBoundingClientRect(), still = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 0.3;
+            const x = b.x + b.width / 2, y = b.y + b.height / 2, top = document.elementFromPoint(x, y), hit = !!top && (el.contains(top) || top.contains(el));
+            if ((i > 2 && still && hit) || i > 60) return { x, y, hit, over: top && top.outerHTML.slice(0, 120) };
             a = b;
           }
-          const x = a.x + a.width / 2, y = a.y + a.height / 2, top = document.elementFromPoint(x, y);
-          return { x, y, hit: !!top && (el.contains(top) || top.contains(el)), over: top && top.outerHTML.slice(0, 120) };
         }, sel);
         if (!r) throw new Error('Nothing visible matches ' + sel);
         if (!r.hit) throw new Error(`${sel} is covered by ${r.over}`);
@@ -131,8 +132,9 @@ async function launch() {
         await cmd('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code, modifiers });
         await wait(30);
       },
-      async shot(file) {
-        const { data } = await cmd('Page.captureScreenshot', { format: 'png' });
+      async shot(file, sel) {
+        const clip = sel && await P.eval((s) => { const { x, y, width, height } = document.querySelector(s).getBoundingClientRect(); return { x, y, width, height, scale: 1 }; }, sel);
+        const { data } = await cmd('Page.captureScreenshot', { format: 'png', clip });
         fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(data, 'base64'));
         return file;
       },
@@ -140,6 +142,7 @@ async function launch() {
     };
     pages.set(sessionId, (method, p) => {
       if (method === 'Page.loadEventFired') loaded.splice(0).forEach((r) => r());
+      if (method === 'Page.javascriptDialogOpening') { dialogs.push(p.message); cmd('Page.handleJavaScriptDialog', { accept: true }); }
       if (method === 'Runtime.exceptionThrown') errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text);
       if (method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'warning')) errors.push(p.type + ': ' + p.args.map((a) => a.value ?? a.description).join(' '));
       if (method === 'Network.responseReceived' && p.response.status >= 400 && p.response.url.startsWith('http://127.0.0.1') && !p.response.url.endsWith('favicon.ico')) errors.push(`${p.response.status} ${p.response.url}`);

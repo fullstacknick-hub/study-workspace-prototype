@@ -1,0 +1,399 @@
+/*
+ * The checks of the app's logic: rules that can be proved without a page. One definition, two places:
+ *   node prototype/js/test.js   runs them, then walks through the app in a browser (tools/walk.js)
+ *   the Checks tab of the test panel (test.js) runs them on the page that is open
+ *
+ * To add one, put Checks.add(group, name, fn) below or in a new file loaded before screens.js. fn
+ * throws when the rule is broken; same(), ok() and none() do that with a useful message. It gets
+ * { read, files }: read(path) gives a project file's text, path from prototype/, and files are the
+ * app's scripts. fn may be async. A check leaves the app's own data as it was.
+ */
+(function () {
+  const list = [];
+  const add = (group, name, fn) => list.push({ group, name, fn });
+  const fail = (msg) => { throw new Error(msg); };
+  const ok = (x, what) => { if (!x) fail(what); };
+  const same = (got, want, what = 'value') => {
+    const a = JSON.stringify(got), b = JSON.stringify(want);
+    if (a !== b) fail(`${what}: expected ${b}, got ${a}`);
+  };
+  const none = (bad, what) => { if (bad.length) fail(`${bad.length} ${what}:\n${bad.slice(0, 20).join('\n')}${bad.length > 20 ? '\n…' : ''}`); };
+  // For a check that cannot run where it is called (a static server does not serve the docs): it
+  // shows as not run, never as passed.
+  const skip = (reason) => { throw Object.assign(new Error(reason), { skipped: true }); };
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+
+  // Runs the checks whose "group: name" contains only, in their order. each(result) follows along.
+  async function run(read, { only = '', each = () => {} } = {}) {
+    const files = [...(await read('index.html')).matchAll(/<script src="(js\/[^"?]+)/g)].map((m) => m[1]);
+    const out = [], lang = I18n.lang;
+    for (const { group, name, fn } of list.filter((c) => `${c.group}: ${c.name}`.includes(only))) {
+      const r = { group, name, state: 'ok', msg: '' };
+      // A check may switch the language, but not across an await: the page may render meanwhile.
+      try { const done = fn({ read, files }); I18n.set(lang); await done; } catch (e) { I18n.set(lang); r.state = e.skipped ? 'skipped' : 'failed'; r.msg = e.message; }
+      out.push(r); each(r);
+    }
+    return out;
+  }
+  window.Checks = { add, run, same, ok, none, skip };
+
+  // ---------- learning rules (domain.js) ----------
+  const D0 = '2026-12-17', later = (n) => Domain.addDays(D0, n);
+  const card = (state, more) => Object.assign({ id: 'x', state, due: D0, history: [] }, more);
+  const go = (c, ev, day = D0) => Domain.transition(c, ev, day);
+  const { STATES } = Domain;
+  const learning = ['new', 'confused', 'practicing'], earned = ['explained', 'retained'];
+  const unchanged = (from, ev) => { const c = card(from), r = go(c, ev); ok(r.card === c && r.reason === null && r.why === null, `${ev.type} must not apply to ${from}`); };
+
+  add('learning', 'T2: “I don’t get this” makes any card confused and due today', () => STATES.forEach((from) => {
+    const { card: c, why } = go(card(from, { due: later(9), setByStudent: true }), { type: 'mark-confused' });
+    same([c.state, c.due, c.setByStudent], ['confused', D0, false], from);
+    same(why.key, earned.includes(from) ? 'markConfusedPaused' : 'markConfused', `reason from ${from}`);
+  }));
+  add('learning', 'T3: a first attempt starts practice, and changes nothing later', () => {
+    ['new', 'confused'].forEach((from) => same(go(card(from), { type: 'attempt' }).card.state, 'practicing', from));
+    ['practicing', ...earned].forEach((from) => unchanged(from, { type: 'attempt' }));
+  });
+  add('learning', 'T4: a passed teach-back explains the card; the first check is 2 days later', () => {
+    learning.forEach((from) => {
+      const { card: c } = go(card(from, { checksPassed: 1, step: 3 }), { type: 'teachback', pass: true });
+      same([c.state, c.due, c.step, c.checksPassed, c.reviews.length], ['explained', later(2), 0, 0, 1], from);
+    });
+    earned.forEach((from) => unchanged(from, { type: 'teachback', pass: true }));
+  });
+  add('learning', 'T5: a failed teach-back is practice', () => learning.forEach((from) => {
+    const { card: c, why } = go(card(from), { type: 'teachback', pass: false });
+    same([c.state, why.key], ['practicing', from === 'practicing' ? 'tbFailStill' : 'tbFailMoved'], from);
+  }));
+  add('learning', 'T6: the first passed check is 1 of 2, the second on a later day makes the card retained', () => {
+    const a = go(card('explained', { step: 0, checksPassed: 0 }), { type: 'check', pass: true });
+    same([a.card.state, a.card.checksPassed, a.card.due, a.why.key], ['explained', 1, later(6), 'checkPassed'], 'first check');
+    const b = go(a.card, { type: 'check', pass: true }, later(6));
+    same([b.card.state, b.card.checksPassed, b.card.due, b.why.key], ['retained', 2, later(20), 'retained'], 'second check');
+  });
+  add('learning', 'T6: two passed checks on one day count as one', () => {
+    const a = go(card('explained', { step: 0, checksPassed: 0 }), { type: 'check', pass: true }).card;
+    const b = go(a, { type: 'check', pass: true }).card;
+    same([b.state, b.checksPassed, b.due], ['explained', 1, a.due], 'after a second check on the same day');
+    same(go(a, { type: 'check', pass: true }).why.key, 'checkSameDay', 'the student is told why it did not count');
+  });
+  add('learning', 'A new teach-back starts the count again, also on dates that were used before', () => {
+    // The demo control can take the day back, so the same dates come twice.
+    const cycle = (c) => go(go(c, { type: 'teachback', pass: true }).card, { type: 'check', pass: true }, later(2));
+    const { card: c, why } = cycle(go(cycle(card('practicing')).card, { type: 'override', to: 'practicing' }).card);
+    same([c.state, c.checksPassed, c.due, why.key], ['explained', 1, later(8), 'checkPassed'], 'the check of the second round');
+  });
+  add('learning', 'T7: a retained card stays retained while its checks move apart: 2, 6, 14, 30, 60 days', () => {
+    let c = go(card('practicing'), { type: 'teachback', pass: true }).card, day = D0;
+    const gaps = [];
+    for (let i = 0; i < 7; i++) { gaps.push(Domain.daysBetween(day, c.due)); day = c.due; c = go(c, { type: 'check', pass: true }, day).card; }
+    same(gaps, [2, 6, 14, 30, 60, 60, 60], 'days between checks');
+    same(c.state, 'retained');
+  });
+  add('learning', 'T8: a failed check goes back to practising, due tomorrow, and the count starts again', () => earned.forEach((from) => {
+    const { card: c, why } = go(card(from, { step: 3, checksPassed: 3 }), { type: 'check', pass: false, missed: 'A point' });
+    same([c.state, c.due, c.step, c.checksPassed, why.key, why.p.missed], ['practicing', later(1), 0, 0, 'checkFailed', 'A point'], from);
+  }));
+  add('learning', 'A check does not apply to a card that is not explained yet', () => learning.forEach((from) => unchanged(from, { type: 'check', pass: true })));
+  add('learning', 'T10: the student can set any state; it is marked and logged until the next earned state', () => {
+    STATES.forEach((from) => STATES.forEach((to) => {
+      const { card: c, why } = go(card(from, { due: later(3) }), { type: 'override', to });
+      same([c.state, c.setByStudent, c.overrides.length, c.due, why.key], [to, true, 1, later(3), 'override'], `${from} to ${to}`);
+    }));
+    unchanged('new', { type: 'override', to: 'mastered' });
+    same(go(card('practicing', { setByStudent: true }), { type: 'teachback', pass: true }).card.setByStudent, false, 'the mark after a teach-back');
+  });
+  add('learning', 'Help never promotes: an assisted teach-back is practice, an assisted check stays due', () => {
+    learning.forEach((from) => {
+      const { card: c, why } = go(card(from), { type: 'teachback', pass: true, assisted: true });
+      same([c.state, c.due, why.key, (c.reviews || []).length], ['practicing', D0, 'tbAssisted', 0], `teach-back from ${from}`);
+    });
+    earned.forEach((from) => {
+      const { card: c, why } = go(card(from, { checksPassed: 1, step: 1 }), { type: 'check', pass: true, assisted: true });
+      same([c.state, c.due, c.checksPassed, c.step, why.key], [from, D0, 1, 1, 'checkAssisted'], `check on ${from}`);
+    });
+  });
+  add('learning', 'In 400 random histories a card is retained only after two unaided checks on different days', () => {
+    let seed = 7;
+    const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+    const kinds = ['mark-confused', 'attempt', 'teachback', 'check', 'check', 'check'];
+    for (let i = 0; i < 400; i++) {
+      let c = card('new'), day = D0, days = new Set();
+      const log = [];
+      for (let k = 0; k < 25; k++) {
+        const ev = { type: kinds[rnd(6)], pass: rnd(4) > 0, assisted: rnd(4) === 0 }, before = c.state;
+        c = go(c, ev, day).card;
+        log.push(`${day} ${ev.type}${ev.pass ? ' pass' : ''}${ev.assisted ? ' assisted' : ''}: ${c.state}`);
+        if (!earned.includes(c.state)) days = new Set();
+        else if (ev.type === 'check' && ev.pass && !ev.assisted && earned.includes(before)) days.add(day);
+        ok(c.state !== 'retained' || days.size >= 2, 'retained too early\n' + log.join('\n'));
+        day = Domain.addDays(day, rnd(3));
+      }
+    }
+  });
+  add('learning', 'A change leaves the card it was given alone, is logged once after the older records, and gives its reason in both languages', () => {
+    const events = [{ type: 'mark-confused' }, { type: 'attempt' }, { type: 'override', to: 'new' },
+      ...['teachback', 'check'].flatMap((type) => [{ type, pass: true, assisted: true }, { type, pass: true }, { type, pass: false }])];
+    const plain = (s) => s.replace(/\u00a0/g, ' ');
+    const old = { history: [{ date: later(-9), event: 'save' }], reviews: [{ date: later(-5), event: 'check', rating: 3 }], overrides: [{ date: later(-7), to: 'explained' }] };
+    STATES.forEach((from) => events.forEach((ev) => [0, 1].forEach((checksPassed) => {
+      const what = `${from} + ${JSON.stringify(ev)}`, { card: c, reason, why } = go(Object.freeze(card(from, { checksPassed, ...old })), ev);
+      if (!reason) return;
+      same(c.history.length, 2, what + ': history');
+      Object.keys(old).forEach((k) => same(c[k][0], old[k][0], `${what}: the older record in ${k}`));
+      I18n.set('en');
+      const p = Object.assign({}, why.p);
+      ['date', 'next'].forEach((k) => { if (p[k]) p[k] = I18n.date(p[k]); });
+      ['from', 'to'].forEach((k) => { if (p[k]) p[k] = t('state.' + p[k]); });
+      same(plain(reason), plain(t('why.' + why.key, p)), what + ': the logged reason and the one on screen');
+      I18n.set('zh');
+      ok(!/\{\w+\}/.test(t('why.' + why.key, p)), `${what}: why.${why.key} has an empty placeholder`);
+    })));
+  });
+  add('learning', 'The queue holds what is due: checks first, then confused, then practice, the oldest first', () => {
+    const c = (id, state, due) => ({ id, state, due });
+    const cards = [c('p1', 'practicing', later(0)), c('new', 'new', later(-9)), c('c2', 'confused', later(0)), c('soon', 'explained', later(1)), c('p0', 'practicing', later(-5)),
+      c('k2', 'retained', later(0)), c('c1', 'confused', later(-2)), c('k1', 'explained', later(-1)), c('never', 'practicing', null)];
+    same(Domain.queue(cards, D0).map((x) => x.id), ['k1', 'k2', 'c1', 'c2', 'p0', 'p1'], 'order');
+    same(['explained', 'retained', 'practicing'].map((s) => Domain.isCheckDue(c('', s, D0), D0)), [true, true, false], 'a check is due');
+    same(Domain.isCheckDue(c('', 'explained', later(1)), D0), false, 'a check is due tomorrow');
+  });
+  add('learning', 'Help opens one level at a time; levels 3 and 4 need an attempt', () => {
+    same(Domain.LADDER.map((l) => l.id), ['hint', 'pointer', 'step', 'full'], 'order');
+    const row = (opened, tried, ...want) => same([0, 1, 2, 3].map((i) => Domain.levelState(opened, i, tried)), want, `${opened} open, ${tried ? 'with' : 'no'} attempt`);
+    row(0, false, 'next', 'later', 'later', 'later');
+    row(1, false, 'open', 'next', 'later', 'later');
+    row(2, false, 'open', 'open', 'needs-attempt', 'later');
+    row(2, true, 'open', 'open', 'next', 'later');
+    row(3, false, 'open', 'open', 'open', 'needs-attempt');
+    row(3, true, 'open', 'open', 'open', 'next');
+    row(4, true, 'open', 'open', 'open', 'open');
+  });
+  add('learning', 'Arithmetic is done by code: the midpoint formula and its steps', () => {
+    const E = Domain.midpointElasticity, up = E(40, 60, 120, 80);
+    same([up.E, up.abs, up.kind, up.steps.length], [-1, 1, 'unit elastic', 7], '40 to 60');
+    same(E(60, 40, 80, 120).abs, up.abs, 'the way back');
+    same([E(10, 12, 100, 60).kind, E(10, 12, 100, 95).kind], ['elastic', 'inelastic'], 'kinds');
+  });
+
+  // ---------- help and grading on the sample course (data.js, grade.js, samples.js) ----------
+  const LANGS = ['en', 'zh'];
+  const points = (key) => APP_DATA.ai.keyPoints[key] || [];
+  const kpsOf = (c) => c.keyPoints || points(c.ladderKey);
+  const followOf = (c) => c.followUp || APP_DATA.ai.followUps[c.ladderKey];
+  const passes = (text, kps) => Domain.teachbackPasses(Grade.grade(text, kps));
+  add('course', 'A hint never gives the answer: levels 1 to 3 repeat no sentence of level 4 and would not pass', () => LANGS.forEach((l) => {
+    I18n.set(l);
+    Object.entries(APP_DATA.ai.ladder).forEach(([key, steps]) => {
+      same(steps.length, Domain.LADDER.length, `levels of ${key}`);
+      ok(points(key).length, `${key} has no key points to compare with`);
+      const text = steps.map((s) => Content.local(s.text)), answer = Grade.pieces(text[3]).filter((s, i) => i % 2 === 0 && s.trim().length > 12);
+      text.slice(0, 3).forEach((s, i) => {
+        const where = `${l} ${key}, level ${i + 1}`;
+        answer.forEach((a) => ok(!s.includes(a.trim()), `${where} repeats the answer: ${a}`));
+        ok(!passes(s, points(key)), `${where} covers every key point: ${s}`);
+      });
+    });
+  }));
+  add('course', 'The sample answers are graded as meant: the first misses a point, the second passes', () => Object.entries(SAMPLES).forEach(([id, langs]) => LANGS.forEach((l) => {
+    const c = APP_DATA.cards.find((x) => x.id === id), s = langs[l], where = `${id} ${l}`;
+    const pair = (texts, kps, what) => same(texts.map((x) => passes(x, kps)), [false, true], `${where} ${what}`);
+    if (c.check) pair(s.check, c.check.keyPoints, 'check');
+    pair(s.teach, kpsOf(c), 'teach-back');
+    ok(Grade.answersFollowUp(s.follow, followOf(c)), `${where}: the follow-up answer should pass`);
+    ok(!Grade.answersFollowUp(l === 'zh' ? '我不知道' : 'I do not know', followOf(c)), `${where}: “I do not know” should not pass the follow-up`);
+  })));
+  add('course', 'Grading: an unrelated answer covers nothing, a contradiction never passes, marks stand on the student’s words', () => {
+    const kps = points('measure'), good = SAMPLES.c2.en.teach[1];
+    ['', 'I like the blue one.', '今天天气很好。'].forEach((s) => same(Grade.grade(s, kps).covered, [], `covered by “${s}”`));
+    const wrong = Grade.grade(`${good} So demand is inelastic when elasticity is greater than 1.`, kps);
+    same([wrong.contradictions.length, Domain.teachbackPasses(wrong)], [1, false], 'an answer with a contradiction');
+    const { covered } = Grade.grade(good, kps), parts = Grade.pieces(good);
+    same(parts.join(''), good, 'the pieces put together');
+    ok(covered.every((k) => k.at.length && k.at.every((i) => parts[i] && parts[i].trim())), 'every covered point names a sentence of the answer');
+    ok(Domain.teachbackPasses({ missing: [{ essential: false }], contradictions: [] }), 'a missing optional point does not block a pass');
+  });
+  add('course', 'Every AI output, key point, card and term leads back to a passage that exists', () => {
+    const D = APP_DATA, bad = [], has = (rows, id) => rows.some((x) => x.id === id);
+    const at = (where, ids) => { if (!ids || !ids.length) bad.push(where + ' has no source'); else ids.filter((a) => !has(D.passages, a)).forEach((a) => bad.push(`${where}: no passage ${a}`)); };
+    D.passages.forEach((p) => has(D.sources, p.sourceId) || bad.push(`${p.id}: no source ${p.sourceId}`));
+    D.sources.forEach((s) => has(D.courses, s.courseId) || bad.push(`${s.id}: no course ${s.courseId}`));
+    D.cards.forEach((c) => { at('card ' + c.id, c.anchors); at('points of ' + c.id, [...kpsOf(c), ...((c.check || {}).keyPoints || [])].map((k) => k.anchor)); });
+    [...D.glossary, ...D.practice].forEach((x) => at(x.id, x.anchors));
+    Object.entries(D.ai.keyPoints).forEach(([k, l]) => at('points of ' + k, l.map((x) => x.anchor)));
+    Object.entries(D.ai.ladder).forEach(([k, l]) => l.forEach((x, i) => { if (x.anchors || i === 1) at(`${k}, level ${i + 1}`, x.anchors); }));
+    ['explain', 'breakdown', 'calc'].forEach((k) => at('ai.' + k, Object.keys(D.ai[k])));
+    Object.entries(D.ai.explainFrom).forEach(([k, ids]) => { at('explanation of ' + k, ids); if (ids[0] !== k) bad.push(`the explanation of ${k} does not name it first`); });
+    D.ai.asks.forEach((a) => a.answer.forEach((x, i) => at(`answer to “${a.q}”, part ${i + 1}`, x.anchors)));
+    none(bad, 'broken source links');
+  });
+
+  // ---------- saved data, the day, ids (store.js) ----------
+  // What an older version saved, with something of the student's in every collection.
+  function oldData() {
+    const d = clone(APP_DATA), project = d.projects[0];
+    delete d.dayOffset;
+    Object.assign(d, { ai: {}, practice: [] });
+    d.courses.forEach((c) => delete c.short);
+    d.courses[2].neverSend = true;
+    d.glossary.forEach((g) => delete g.courseId);
+    d.glossary[0].locked = !d.glossary[0].locked;
+    delete d.cards[1].check;
+    Object.assign(d.cards[0], { state: 'retained', note: 'Mine', due: null });
+    d.cards.push({ id: 'c11', courseId: 'econ', text: 'My question', anchors: ['p4'], state: 'confused', due: D0, history: [{ date: D0, from: 'new', to: 'confused' }] });
+    d.glossary.push({ id: 'g13', term: 'skewed', translation: '偏态', definition: '', field: 'Economics', anchors: ['p-st6'], locked: true });
+    d.notes.push({ id: 'n1', passageId: 'p1', text: 'My note', date: D0 });
+    d.annotations.push({ id: 'a1761', passageId: 'p2', color: 'y', quote: 'demand is elastic' });
+    d.highlighterMeaning.y = 'My own word';
+    d.translatedPages['s-ch5'].push(114);
+    d.provider = { name: 'Mine', url: 'https://example.org' };
+    d.review = { c1: { date: D0, page: 'result', text: 'Submitted', tries: 1 }, c2: { date: D0, page: 'ask', text: 'Half an answer', tries: 0 }, c3: { date: D0, page: 'done', text: 'Every point', fu: 'And why', tries: 1 } };
+    d.help = { c1: { date: D0, opened: 4, attempt: 'Submitted', se: 'One step' }, 'ask-p4': { date: D0, opened: 2, attempt: 'My attempt', se: '' } };
+    d.sessions = [{ card: 'c1', event: 'self-explain', text: 'One step', date: D0 }];
+    Object.assign(project, { checked: true });
+    project.questions.unshift({ id: 'q9', text: 'Find evidence', claim: 'A claim', owner: 'You', status: 'open', fromClaim: true });
+    project.draft[1].claims[1].status = 'own';
+    d.mine = { anything: 1 };
+    return d;
+  }
+  // The same without the collections that the oldest data does not have.
+  const bareData = () => { const d = oldData(); ['help', 'review', 'notes', 'sessions', 'projects'].forEach((k) => delete d[k]); return d; };
+  add('saved data', 'Loading the data of an older version keeps everything the student has', () => {
+    const old = oldData(), d = Store.migrate(clone(old), APP_DATA), lost = [];
+    const compare = (a, b, path) => Object.keys(a).forEach((k) => {
+      const at = `${path}.${k}`;
+      if (['.ai', '.practice', '.regions'].includes(at) || at === '.glossary.12.field') return; // the app's own content, and the field step 1 corrects
+      if (a[k] && typeof a[k] === 'object' && b[k]) compare(a[k], b[k], at); else if (a[k] !== b[k]) lost.push(`${at}: ${a[k]} became ${b[k]}`);
+    });
+    compare(old, d, '');
+    none(lost, 'changed values');
+    const words = (event) => d.sessions.filter((s) => s.event === event).map((s) => `${s.card}: ${s.text}`);
+    same([words('answer'), words('follow-up'), words('attempt')], [['c1: Submitted', 'c3: Every point'], ['c3: And why'], ['ask-p4: My attempt']], 'the answers now in the records');
+  });
+  add('saved data', 'Loading fills what is new from the defaults, places old terms in their course, and is safe to repeat', () => {
+    const d = Store.migrate(bareData(), APP_DATA), term = d.glossary.find((g) => g.id === 'g13');
+    same([d.dayOffset, d.help, d.review, d.notes, d.sessions], [0, {}, {}, [], []], 'new collections');
+    same(d.courses.map((c) => c.short), APP_DATA.courses.map((c) => c.short), 'a new field of the sample records');
+    ok(d.cards[1].check && d.ai.ladder && d.practice.length && d.projects.length, 'the new content is there');
+    same([term.courseId, term.field], ['stat', 'Statistics'], 'course and field of an old term');
+    same(Store.migrate(clone(d), APP_DATA), d, 'a second load');
+    same(d.version, Store.fresh(APP_DATA).version, 'version');
+    ok(!('version' in APP_DATA), 'the sample itself must not change');
+  });
+  add('saved data', 'A later version brings its new fields and sample records; what the student deleted stays deleted', () => {
+    const next = clone(APP_DATA), [project] = next.projects;
+    project.tasks = []; project.members[1].role = 'editor'; project.questions[0].kind = 'data'; next.cards[1].check.rubric = 'r';
+    next.passages.splice(1, 0, Object.assign(clone(next.passages[0]), { id: 'p-new' }));
+    next.ai.related.p1 = ['p-new'];
+    const now = Store.fresh(APP_DATA);
+    now.cards = now.cards.filter((c) => c.id !== 'c5');
+    now.projects[0].members[2].role = 'mine';
+    [now, oldData()].forEach((data, i) => {
+      const d = Store.migrate(data, next), [p] = d.projects, q = p.questions.find((x) => x.id === 'q1'), where = i ? 'old data' : 'data of this version';
+      same([p.tasks, p.members[1].role, p.members[2].role, q.kind, d.cards.find((c) => c.id === 'c2').check.rubric], [[], 'editor', i ? undefined : 'mine', 'data', 'r'], `${where}: fields inside records`);
+      same(d.passages.slice(0, 3).map((x) => x.id), ['p1', 'p-new', 'p2'], `${where}: a new passage, in its place`);
+      d.passages = d.passages.filter((x) => x.id !== 'p-new');
+      same(Store.migrate(d, next).passages.some((x) => x.id === 'p-new'), false, `${where}: the new passage after it was deleted`);
+    });
+    ok(!now.cards.some((c) => c.id === 'c5'), 'a card the student deleted came back');
+  });
+  add('saved data', 'The day is live: it starts on 17 December, and the queue follows when it moves', () => {
+    const d = Store.fresh(APP_DATA), c7Due = () => Domain.queue(d.cards, Store.today(d)).some((c) => c.id === 'c7');
+    same([Store.today(d), c7Due()], [D0, false], 'the first day');
+    d.dayOffset = 2;
+    same([Store.today(d), c7Due()], [later(2), true], 'two days later');
+    d.dayOffset = 15;
+    same(Store.today(d), '2027-01-01', 'into the next year');
+    same([Domain.addDays('2028-02-28', 1), Domain.daysBetween('2026-03-01', '2026-04-01')], ['2028-02-29', 31], 'calendar');
+  });
+  add('saved data', 'Ids are used once in the sample course, and a new id never repeats', () => {
+    const bad = Object.entries(APP_DATA).filter(([, v]) => Array.isArray(v)).flatMap(([k, v]) => v.filter((x, i) => v.findIndex((y) => y.id === x.id) !== i).map((x) => `${k}: ${x.id}`));
+    none(bad, 'repeated ids');
+    same(new Set(Array.from({ length: 5000 }, () => Store.newId('c'))).size, 5000, 'different ids');
+  });
+
+  // ---------- words (i18n.js, MICROCOPY.md, content-zh.js) ----------
+  // Keys the code puts together at run time, by their start. A new t('some.' + x) needs a row here.
+  const CAPTURE = ['import', 'photo', 'note', 'problem', 'camera'];
+  const MADE = {
+    'state.': () => STATES, 'flag.': () => ['checkDue', 'sourceChanged', 'setByYou'],
+    'help.': () => Domain.LADDER.flatMap((l) => [l.id, l.id + '.desc']), 'role.': () => Domain.LADDER.map((l) => l.id),
+    // One sentence for each role label a result can carry (taskText in screens.js)
+    'task.': () => Object.keys(I18n.rows).filter((k) => k.startsWith('role.') && k !== 'role.details').map((k) => k.slice(5)),
+    'why.': () => ['markConfused', 'markConfusedAt', 'markConfusedPaused', 'attempt', 'tbAssisted', 'tbPass', 'tbFailStill', 'tbFailMoved', 'checkAssisted', 'checkSameDay', 'checkPassed', 'checkFailed', 'checkFailedAny', 'retained', 'retainedAgain', 'override', 'saved'],
+    'caution.': () => ['image', 'low', 'none'], 'rs.': () => ['auto', 'light', 'sepia', 'green', 'dark', 'narrow', 'medium', 'wide'],
+    'claim.': () => ['supported', 'partly', 'none', 'own'], 'board.': () => ['open', 'checking', 'resolved'],
+    'set.': () => ['fast', 'strong', 'fastSub', 'strongSub'], 'test.': () => ['v1', 'v2', 'v3', 'v4'],
+    'cap.': () => CAPTURE.map((k) => k + '.sub'), 'snack.': () => CAPTURE.map((k) => 'cap.' + k),
+  };
+  const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');
+  add('words', 'Every string has English and Chinese, with the same placeholders', () => {
+    const bad = [];
+    Object.entries(I18n.rows).forEach(([k, row]) => {
+      const en = [].concat(row[0]), zh = row[1];
+      if (row.length !== 2 || ![...en, zh].every((s) => typeof s === 'string' && s.trim())) bad.push(k + ': a text is missing');
+      else if (en.some((s) => holes(s) !== holes(zh))) bad.push(`${k}: ${en.map(holes).join(' / ') || 'none'} in English, ${holes(zh) || 'none'} in Chinese`);
+    });
+    none(bad, 'incomplete strings');
+  });
+  add('words', 'Every key the code uses exists, and every key is used', async ({ read, files }) => {
+    const { rows } = I18n, used = new Set(), bad = [];
+    const areas = [...new Set(Object.keys(rows).map((k) => k.split('.')[0]))].join('|');
+    const whole = new RegExp(`(['"\`])((?:${areas})(?:\\.\\w+)+)\\1`, 'g'), start = new RegExp(`['\`]((?:${areas})\\.)(?:' *\\+|\\$\\{)`, 'g');
+    for (const f of files.filter((x) => !/\/(i18n|checks)\.js$/.test(x))) {
+      const code = await read(f);
+      [...code.matchAll(whole)].forEach((m) => { used.add(m[2]); if (!(m[2] in rows)) bad.push(`${f}: no string ${m[2]}`); });
+      [...code.matchAll(start)].forEach((m) => { if (!(m[1] in MADE)) bad.push(`${f}: keys that start with ${m[1]} are put together; list them in checks.js (MADE)`); });
+    }
+    Object.entries(MADE).forEach(([area, names]) => names().forEach((n) => { used.add(area + n); if (!(area + n in rows)) bad.push('no string ' + area + n); }));
+    bad.push(...Object.keys(rows).filter((k) => !used.has(k)).map((k) => 'not used: ' + k));
+    none(bad, 'key problems');
+  });
+  add('words', 'MICROCOPY.md and i18n.js agree row by row: section, key, English, Chinese, note', async ({ read }) => {
+    const code = await read('js/i18n.js'), doc = await read('../docs/MICROCOPY.md');
+    const { rows, us } = I18n, tick = (s) => [].concat(s).map((x) => x.replace(/\{\w+\}/g, '`$&`')).join(' / ');
+    const lines = (text, head, row) => { let sec = ''; return text.split('\n').flatMap((l) => { const h = head.exec(l), r = row.exec(l); if (h) sec = h[1]; return r ? [[sec, r[1], r[2] || '']] : []; }); };
+    const inCode = lines(code, /^ {4}\/\/ ## (.*)$/, /^ {4}'([\w.]+)': \[.*\],(?: \/\/ (.*))?$/).filter(([, k]) => k in rows).slice(0, Object.keys(rows).length)
+      .map(([sec, k, note]) => `${sec} | ${k} | ${tick(rows[k][0])} | ${tick(rows[k][1])} | ${note}`.trim());
+    const tables = lines(doc.slice(doc.indexOf('# Strings by area')), /^## (.*)$/, /^\| `([\w.]+)` \| (.*?) \|$/).map((r) => r.map((x) => x.replace(/\\\|/g, '|')));
+    // The document marks a count in its note; in the code the pair of texts shows it.
+    const inDoc = tables.filter(([sec]) => !['Android app only', 'US English'].includes(sec)).map((r) => r.join(' | ').replace('| Count: n = 1 / other.', '|').replace(/\|  /, '| ').trim());
+    same(inCode.length, Object.keys(rows).length, 'rows of i18n.js that could be read');
+    const at = inCode.findIndex((r, i) => r !== inDoc[i]);
+    ok(at < 0 && inDoc.length === inCode.length, `different from row ${at < 0 ? inCode.length : at} on\ni18n.js       ${inCode[at]}\nMICROCOPY.md  ${inDoc[at < 0 ? inCode.length : at]}`);
+    same(tables.filter(([sec]) => sec === 'US English').map(([, k, text]) => `${k} | ${text}`), Object.entries(us).map(([k, s]) => `${k} | ${tick(rows[k][0])} | ${tick(s)}`), 'the US table');
+  });
+  add('words', 'Everything in the sample course that has a translation slot has its Chinese', () => {
+    const D = APP_DATA, all = new Set(), put = (...texts) => texts.filter(Boolean).forEach((s) => all.add(s));
+    const bad = [], kp = (l) => (l || []).forEach((k) => { put(k.text); if (k.match && !k.matchZh) bad.push('no Chinese words to grade with: ' + k.text); });
+    D.courses.forEach((c) => put(c.name, c.short));
+    D.cards.forEach((c) => { put(c.text, c.note, (c.check || {}).prompt, (c.followUp || {}).q); kp(c.keyPoints); kp((c.check || {}).keyPoints); });
+    Object.values(D.ai.keyPoints).forEach(kp);
+    Object.values(D.ai.followUps).forEach((f) => put(f.q));
+    Object.values(D.ai.ladder).forEach((l) => put(...l.map((s) => s.text)));
+    put(D.ai.model, ...Object.values(D.ai.explain), ...Object.values(D.highlighterMeaning), ...D.glossary.map((g) => g.definition));
+    Object.values(D.ai.breakdown).forEach((l) => put(...l.map((r) => r[1])));
+    D.ai.asks.forEach((a) => put(a.q, ...a.answer.map((x) => x.text)));
+    D.practice.forEach((q) => put(q.q, q.why, ...q.options.filter((o) => /[a-z]{2}/i.test(o))));
+    D.projects.forEach((p) => put(p.name, ...p.questions.map((q) => q.text)));
+    I18n.set('zh');
+    none([...bad, ...[...all].filter((s) => !/[\u3400-\u9fff]/.test(Content.local(s)))], 'texts without Chinese');
+  });
+
+  // ---------- the files ----------
+  add('files', 'Text has one ink: no grey, and no colour outside the palette, in the CSS of the app', async ({ read }) => {
+    const bad = [], ink = /^(inherit|var\(--(on-surface|rs-ink|primary|on-primary|error|caution|surface|h-\w+)\))$/;
+    for (const [, f] of (await read('index.html')).matchAll(/href="(css\/[^"?]+)/g)) {
+      (await read(f)).replace(/\/\*[\s\S]*?\*\//g, '').split('}').forEach((rule) => {
+        if (/(status|gesture)bar/.test(rule)) return; // Android's own, black or white
+        [...rule.matchAll(/(?:^|[\s;{])color:\s*([^;]+)/g)].filter((m) => !ink.test(m[1].trim())).forEach((m) => bad.push(`${f}: ${rule.split('{')[0].trim()} has ${m[1].trim()}`));
+      });
+    }
+    none(bad, 'colours of text that are not ink or a colour with a meaning (docs/SIGNATURE_SHEET.md)');
+  });
+  add('files', 'index.html asks for one version of every file, and every file is there', async ({ read }) => {
+    const refs = [...(await read('index.html')).matchAll(/(?:src|href)="((?:js|css)\/[^"?]+)(?:\?v=(\d+))?"/g)];
+    same(new Set(refs.map((m) => m[2])).size, 1, 'number of versions');
+    for (const [, f] of refs) ok((await read(f)).length, f + ' is empty');
+  });
+})();

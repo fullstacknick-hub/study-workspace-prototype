@@ -18,7 +18,7 @@
   };
   // v6: the card page keeps its answers in data.review, and the sample cards carry key points that
   // older saved data lacks. Only the harness settings (device, theme, reading, language) carry
-  // over from v5; the sample data starts again.
+  // over from v5; the sample data starts again. Changes since v6 are migrated (store.js).
   const STORE = 'studyproto.v6';
   const OLD_STORE = 'studyproto.v5';
   const MOTION_KEY = 'studyproto.motion';
@@ -27,22 +27,32 @@
     try {
       const v = JSON.parse(localStorage.getItem(STORE));
       if (v) return v;
+    } catch { setAside(); return {}; }
+    try {
       const o = JSON.parse(localStorage.getItem(OLD_STORE)) || {};
       return { dev: o.dev, theme: o.theme, reading: o.reading, lang: o.lang };
     } catch { return {}; }
   })();
+  // Saved text that cannot be read is copied to a key of its own before the first render writes over it.
+  function setAside() {
+    try {
+      const key = `${STORE}.broken-${Date.now()}`;
+      localStorage.setItem(key, localStorage.getItem(STORE));
+      console.warn('The saved data could not be read. It is kept in localStorage as ' + key);
+    } catch { /* blocked storage: there is nothing to keep */ }
+  }
 
   const S = window.S = {
     dev: saved.dev || 'phone',
     theme: saved.theme || 'light',
-    lang: saved.lang === 'zh' ? 'zh' : 'en', // UI language (chrome only; course content keeps its own)
+    lang: saved.lang === 'zh' ? 'zh' : 'en', // UI language. Sources, their titles and drafts stay as written
     reading: Object.assign({
       preset: 'auto',           // auto = light by day, dark when the system is dark
       size: 17, lhLatin: 1.5, lhCjk: 1.7, gap: 1.1, measure: 'medium',
       fontLatin: 'Literata', fontCjk: 'Noto Sans SC',
       view: null,               // null = by width: Original on phones, Both on wide screens
     }, saved.reading || {}),
-    data: saved.data || JSON.parse(JSON.stringify(window.APP_DATA)),
+    data: saved.data ? Store.migrate(saved.data, APP_DATA) : Store.fresh(APP_DATA),
     route: saved.route || { name: 'today' },
     history: [],
     ui: {},                     // transient: selection, sheet, dialog, pane, form values
@@ -462,10 +472,21 @@
       S.events.push(e);
       window.dispatchEvent(new CustomEvent('proto:event', { detail: e }));
     },
+    // For the demo control: moves the day the data is on (0 is the sample's first day). Due dates,
+    // checks and "today" follow. Today starts again from its list, because what was open there and
+    // its order belong to the other day; a page of another section stays.
+    setDay(offset) {
+      S.data.dayOffset = offset;
+      S.todayOrder = null; S.ui = {};
+      delete navState.today;
+      S.history = S.history.filter((r) => Screens.destOf(r) !== 'today');
+      if (Screens.destOf(S.route) === 'today') S.route = { name: 'today' };
+      render({ harness: true });
+    },
     // Back to the sample data with no transient state left over (menus, form values,
     // snack, and anything motion.js remembers about the previous values).
     resetData() {
-      S.data = JSON.parse(JSON.stringify(window.APP_DATA));
+      S.data = Store.fresh(APP_DATA);
       S.route = { name: 'today' }; S.history = []; S.ui = {}; S.todayOrder = null; navState = {};
       clearTimeout(App._st); S.snack = null;
       const host = $('snackhost'); if (host) host.innerHTML = '';
@@ -562,5 +583,5 @@
 
   applyMotion();
   render({ harness: true });
-  window.TestHarness && window.TestHarness.init(App);
+  TestPanel.init(App);
 })();

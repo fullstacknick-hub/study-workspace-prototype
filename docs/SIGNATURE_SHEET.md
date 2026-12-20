@@ -25,8 +25,7 @@ The role names are the ones the code already used. Their values are paper, ink a
 | Role | Light | Dark | Use |
 |---|---|---|---|
 | `surface` | #FFFFFF | #121413 | Paper: every page, sheet, dialog and menu |
-| `on-surface` | #151716 | #E4E7E3 | Ink: text, heavy rules, the edges of bars |
-| `on-surface-variant` | #3D433F | #C6CCC7 | Placeholders and the marks in the reader's margin |
+| `on-surface` | #151716 | #E4E7E3 | Ink: all text, heavy rules, the edges of bars |
 | `outline` | #6A716C | #8B938D | The edge of a control, a source chip, the AI box |
 | `outline-variant` | #BFC4C0 | #424844 | Hairlines between columns and items |
 | `primary` | #0B5239 | #86C9A6 | The green |
@@ -43,7 +42,6 @@ Contrast against the paper, computed from the CSS:
 | Pair | Needs | Light | Dark |
 |---|---|---|---|
 | Text | 4.5 | 18.01 | 14.83 |
-| Placeholders and margin marks | 4.5 | 10.13 | 11.33 |
 | Edge of a control | 3 | 5.01 | 5.86 |
 | Green: rules, focus ring, chosen words | 4.5 | 9.21 | 9.62 |
 | Text on the main button | 4.5 | 9.21 | 9.15 |
@@ -52,7 +50,9 @@ Contrast against the paper, computed from the CSS:
 | Caution text | 4.5 | 7.48 | 9.62 |
 | Hairline (decorative) | none | 1.77 | 1.98 |
 
-Text of a control that is not available is ink at 50%. WCAG sets no limit for it.
+**There is no grey for text.** The role for supporting text (`on-surface-variant`) is gone. What a student needs to know is in ink, at 16 px or more; a fact that only some need stands on the detail page; anything else is left out. The decision for every former grey text is in `docs/stages/stage-1.md`. `node prototype/js/test.js` fails when the CSS gives text a colour that is not ink or one of the colours with a meaning.
+
+A control that cannot be used yet keeps its word in ink. It has no fill, and its edge is dashed, like the edge of a source that is gone.
 
 ### Rules
 
@@ -100,19 +100,18 @@ Line height: headlines 1.18 in English and 1.3 in Chinese, the name of a page 1.
 
 **Pages.** Four fixed presets, plus Auto, which follows the light or dark setting. The student chooses, so a dark app may show a sepia page. The bars and the side pane around the text take the colours of the page. The card page is a reading page too.
 
-| Page | Paper | Ink | Margin marks | Edge of a control | Hairline | Green | Yellow | Green | Blue | Pink |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Light | #FFFFFF | #151716 | #3D433F | #6A716C | #BFC4C0 | #0B5239 | #FFF07A | #86C98A | #CCE4FA | #F09ABB |
-| Sepia | #F4ECD8 | #5B4636 | #5F4A3A | #806B57 | #CFC0A2 | #0B5239 | #F6E08E | #AEC593 | #D5E1EA | #E3AFBA |
-| Green | #D3EBCF | #1F2E22 | #34473A | #55705A | #A6C4A2 | #0B5239 | #F1E58E | #A9D9A4 | #B9D7E8 | #EFC6CF |
-| Dark | #121413 | #E4E7E3 | #C6CCC7 | #8B938D | #424844 | #86C9A6 | #6A5E22 | #1B4026 | #335A80 | #4E2240 |
+| Page | Paper | Ink | Edge of a control | Hairline | Green | Yellow | Green | Blue | Pink |
+|---|---|---|---|---|---|---|---|---|---|
+| Light | #FFFFFF | #151716 | #6A716C | #BFC4C0 | #0B5239 | #FFF07A | #86C98A | #CCE4FA | #F09ABB |
+| Sepia | #F4ECD8 | #5B4636 | #806B57 | #CFC0A2 | #0B5239 | #F6E08E | #AEC593 | #D5E1EA | #E3AFBA |
+| Green | #D3EBCF | #1F2E22 | #55705A | #A6C4A2 | #0B5239 | #F1E58E | #A9D9A4 | #B9D7E8 | #EFC6CF |
+| Dark | #121413 | #E4E7E3 | #8B938D | #424844 | #86C9A6 | #6A5E22 | #1B4026 | #335A80 | #4E2240 |
 
 Light and Dark are the paper and ink of the app. The last four columns are the highlighters. Contrast:
 
 | Pair | Needs | Light | Sepia | Green | Dark |
 |---|---|---|---|---|---|
 | Text | 4.5 | 18.01 | 7.51 | 11.24 | 14.83 |
-| Margin marks | 4.5 | 10.13 | 7.06 | 7.85 | 11.33 |
 | Edge of a control | 3 | 5.01 | 4.29 | 4.30 | 5.86 |
 | Green on the page | 4.5 | 9.21 | 7.82 | 7.26 | 9.62 |
 | Error text | 4.5 | 7.43 | 6.31 | 5.86 | 9.50 |
@@ -143,7 +142,7 @@ The lowest value is pink on Sepia, 4.68:1.
 - **Selected paragraph,** side by side: ink at 6% behind the original and its translation.
 - **Locked term:** dotted underline, 4 px below the baseline.
 - **Highlighters:** the text keeps the page's ink. Each colour has the student's own name for it ("Exam", "Definition"), shown in the menu and the notes and read by a screen reader.
-- **Margin marks:** the Confused glyph or a note sign, 24 px, at the start of the paragraph.
+- **Margin marks:** the Confused glyph or a note sign, 24 px, in ink, at the start of the paragraph.
 - **Marked answer** on the card page: a sentence that covers a key point gets the yellow highlighter, and a screen reader hears which point. A sentence that the source contradicts gets a wavy underline, with the source's own sentence quoted below. No red and no green: the marks say where, the words say what. The student's answer is never set smaller than 18 px.
 
 ---
@@ -206,7 +205,7 @@ One style in answers, hints, cards and drafts. A chip is shown only for a passag
 | Can be opened | As above |
 | Pointed at or pressed | Edge and number in green |
 | Keyboard focus | 3 px green ring, 2 px outside |
-| Passage or source removed | Dashed edge, number in ink at 50%. Can take focus, cannot be opened |
+| Passage or source removed | Dashed edge, number in ink. Can take focus, cannot be opened |
 
 Screen readers hear "Source 1: Chapter 5: Elasticity, p. 112" / "出处 1：Chapter 5: Elasticity，第 112 页", with ", unavailable" / "，已不可用" when it is gone.
 
@@ -214,7 +213,7 @@ Screen readers hear "Source 1: Chapter 5: Elasticity, p. 112" / "出处 1：Chap
 
 ## (e) Opening a source
 
-- The page goes to the passage at once and places its top about a third of the way down, or 16 px from the top when a sheet covers the lower half.
+- The page goes to the passage at once and places its top about a third of the way down, or 16 px from the top when a sheet covers the lower half. A passage too long to fit from there starts higher, until all of it shows.
 - A 3 px green rule is drawn under the passage, left to right, over its full width. This is the state motion.
 - The rule stays until the next change on the page. It replaces the outline of the earlier look, which closed in around the passage and faded after about a second.
 - With reduced motion the rule is simply there.
@@ -260,7 +259,7 @@ The main button darkens in 90 ms while it is pressed. That is feedback, not a fo
 - No sparkle, wand, robot or brain, on markers or on buttons that call a model.
 - No mascot, avatar, persona name, greeting or decorative illustration.
 - No colour as the only signal, and no red for a mastery state.
-- No small grey text that carries information, and no text under 14 px.
+- No grey text, and no text under 14 px.
 - No motion other than the three, and none while the student reads.
 - No AI output without its marker, and no such marker on anything else.
 - No duration, curve or colour written outside the four files named at the top.

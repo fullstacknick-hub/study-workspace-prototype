@@ -1,5 +1,5 @@
 /*
- * The test harness around the app: device frames, the toolbar and the student test panel.
+ * The test harness around the app: device frames, the toolbar and the test panel.
  * Plain and grey, so it is never mistaken for the app itself. Nothing is smaller than 14 px.
  */
 body {
@@ -29,8 +29,8 @@ body { display: flex; flex-direction: column; background: var(--h-page); color: 
   box-sizing: border-box; min-height: 30px; padding: 0 10px; border: 1px solid var(--h-line); border-radius: 0; background: var(--h-field); color: inherit; font: inherit;
 }
 :is(.hbar, .tpanel) button { cursor: pointer; }
-:is(.hbar button[aria-pressed="true"], .tpanel button.go, .tpanel .likert label:has(input:checked)) { background: var(--h-ink); color: var(--h-bg); border-color: var(--h-ink); }
-.hbar button[disabled] { opacity: .5; cursor: default; }
+:is(.hbar button, .tpanel button)[aria-pressed="true"], :is(.tpanel button.go, .tpanel .likert label:has(input:checked)) { background: var(--h-ink); color: var(--h-bg); border-color: var(--h-ink); }
+.hbar button[disabled] { border-style: dashed; cursor: default; }
 :is(.hbar, .tpanel) :focus-visible, .tpanel .likert label:has(input:focus-visible) { position: relative; z-index: 1; outline: 2px solid var(--h-focus); outline-offset: 1px; }
 
 /* ---------- Device frames ---------- */
@@ -51,12 +51,17 @@ body { display: flex; flex-direction: column; background: var(--h-page); color: 
 .gesturebar { flex: none; height: 20px; display: grid; place-items: center; }
 .gesturebar i { width: 108px; height: 4px; border-radius: 2px; background: currentColor; opacity: .55; }
 
-/* ---------- Student test panel ---------- */
+/* ---------- Test panel ---------- */
 .tpanel { flex: none; box-sizing: border-box; width: 360px; padding: 16px; overflow-y: auto; background: var(--h-bg); border-left: 1px solid var(--h-rule); }
+.tpanel .parts { display: flex; margin: 0 0 16px; }
+.tpanel .parts button { flex: 1 1 auto; white-space: nowrap; }
+.tpanel .parts button + button { border-left: 0; }
 .tpanel h3 { margin: 0 0 8px; font-size: 17px; }
 .tpanel h4 { margin: 20px 0 6px; font-size: 14px; }
 .tpanel :is(p, ul, ol) { margin: 0 0 8px; }
 .tpanel :is(ul, ol) { padding-left: 20px; }
+.tpanel li { overflow-wrap: anywhere; }
+.tpanel code { font: 14px/1.4 Consolas, monospace; }
 .tpanel .task { font-size: 17px; }
 .tpanel .trow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
 .tpanel .timer { font-size: 22px; font-variant-numeric: tabular-nums; }

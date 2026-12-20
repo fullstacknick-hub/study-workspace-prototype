@@ -1,0 +1,127 @@
+# Rules for changing this repository
+
+For anyone who changes it, person or agent. The other documents give reasons and values; this one says what must hold after every change. Where a document and the code disagree, correct the one that is wrong in the same change.
+
+## What is here
+
+A study app for university students, in English and Chinese.
+
+- `prototype/`: the web prototype. It is the specification of the app and is ahead of Android. No build step and no packages.
+- `android/`: the Compose app. **It still has the old Material look and older learning rules.** Do not change it, and do not mix its files into a commit, unless the task is about Android.
+- `docs/`: the plan, the look, the wording, and a note for each stage.
+
+| Question | Document |
+|---|---|
+| What is planned and decided | `docs/EXECUTION_PLAN.md` |
+| What the app has to do | `docs/source/functional-spec.md` |
+| How it looks, with every value | `docs/SIGNATURE_SHEET.md`; drawn live by `prototype/signature.html` |
+| Every word on screen, and the wording rules | `docs/MICROCOPY.md` |
+| What each stage changed and left open | `docs/stages/` |
+
+## Principles that survive every change
+
+1. **Source-linked.** Every AI output names its role ("AI hint") and links to the passages it was made from. Opening a link shows that passage.
+2. **The student can correct it.** Corrections are kept, marked "Edited by you", and never overwritten.
+3. **The student controls the help.** Asking for a hint never gives the answer. Help opens one level at a time, the last two levels only after an attempt. An answer given with help open is practice and never proves anything.
+4. **Built for small models.** The model gets one narrow job per request. Arithmetic, search, the schedule and graphs are done by code.
+5. **Local first.** Materials stay on the device. Only the passages a request needs are sent.
+
+A card's state never changes without a reason the student can read.
+
+## Type
+
+- **No text under 14 px, anywhere:** app, toolbar, test panel, `signature.html`.
+- **App text is 16 px or more,** lines of facts too.
+- **There is no grey text.** What matters is in ink (`--on-surface`) at normal size. What only some need goes to the detail page. What only decorates is deleted. Do not bring back a role for muted text, and do not fade text with `opacity`.
+- An empty field has a label, not example text. Only the search field shows its name inside.
+- **Exception:** the size of the reading text is the student's choice (12 to 28 px). It covers the reader, the project draft and the card page, where an answer is never under 18.
+- Chinese reading text is justified, and a paragraph starts with a 2-character indent. Latin text is never justified. Chinese is never slanted.
+
+## The look: Broadsheet (版面)
+
+A newspaper page: paper, ink, rules, columns, one green. The owner chose it from the samples in `prototype/directions/`, which stay as a record and are not changed. Use the tokens, never raw values:
+
+| For | Token | File in `prototype/css/` |
+|---|---|---|
+| Page background, text | `--surface`, `--on-surface` | `tokens.css` |
+| Edge of a control; hairline between items | `--outline`; `--outline-variant` | `tokens.css` |
+| The green: current section or choice, main action, progress or a change. Nothing else | `--primary`, `--on-primary`, `--primary-press` | `tokens.css` |
+| Errors and a loss to confirm; the three caution phrases | `--error`; `--caution` | `tokens.css` |
+| Weight of a rule: part of a page, mark, divider | `--heavy`, `--mark`, `--hairline` | `tokens.css` |
+| Text: size, weight and family together | `font: var(--type-…)` | `tokens.css` |
+| Space | `--s1` to `--s8`, `--m` (page margin), `--pane-pad` | `tokens.css` |
+| Paper, ink and highlighters of the reading page | `--rs-…`, `--hl-…` | `reading.css` |
+| Every duration and curve | see below | `motion.css` |
+
+- **Three motions and no fourth.** *Position*: an item travels to its new place (`data-mk`, `data-m="item"`). *Level*: a page, pane, sheet or menu unfolds from the control that opened it and folds back (`data-m="level"`). *State*: a rule is drawn under what changed (`data-mk` with `data-mv`). Nothing moves while the student reads. With reduced motion there are only short fades.
+- **Not allowed:** cards, fills, rounded corners, shadows, gradients, pills, floating buttons, tinted boxes for what is selected, a second accent colour, colour as the only signal, red for a learning state, mascots, sparkle icons.
+- **Icons.** A control is a word. Material Symbols Sharp stands only where the signature sheet lists it. The learning states use the five drawn glyphs (`UI.mastery`) with their label, always.
+- **A control that cannot be used yet** keeps its word in ink and has a dashed edge.
+- The reader has one `.rs` inside another. Never set `--rs-size`, line height, gap or a font on `.rs` in the CSS: the inner one would undo the student's settings. The defaults are in `app.js` and reach the page through `rsAttrs()`.
+
+## Words
+
+1. Read the rules at the top of `docs/MICROCOPY.md`.
+2. Add the string to `prototype/js/i18n.js` as one row, `'key': ['English', '中文'], // note`, and the same row to the same table in `docs/MICROCOPY.md`.
+3. Use it with `t('key')`. If the code puts a key together (`t('some.' + x)`), list it under `MADE` in `prototype/js/checks.js`.
+4. Delete rows that nothing uses, in both files.
+
+Write the Chinese as a Chinese writer would, short and plain, not as a translation. Never join two strings into a sentence. Chinese for the sample course is in `content-zh.js`, keyed by the English text, so change both together. Toolbar and test panel are in English only, except what the participant of a student test reads.
+
+## The prototype's files
+
+Classic scripts that share globals, in the order of `index.html`. Those before `screens.js` must run without a page, because Node loads them for the checks.
+
+| File in `prototype/js/` | What it holds |
+|---|---|
+| `data.js`, `content-zh.js`, `samples.js` | The sample course, its Chinese, sample answers |
+| `i18n.js`, `ui.js` | Strings and dates; small drawing helpers |
+| `domain.js`, `grade.js` | Learning rules, schedule, arithmetic; grading of an answer |
+| `store.js` | Saved data: the day, ids, migration |
+| `checks.js` | The logic checks |
+| `screens.js`, `review.js` | Pages, sheets and actions; the card page |
+| `app.js`, `motion.js` | State, rendering, history, saving; the motions |
+| `test.js` | The test panel, and the command of the checks |
+
+`covers.js`, `covers.css`, `finder.js`, `import.js` and `terms.js` are written but not loaded yet. They still have the old look.
+
+**To add a page, sheet or action,** write a new file, load it after `screens.js`, draw with `Screens.kit` and register once with `Screens.add({ routes, sheets, act, input, change })`. Its header in `screens.js` shows how. Then add a row to `VIEWS` in `prototype/tools/walk.js`, and to `OVER_TEXT` if it can lie over the reading page.
+
+- Every page works on a phone (412 × 915), a tablet held upright (800 × 1280, which is `medium()` and not `wide()`) and a tablet on its side (1280 × 800), in both languages, light and dark, with full and reduced motion.
+- Put everything a student or a file wrote through `UI.esc()`.
+- Code style: compact plain JavaScript, HTML as strings, actions by `data-act`. Comments say why, briefly. No dead code, no new dependencies, LF line endings.
+- When a file changed, raise every `?v=` in `index.html` together, or browsers keep the old one.
+
+## Saved data
+
+What a student has is never lost or overwritten.
+
+- It is in `localStorage` under `studyproto.v6`. Save only through `App.persist()` or `App.persistSoon()`.
+- `Store.migrate` runs at every load. It fills in from `data.js`: a new collection, a new field at any depth of a record that has an `id`, and a new sample record (card, source, passage …). What the student deleted stays deleted.
+- It cannot see a new item in a list inside a record (a member of a project), or a new field in a list without ids (the sentences of a draft). These, and every change that a default cannot express, are a new function at the end of `STEPS` in `store.js`. Old steps stay.
+- To clear a field, set it to `null`. A deleted field is filled in again.
+- The page of an answer and the opened help belong to one day. Words that were not submitted move on to the next day; a submitted answer, attempt or explanation is also a record with its text in `S.data.sessions`.
+- A record the student makes gets its id from `Store.newId()`. Today is `Store.today(S.data)`, never the computer's clock.
+
+## This repository is public
+
+- Commit no image of others unless its licence is open and the credit is beside it.
+- Commit no personal data, no keys, no file of a student.
+- Never invent sample articles, titles, links, dates or authors.
+
+## Run and check
+
+```
+jwebserver -b 127.0.0.1 -p 5173 -d prototype
+node prototype/js/test.js
+```
+
+Any static server does. The checks need Node 18 or later and Chrome or Edge, and take about three minutes; `README.md` lists the options. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
+
+Before every commit:
+
+1. `node prototype/js/test.js` ends with 0 failed and 0 not run. New rules have a check beside the others in `checks.js`. Do not weaken a check to make it pass.
+2. You have used what you changed in a browser, at the three sizes, and looked at it. The checks do not see an ugly page.
+3. The documents say what the code does.
+
+One commit for each stage, with a note in Chinese in `docs/stages/`: what changed, how to walk through it, what is left. Commit by path, so nothing else in the working tree goes along. Do not push or publish; the owner decides that.

@@ -8,9 +8,10 @@
  *                     written attempt, step check)    -> practicing
  *  T4  new/conf/prac  teach-back pass (unaided)       -> explained, first check scheduled
  *  T5  new/conf/prac  teach-back fail                 -> practicing
- *  T6  explained      check passed (unaided)          -> explained (1 of 2) or retained (2 of 2)
+ *  T6  explained      check passed (unaided)          -> explained (1 of 2) or retained (2 of 2);
+ *                     a second check on the same day does not count, and says so
  *  T7  retained       check passed                    -> retained
- *  T8  expl/retained  check failed                    -> practicing
+ *  T8  expl/retained  check failed                    -> practicing, the count starts again
  *  T10 any            override by the student         -> chosen state, flagged "set by you"
  * Help never lowers a state. Assisted attempts can start practice (T3) but can
  * never pass a teach-back or count as a check. Every change returns its reason.
@@ -26,13 +27,9 @@
 
   const DAY = 86400000;
   const addDays = (iso, n) => {
-    const d = new Date(iso + 'T12:00:00');
+    const d = new Date(iso + 'T12:00:00Z'); // in UTC, like toISOString: no time zone can shift the day
     d.setTime(d.getTime() + n * DAY);
     return d.toISOString().slice(0, 10);
-  };
-  const todayIso = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
   // Reasons are read by the student: dates as "17 Dec" (no-break space, same as UI.fmtDate),
   // states by their label, never the stored key. Dates stay ISO in the data itself.
@@ -46,8 +43,9 @@
    * (kept for logs and exports); why = { key, p } names the same sentence for the UI, which
    * words it in the student's UI language (i18n.js, keys why.*; dates stay ISO and states
    * stay keys in p). null means the event does not apply and the card is unchanged.
+   * today is the day the data is on (Store.today), never the computer's clock.
    */
-  function transition(card, ev, today = todayIso()) {
+  function transition(card, ev, today) {
     const c = Object.assign({}, card);
     const from = c.state;
     let reason = null, why = null;
@@ -98,6 +96,13 @@
         if (from !== 'explained' && from !== 'retained') break;
         if (ev.assisted) { reason = 'Help was open, so this does not count as a check. The check stays due.'; why = { key: 'checkAssisted', p: {} }; break; }
         if (ev.pass) {
+          // Only checks since the last teach-back belong to this count.
+          const past = c.reviews || [], since = past.map((r) => r.event).lastIndexOf('teachback') + 1;
+          if (past.slice(since).some((r) => r.event === 'check' && r.rating > 1 && r.date === today)) {
+            reason = 'You already passed a check on this card today. Two on one day count as one.';
+            why = { key: 'checkSameDay', p: {} };
+            break;
+          }
           c.checksPassed = (c.checksPassed || 0) + 1;
           c.step = Math.min((c.step || 0) + 1, STEPS.length - 1);
           c.due = addDays(today, STEPS[c.step]);
@@ -114,7 +119,7 @@
           }
         } else {
           c.state = 'practicing';
-          c.step = 0;
+          c.step = 0; c.checksPassed = 0;
           c.due = addDays(today, 1);
           log(1);
           reason = `Back to practising: you missed ${ev.missed || 'a key point'}. A short re-teach of that point can make it explained again.`;
@@ -127,7 +132,7 @@
           c.state = ev.to;
           c.setByStudent = true;
           c.overrides = (c.overrides || []).concat([{ from, to: ev.to, why: ev.why || '', date: today }]);
-          reason = `Set by you: ${LABEL[from]} → ${LABEL[ev.to]}. The change is logged; scheduled checks go ahead as planned.`;
+          reason = `Set by you: ${LABEL[from]} → ${LABEL[ev.to]}. The change is logged; scheduled checks stay as they are.`;
           why = { key: 'override', p: { from, to: ev.to } };
         }
         break;
@@ -140,7 +145,7 @@
   }
 
   /** Cards due today, in review order: checks first, then confused (oldest first), then practice. */
-  function queue(cards, today = todayIso()) {
+  function queue(cards, today) {
     const rank = { explained: 0, retained: 0, confused: 1, practicing: 2, new: 3 };
     return cards
       .filter((c) => c.due && c.due <= today && c.state !== 'new')
@@ -152,12 +157,12 @@
   const teachbackPasses = (r) => r.missing.filter((k) => k.essential !== false).length === 0 && r.contradictions.length === 0;
 
   /** Help ladder: levels 1-2 are free; 3-4 open after one attempt; each opens after the one before.
-   *  id names the level for the UI (i18n.js: help.<id>, help.<id>.desc, role.<id>); name and desc are the English, kept for logs. */
+   *  id names the level for the UI (i18n.js: help.<id>, help.<id>.desc, role.<id>); name is the English, kept for logs. */
   const LADDER = [
-    { id: 'hint', name: 'Hint', desc: 'One sentence, no answer' },
-    { id: 'pointer', name: 'Pointer', desc: 'Your own passages on this' },
-    { id: 'step', name: 'One step', desc: 'Only the next step' },
-    { id: 'full', name: 'Full explanation', desc: 'A complete answer with sources' },
+    { id: 'hint', name: 'Hint' },
+    { id: 'pointer', name: 'Pointer' },
+    { id: 'step', name: 'One step' },
+    { id: 'full', name: 'Full explanation' },
   ];
   const levelState = (opened, level, hasAttempt) => {
     if (level < opened) return 'open';
@@ -195,7 +200,7 @@
     cards.forEach((c) => { out[c.state] = (out[c.state] || 0) + 1; });
     return out;
   }
-  const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / DAY);
+  const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / DAY);
 
-  window.Domain = { STATES, STEPS, CHECKS_FOR_RETAINED, LADDER, transition, queue, isCheckDue, teachbackPasses, levelState, midpointElasticity, stateCounts, addDays, todayIso, daysBetween };
+  window.Domain = { STATES, STEPS, CHECKS_FOR_RETAINED, LADDER, transition, queue, isCheckDue, teachbackPasses, levelState, midpointElasticity, stateCounts, addDays, daysBetween };
 })();

@@ -64,6 +64,7 @@
 /* ---------- Sheets: a hint, a passage, about this card ---------- */
 .rvhint, .rvpass { font-family: var(--rv-font); font-size: 20px; line-height: 1.6; }
 .rvpass { font-size: 18px; }
+:is(.rvpass, .rvq):lang(zh) { text-align: justify; text-indent: 2em; }
 .rvhint + .srcrows { margin-top: var(--s4); border-top: var(--hairline) solid var(--outline-variant); }
 :is(.sheet, .dialog) .rvn { margin-top: var(--s4); }
 .rvhx .grow { flex: 1; }

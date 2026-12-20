@@ -8,34 +8,40 @@
  * quiet action, the place in the review, one main button. Everything else about a card (sources,
  * note, practice question, history) waits behind "About this card".
  *
- * The learning rules are unchanged and stay in domain.js. Which of them applies follows from the
+ * The learning rules are in domain.js. Which of them applies follows from the
  * card's state, so the student never picks a mode:
  *   check  a check is due: closed book, no hints (T6-T8)
  *   teach  new, confused or practising: a teach-back (T4, T5); with a hint or a source open it
  *          counts as practice (T3)
  *   free   explained or retained and not due: feedback only, the state stays
  *
- * Loaded after screens.js, which hands over its helpers as Screens.kit. Shows as a page of its
- * own (route "card") and beside Today's column on wide windows.
+ * Loaded after screens.js: it draws with Screens.kit and registers with Screens.add. Shows as a page
+ * of its own (route "card") and beside Today's column on wide windows. The answer is graded in grade.js.
  */
 (function () {
   const K = window.Screens.kit;
   const { esc, ic, words, mastery, aiTag, fmtDate, quote } = UI;
   const { CARD, P, TODAY } = K;
+  const { pieces, isZh, grade, answersFollowUp } = Grade;
   const st = () => window.S;
   const L = (text) => Content.local(text);
   // Content text, marked lang="en" while it has no Chinese version in the Chinese interface.
   const loc = (text) => K.en(L(text));
 
   // ---------- the answer ----------
-  // Kept in the data for the day, so leaving the card, opening a source or reloading never
-  // loses what was written. page: ask | result | follow | done.
-  const fresh = () => ({ date: TODAY, page: 'ask', text: '', helped: false, tries: 0 });
+  // Kept in the data, so leaving the card, opening a source or reloading never loses what was written.
+  // page: ask | result | follow | done. The page belongs to one day. On another day it starts again at
+  // the question with the words that were not finished, and words written with help open stay practice.
+  // Every submitted answer also stands in the records (judge()).
+  const fresh = () => ({ date: TODAY(), page: 'ask', text: '', helped: false, tries: 0 });
+  const isToday = (r) => !!r && r.date === TODAY();
   const rec = (id) => {
-    const all = (st().data.review = st().data.review || {});
-    return all[id] && all[id].date === TODAY ? all[id] : (all[id] = fresh());
+    const all = st().data.review, r = all[id];
+    if (isToday(r)) return r;
+    const open = r && (r.page === 'ask' || r.page === 'follow') && (r.text || r.fu);
+    return (all[id] = Object.assign(fresh(), open ? { text: r.text, fu: r.fu, helped: r.helped } : {}));
   };
-  const modeOf = (card) => (Domain.isCheckDue(card, TODAY) ? 'check' : card.state === 'explained' || card.state === 'retained' ? 'free' : 'teach');
+  const modeOf = (card) => (Domain.isCheckDue(card, TODAY()) ? 'check' : card.state === 'explained' || card.state === 'retained' ? 'free' : 'teach');
   const promptOf = (card, mode) => (mode === 'check' ? (card.check ? L(card.check.prompt) : t('check.prompt', { text: L(card.text) })) : L(card.text));
   // Opening a card again starts a new page. After a miss the student's words stay, to build on.
   function again(id) {
@@ -44,35 +50,6 @@
   }
   const enter = (id) => { const p = rec(id).page; if (p === 'result' || p === 'done') again(id); };
 
-  // ---------- grading ----------
-  // Stand-in for the "grade teach-back" task. The app asks the model about one key point at a
-  // time and checks in code that every quoted sentence is really in the student's text.
-  // Latin sentences end at . ! ? followed by a space (so "0.4" stays whole); Chinese at 。！？
-  // Even entries are sentences, odd entries what stands between them.
-  const pieces = (text) => text.split(/((?<=[.!?])\s+|(?<=[。！？])\s*|\n+)/);
-  // The answer's language is read from the answer itself: more characters than Latin words.
-  const isZh = (s) => (s.match(/[\u3400-\u9fff]/g) || []).length > (s.match(/[A-Za-z]+/g) || []).length;
-  const CONTRA = [
-    { en: /inelastic[^.]*(greater|more|bigger|above) than (1|one)/i, zh: /缺乏弹性[^。]*大于\s*1/, source: 'When it is less than 1, demand is inelastic.', anchor: 'p2' },
-    { en: /slope[^.]*(is|equals|=) (the )?elasticity/i, zh: /斜率[^。]*(就是|等于)弹性/, source: 'Along a straight-line demand curve the slope is constant, but elasticity is not.', anchor: 'p4' },
-  ];
-  function grade(text, kps) {
-    const zh = isZh(text), parts = pieces(text);
-    const sents = parts.map((s, i) => [s.toLowerCase(), i]).filter(([s, i]) => i % 2 === 0 && s.trim());
-    const has = (s, words) => words.some((w) => s.includes(w));
-    const covered = [], missing = [], contradictions = [];
-    kps.forEach((k) => {
-      const groups = (zh ? k.matchZh || k.match : k.match) || [];
-      const one = sents.find(([s]) => groups.every((g) => has(s, g)));
-      // A point made over several sentences counts too: each sentence that carries a part of it.
-      const at = one ? [one[1]] : groups.map((g) => (sents.find(([s]) => has(s, g)) || [])[1]);
-      if (groups.length && at.every((i) => i !== undefined)) covered.push({ text: k.text, at: [...new Set(at)] });
-      else missing.push({ text: k.text, anchor: k.anchor, essential: k.essential });
-    });
-    sents.forEach(([, i]) => CONTRA.forEach((c) => { if (c.en.test(parts[i]) || c.zh.test(parts[i])) contradictions.push({ at: i, source: c.source, anchor: c.anchor }); }));
-    return { covered, missing, contradictions };
-  }
-
   // ---------- where this card is in the review ----------
   // A phone review goes through the queue it started with; Today's list on wide windows goes on
   // to the next card still due; a card opened from Library is not part of a review.
@@ -80,8 +57,8 @@
     const S = st();
     if (S.route.name === 'today') {
       const ids = K.todayIds(), i = ids.indexOf(card.id);
-      const due = new Set(Domain.queue(S.data.cards, TODAY).map((c) => c.id));
-      const seen = (id) => ['result', 'done'].includes(rec(id).page);
+      const due = new Set(Domain.queue(S.data.cards, TODAY()).map((c) => c.id));
+      const seen = (id) => { const r = S.data.review[id]; return isToday(r) && ['result', 'done'].includes(r.page); };
       return { i, total: ids.length, next: [...ids.slice(i + 1), ...ids.slice(0, Math.max(0, i))].find((x) => x !== card.id && due.has(x) && !seen(x)) };
     }
     const ids = S.route.queue || [], i = ids.indexOf(card.id);
@@ -99,7 +76,7 @@
   // Source numbers open the passage in a sheet over the page, so the answer stays where it is.
   const chip = (n, pid) => `<button class="src" data-act="rv-passage" data-p="${esc(pid)}" aria-label="${esc(t('anchor.sourceAt', { n, anchor: K.anchorLabel(pid) }))}">${n}</button>`;
   const passageRows = (ids) => `<ul class="list srcrows">${ids.filter(P).map((id, i) => `<li><button class="li" data-act="rv-passage" data-p="${esc(id)}">
-      <span class="src" aria-hidden="true">${i + 1}</span><span class="body"><span class="sp">${esc(K.anchorLabel(id))}</span></span></button></li>`).join('')}</ul>`;
+      <span class="src" aria-hidden="true">${i + 1}</span><span class="body"><span class="sp">${esc(K.anchorLabel(id))}</span><span class="sp">${K.en(K.snippet(id))}</span></span></button></li>`).join('')}</ul>`;
   const field = (card, key, value) => `<label class="rvlab" for="rv-${key}">${t('rv.write')}</label><textarea class="rvw" id="rv-${key}" data-input="rv-${key}" data-card="${card.id}" aria-describedby="rv-h" spellcheck="false">${esc(value || '')}</textarea>`;
   const enough = (s) => String(s || '').trim().length >= 4;
 
@@ -125,17 +102,17 @@
       const g = r.result;
       const retry = quiet('rv-again', t('rv.again'), `data-card="${card.id}"`);
       // No key points to compare with: the student reads the two side by side.
-      if (!g) return { title: t('rv.compare'), body: `<p class="rvtext">${esc(r.text)}</p>${card.anchors.map(P).filter(Boolean).map((p) => `<blockquote class="rvq" lang="en">${esc(p.text)}</blockquote>`).join('')}`, left: retry, right: onward(card, pos) };
+      if (!g) return { title: t('rv.compare'), body: `<p class="rvtext"${K.enAttr(r.text)}>${esc(r.text)}</p>${card.anchors.map(P).filter(Boolean).map((p) => `<blockquote class="rvq" lang="${K.langOf(p)}">${esc(p.text)}</blockquote>`).join('')}`, left: retry, right: onward(card, pos) };
       const nums = [...new Set([...g.contradictions, ...g.missing].map((x) => x.anchor))];
       const c = (x) => chip(nums.indexOf(x.anchor) + 1, x.anchor);
       const total = g.covered.length + g.missing.length;
       const title = !r.text ? t('rv.points') : g.missing.length ? t('rv.score', { n: g.covered.length, total }) : g.contradictions.length ? t('rv.score', { n: total, total }) : t('rv.all');
-      const note = r.helped ? t('rv.helped') : r.passed && mode === 'check' && card.due ? t('rv.nextCheck', { date: fmtDate(card.due) }) : mode === 'free' && card.due ? t('rv.free', { date: fmtDate(card.due) }) : '';
+      const note = r.helped ? t('rv.helped') : r.twice ? t('why.checkSameDay') : r.passed && mode === 'check' && card.due ? t('rv.nextCheck', { date: fmtDate(card.due) }) : mode === 'free' && card.due ? t('rv.free', { date: fmtDate(card.due) }) : '';
       const body = `${r.text ? marked(r.text, g) : ''}
         ${g.contradictions.length ? `<h2 class="rvs">${t('rv.differs')}</h2><ul class="rvl">${g.contradictions.map((x) => `<li>${K.cited(quote(x.source), c(x))}</li>`).join('')}</ul>` : ''}
         ${g.missing.length ? `${r.text ? `<h2 class="rvs">${t('rv.missing')}</h2>` : ''}<ul class="rvl">${g.missing.map((x) => `<li>${K.cited(L(x.text), c(x))}</li>`).join('')}</ul>` : ''}
         ${note ? `<p class="rvn">${note}</p>` : ''}<div class="rvai">${aiTag('role.check', false, card.anchors)}</div>`;
-      return { title, body, left: r.passed || r.more ? '' : retry, right: r.more ? main('rv-follow', t('rv.follow'), `data-card="${card.id}"`) : onward(card, pos) };
+      return { title, body, left: r.passed || r.more || r.twice ? '' : retry, right: r.more ? main('rv-follow', t('rv.follow'), `data-card="${card.id}"`) : onward(card, pos) };
     },
     follow(card, r) {
       return { title: loc(K.followUpFor(card).q), body: field(card, 'fu', r.fu), left: '', right: main('rv-answer', t('rv.submit'), `data-card="${card.id}" id="rv-go" ${enough(r.fu) ? '' : 'disabled'}`) };
@@ -143,7 +120,7 @@
     done(card, r, mode, pos) {
       return r.passed
         ? { title: t('rv.passed'), body: `<p class="rvn">${t('rv.nextCheck', { date: fmtDate(card.due) })}</p>`, left: '', right: onward(card, pos) }
-        : { title: t('rv.almost'), body: `<p class="rvtext">${esc(r.fu)}</p><p class="rvn">${t('tb.fuMiss')}</p><div class="rvai">${aiTag('role.check', false, card.anchors)}</div>`, left: quiet('rv-again', t('rv.again'), `data-card="${card.id}"`), right: onward(card, pos) };
+        : { title: t('rv.almost'), body: `<p class="rvtext"${K.enAttr(r.fu)}>${esc(r.fu)}</p><p class="rvn">${t('tb.fuMiss')}</p><div class="rvai">${aiTag('role.check', false, card.anchors)}</div>`, left: quiet('rv-again', t('rv.again'), `data-card="${card.id}"`), right: onward(card, pos) };
     },
   };
 
@@ -185,7 +162,7 @@
     },
     passage(res) {
       const p = P(res.anchor);
-      return `<div class="result"><h3>${esc(K.anchorLabel(p.id))}</h3><p class="rvpass" lang="en">${esc(p.text)}</p>
+      return `<div class="result"><h3>${esc(K.anchorLabel(p.id))}</h3><p class="rvpass" lang="${K.langOf(p)}">${esc(p.text)}</p>
         <div class="exits"><button class="btn text" data-act="open-anchor" data-p="${p.id}">${t('rv.openBook')}</button></div></div>`;
     },
     quiz(res) {
@@ -204,7 +181,7 @@
       return `<div class="result"><h3>${t('rv.about')}</h3>
         ${card.note ? `<p class="t-bl">${t('common.yourNote', { note: loc(card.note) })}</p>` : ''}
         <ul class="list">${row('override', mastery(card.state), '', last ? esc(K.whyText(last)) : '')}
-          ${!hide ? card.anchors.filter(P).map((a) => row('rv-passage', esc(K.anchorLabel(a)), `data-p="${a}"`)).join('') : ''}
+          ${!hide ? card.anchors.filter(P).map((a) => row('rv-passage', esc(K.anchorLabel(a)), `data-p="${a}"`, t('anchor.para', { n: P(a).anchor.para }))).join('') : ''}
           ${!hide && quizFor(card) ? row('rv-quiz', t('practice.title')) : ''}
           ${last ? row('history', t('card.history', { n: card.history.length }), `aria-expanded="${st().ui.showHistory === card.id}"`) : ''}</ul>
         ${st().ui.showHistory === card.id ? `<ul class="ruled">${card.history.map((h) => `<li class="facts">${mastery(h.to)}<span>${fmtDate(h.date)}</span></li>`).join('')}</ul>` : ''}
@@ -215,36 +192,37 @@
   const open = (kind, extra) => { const S = st(); S.ui.result = Object.assign({ kind }, extra); S.ui.sheetFull = false; App.renderOverlay(); };
 
   // ---------- actions ----------
-  // A state change from domain.js, kept on the card with its reason.
+  // A state change from domain.js, kept on the card with its reason. Returns the reason's key.
   function apply(card, ev) {
-    const { card: c2, reason } = Domain.transition(card, ev, TODAY);
-    if (reason) K.updateCard(c2);
+    const { card: c2, why } = Domain.transition(card, ev, TODAY());
+    if (why) K.updateCard(c2);
+    return why && why.key;
   }
-  const record = (card, event, more) => st().data.sessions.push(Object.assign({ card: card.id, event, date: TODAY }, more));
+  const record = (card, event, more) => st().data.sessions.push(Object.assign({ card: card.id, event, date: TODAY() }, more));
   // A hint or a source on the page makes this answer practice, not proof.
   const helped = (card) => { const r = rec(card.id); if (r.page === 'ask') r.helped = true; };
   const turn = () => { App.focusAfter('#rv-h'); App.render(); };
 
   function judge(card, text) {
-    const r = rec(card.id), mode = modeOf(card);
+    const r = rec(card.id), mode = modeOf(card), written = r.text.trim(); // also what "I don't remember" leaves unsent
     const kps = (mode === 'check' && card.check && card.check.keyPoints) || K.keyPointsFor(card);
-    Object.assign(r, { text, mode, page: 'result', result: null, more: false, passed: false, tries: r.tries + 1 });
+    Object.assign(r, { text, mode, page: 'result', result: null, more: false, passed: false, twice: false, tries: r.tries + 1 });
     if (text) K.helpOf(card.id).attempt = text;
-    if (!kps.length) { if (text) apply(card, { type: 'attempt' }); return; }
+    if (!kps.length) { if (text) apply(card, { type: 'attempt' }); record(card, 'answer', { text: written }); return; }
     const g = r.result = grade(text, kps), pass = Domain.teachbackPasses(g);
     if (mode === 'check') {
-      r.passed = pass && !r.helped;
-      apply(card, { type: 'check', pass, assisted: r.helped, missed: g.missing[0] && g.missing[0].text });
-      record(card, 'check', { pass });
+      r.twice = apply(card, { type: 'check', pass, assisted: r.helped, missed: g.missing[0] && g.missing[0].text }) === 'checkSameDay';
+      r.passed = pass && !r.helped && !r.twice;
+      record(card, 'check', { pass, text: written });
       App.log('check', { card: card.id, pass });
     } else if (mode === 'teach') {
       // Every key point is there: one more question decides, so nothing changes yet.
       r.more = pass && !r.helped && !!K.followUpFor(card);
       r.passed = pass && !r.helped && !r.more;
       if (!r.more) apply(card, { type: 'teachback', pass, assisted: r.helped });
-      record(card, 'teach-back', { keyPoints: g.covered.length + '/' + kps.length, assisted: r.helped });
+      record(card, 'teach-back', { keyPoints: g.covered.length + '/' + kps.length, assisted: r.helped, text: written });
       App.log('teachback', { card: card.id, keyPass: pass });
-    } else { r.passed = pass; record(card, 'practice', { correct: pass }); }
+    } else { r.passed = pass; record(card, 'practice', { correct: pass, text: written }); }
   }
 
   const act = {
@@ -253,10 +231,11 @@
     'rv-again'(el) { again(el.dataset.card); turn(); },
     'rv-follow'(el) { rec(el.dataset.card).page = 'follow'; turn(); },
     'rv-answer'(el) {
-      const card = CARD(el.dataset.card), r = rec(card.id), fu = K.followUpFor(card), a = r.fu.trim().toLowerCase();
-      r.passed = ((isZh(a) && fu.matchZh) || fu.match).every((g) => g.some((w) => a.includes(w)));
+      const card = CARD(el.dataset.card), r = rec(card.id), fu = K.followUpFor(card);
+      r.passed = answersFollowUp(r.fu, fu);
       r.page = 'done';
       apply(card, { type: 'teachback', pass: r.passed });
+      record(card, 'follow-up', { correct: r.passed, text: r.fu.trim() });
       turn();
     },
     'rv-end'() { const S = st(); S.route = { name: 'today' }; S.ui = {}; App.render(); },
@@ -307,7 +286,15 @@
   }
   function fill() { const e = example(), card = onPage(); if (e) { rec(card.id)[e.key] = e.text; App.render({ harness: true }); } }
 
-  Object.assign(window.Screens.act, act);
-  Object.assign(window.Screens.input, input);
-  window.Review = { view, screen, enter, sheets: SHEETS, example, fill, grade };
+  Screens.add({
+    routes: { card: { view: screen, dest: (r) => r.from || 'today' } },
+    sheets: {
+      hint: { view: SHEETS.hint, label: 'help.hint', modal: true },
+      passage: { view: SHEETS.passage, label: 'common.source', modal: true, tall: true, long: true },
+      quiz: { view: SHEETS.quiz, label: 'practice.title', modal: true, tall: true, long: true },
+      about: { view: SHEETS.about, label: 'rv.about', modal: true, tall: true },
+    },
+    act, input,
+  });
+  window.Review = { view, enter, example, fill };
 })();

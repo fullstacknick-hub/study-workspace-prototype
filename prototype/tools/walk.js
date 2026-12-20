@@ -1,0 +1,199 @@
+/*
+ * The browser walk: the second half of node prototype/js/test.js (check.js starts it).
+ *
+ * 1. Views: every page, sheet and dialog in VIEWS, at three sizes, in two languages, light and dark.
+ *    Each is looked at by scan.js and must not cause a script or console error. The last check fails
+ *    when a route or a kind of sheet has no view here, so a new page needs its row in VIEWS. Then
+ *    signature.html, in both languages.
+ * 2. Reading pages: what can lie over the reading page, on each page colour the student can choose.
+ * 3. Journeys: whole tasks with real clicks and real typing, with full and with reduced motion.
+ *
+ * A view: [name, route, options]. The options run in the page, on fresh sample data, in this order:
+ *   data(S)  changes the data before the page is drawn
+ *   then(S)  acts on the drawn page, for example opens a sheet
+ *   on       the sizes it exists at, when not all: 'phone tabletp tablet'
+ */
+const fs = require('fs'), path = require('path');
+const B = require('./browser'), scan = require('./scan');
+
+const SIZES = ['phone', 'tabletp', 'tablet'], LANGS = ['en', 'zh'], THEMES = ['light', 'dark'];
+const CH5 = { name: 'reader', sourceId: 's-ch5' };
+const sheet = (r) => `(S) => Screens.kit.openResult(${JSON.stringify(r)})`;
+const VIEWS = [
+  ['today', { name: 'today' }],
+  ['today, all reviewed', { name: 'today' }, { data: (S) => { S.data.cards.forEach((c) => { c.due = null; }); S.data.review.c2 = { date: '2026-12-17', page: 'done' }; } }],
+  ['today, no cards', { name: 'today' }, { data: (S) => { S.data.cards = []; } }],
+  ['today, a card from a Chinese note', { name: 'today' }, { data: (S) => { S.data.cards = [{ id: 'cn', courseId: 'econ', text: t('card.passageIDontGet', { q: UI.quote(S.data.passages.find((p) => p.id === 'p-n1').text.slice(0, 14)) }), anchors: ['p-n1'], state: 'confused', due: '2026-12-17', ladderKey: 'line', history: [] }]; } }],
+  ['card beside today', { name: 'today', cardId: 'c2' }],
+  ['card, question', { name: 'card', cardId: 'c1', from: 'library' }],
+  ['card, half an answer', { name: 'card', cardId: 'c1', from: 'library' }, { then: () => Review.fill() }],
+  ['card, points missing', { name: 'card', cardId: 'c1', from: 'library' }, { then: () => { Review.fill(); document.querySelector('[data-act="rv-submit"]').click(); } }],
+  ['card, a contradiction', { name: 'card', cardId: 'c2', from: 'library' }, { data: (S) => { S.data.review.c2 = { date: '2026-12-17', page: 'ask', helped: false, tries: 0, text: 'Demand is inelastic because elasticity is greater than 1.' }; }, then: () => document.querySelector('[data-act="rv-submit"]').click() }],
+  ['card, not remembered', { name: 'card', cardId: 'c2', from: 'library' }, { then: () => document.querySelector('[data-act="rv-forgot"]').click() }],
+  ['card, follow-up', { name: 'card', cardId: 'c3', from: 'library' }, { data: (S) => { S.data.review.c3 = { date: '2026-12-17', page: 'follow', mode: 'teach', text: 'x', fu: '', tries: 1 }; } }],
+  ['card, passed', { name: 'card', cardId: 'c7', from: 'library' }, { data: (S) => { S.data.review.c7 = { date: '2026-12-17', page: 'done', mode: 'teach', text: 'x', fu: 'y', tries: 1, passed: true }; } }],
+  ['card, almost', { name: 'card', cardId: 'c3', from: 'library' }, { data: (S) => { S.data.review.c3 = { date: '2026-12-17', page: 'done', mode: 'teach', text: 'x', fu: 'My answer', tries: 1, passed: false }; } }],
+  ['card, a second check on one day', { name: 'card', cardId: 'c2', from: 'library' }, { data: (S) => { S.data.cards[1].reviews = [{ date: '2026-12-17', rating: 3, state: 'explained', event: 'check' }]; S.data.review.c2 = { date: '2026-12-17', page: 'ask', helped: false, tries: 0, text: SAMPLES.c2[I18n.lang].check[1] }; }, then: () => document.querySelector('[data-act="rv-submit"]').click() }],
+  ['card, no key points', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.cards[0].ladderKey = null; S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'teach', text: 'My answer', result: null, tries: 1 }; } }],
+  ['library', { name: 'library' }],
+  ['library, by date', { name: 'library', sort: 'recent', course: 'econ' }],
+  ['library, cards', { name: 'library', tab: 'cards' }],
+  ['library, no cards in a state', { name: 'library', tab: 'cards', filter: 'retained', course: 'writ' }],
+  ['library, glossary', { name: 'library', tab: 'glossary' }, { data: (S) => { S.ui.glossOpen = 'g1'; } }],
+  ['library, a source', { name: 'library', sourceId: 's-ch5' }],
+  ['library, a term', { name: 'library', tab: 'glossary', termId: 'g7' }],
+  ['reader', CH5, { data: (S) => { S.data.notes.push({ id: 'n1', passageId: 'p1', text: 'My note', date: '2026-12-17' }); S.ui.revealed = { p1: true, p4: true }; } }],
+  ['reader, both languages', CH5, { data: (S) => { S.reading.view = 'both'; } }],
+  ['reader, slides', { name: 'reader', sourceId: 's-l6' }],
+  ['reader, a photo', { name: 'reader', sourceId: 's-ps3' }, { data: (S) => { S.ui.revealed = { 'p-ps1': true, 'p-ps3': true }; } }],
+  ['reader, the student’s notes', { name: 'reader', sourceId: 's-n1' }, { data: (S) => { S.ui.revealed = { 'p-n1': true }; } }],
+  ['reader, the notes translated', { name: 'reader', sourceId: 's-n1' }, { data: (S) => { S.reading.view = 'both'; S.data.translatedPages['s-n1'] = [1]; } }],
+  ['reader, no text', CH5, { data: (S) => { S.data.passages = S.data.passages.filter((p) => p.sourceId !== 's-ch5'); } }],
+  ['reader, largest text', CH5, { data: (S) => { S.reading.size = 28; S.ui.revealed = { p1: true }; } }],
+  ['answer', { name: 'ask' }],
+  ['answer, a source is gone', { name: 'ask' }, { data: (S) => { S.data.passages = S.data.passages.filter((p) => !S.data.ai.ask.answer[0].anchors.includes(p.id)); } }],
+  ['progress', { name: 'progress' }],
+  ['progress, the day was taken back', { name: 'progress' }, { data: (S) => { S.data.cards[0].history.push({ date: '2026-12-22', from: 'practicing', to: 'confused' }); } }],
+  ['projects', { name: 'projects' }],
+  ['project, draft', { name: 'project', projectId: 'pr1', tab: 'draft' }],
+  ['project, claims checked', { name: 'project', projectId: 'pr1', tab: 'draft' }, { data: (S) => { S.data.projects[0].checked = true; } }],
+  ['project, board', { name: 'project', projectId: 'pr1', tab: 'board' }],
+  ['project, members', { name: 'project', projectId: 'pr1', tab: 'members' }],
+  ['settings', { name: 'settings' }],
+  ['fonts', { name: 'fonttest' }],
+  ['fonts, a passage', { name: 'fonttest' }, { then: () => document.querySelector('[data-act="ft-start"]').click() }],
+  ['fonts, a question', { name: 'fonttest' }, { then: () => { document.querySelector('[data-act="ft-start"]').click(); document.querySelector('[data-act="ft-done"]').click(); } }],
+  ['fonts, the result', { name: 'fonttest' }, { then: (S) => { document.querySelector('[data-act="ft-start"]').click(); for (let i = 0; i < 8; i++) { S.ui.ft.t0 -= 2e4; document.querySelector('[data-act="ft-done"]').click(); document.querySelector('[data-act="ft-answer"]').click(); } } }],
+  ['sheet: add', { name: 'today' }, { then: sheet({ kind: 'capture-menu' }) }],
+  ['sheet: about a card', { name: 'card', cardId: 'c2', from: 'library' }, { data: (S) => { S.ui.showHistory = 'c2'; }, then: sheet({ kind: 'about', cardId: 'c2' }) }],
+  ['sheet: change state', { name: 'library', tab: 'cards' }, { then: sheet({ kind: 'override', cardId: 'c2', pick: 'retained' }) }],
+  ['sheet: hint', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.help.c1 = { date: '2026-12-17', opened: 2, attempt: '', se: '' }; }, then: sheet({ kind: 'hint', cardId: 'c1' }) }],
+  ['sheet: passage', { name: 'card', cardId: 'c1', from: 'library' }, { then: sheet({ kind: 'passage', anchor: 'p4' }) }],
+  ['sheet: practice', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.ui.answer = { 'q-line': 1 }; }, then: sheet({ kind: 'quiz', cardId: 'c1' }) }],
+  ['sheet: reset', { name: 'settings' }, { then: sheet({ kind: 'reset' }) }],
+  ['sheet: page and fonts', { name: 'settings' }, { then: sheet({ kind: 'reading' }) }],
+  ['result: confused, all help open', CH5, { data: (S) => { S.data.help.c1 = { date: '2026-12-17', opened: 4, attempt: 'My attempt', se: '' }; }, then: sheet({ kind: 'confused', pid: 'p4', cardId: 'c1' }) }],
+  ['result: ask, attempt needed', CH5, { data: (S) => { S.data.help['ask-p4'] = { date: '2026-12-17', opened: 2, attempt: '', se: '' }; }, then: (S) => { Screens.kit.openResult({ kind: 'ask', pid: 'p4' }); document.querySelector('[data-act="save-attempt"]').click(); } }],
+  ['result: translation of a term', CH5, { then: sheet({ kind: 'translate', pid: 'p2', text: 'elastic' }) }],
+  ['result: explanation', CH5, { then: sheet({ kind: 'explain', pid: 'p2' }) }],
+  ['result: explanation from two sources', { name: 'reader', sourceId: 's-n1' }, { then: sheet({ kind: 'explain', pid: 'p-n2' }) }],
+  ['result: breakdown', CH5, { then: sheet({ kind: 'breakdown', pid: 'p7' }) }],
+  ['result: calculation', CH5, { then: sheet({ kind: 'calc', pid: 'p3' }) }],
+  ['result: new term', CH5, { then: (S) => { Screens.kit.openResult({ kind: 'addterm', pid: 'p2', text: 'unit elastic' }); document.getElementById('gz').value = ''; document.querySelector('[data-act="save-term"]').click(); } }],
+  ['result: note', CH5, { then: () => { Screens.kit.openResult({ kind: 'note', pid: 'p1' }); document.querySelector('[data-act="save-note"]').click(); } }],
+  ['result: related', CH5, { then: sheet({ kind: 'related', pid: 'p1' }), on: 'phone tabletp' }],
+  ['result: notes', CH5, { then: sheet({ kind: 'notes' }), on: 'phone tabletp' }],
+  ['result: glossary', CH5, { then: sheet({ kind: 'glossary' }), on: 'phone tabletp' }],
+  ...['reading', 'related', 'notes', 'glossary', 'result'].map((pane) => [`pane: ${pane}`, CH5, { data: `(S) => { S.ui.pane = '${pane}'; }`, on: 'tablet' }]),
+  ['dialog: ai-info', CH5, { then: () => { Screens.kit.openResult({ kind: 'explain', pid: 'p2' }); document.querySelector('#screen .result .tag.role').click(); } }],
+  ['menu of the reader', CH5, { then: () => document.querySelector('[data-act="reader-more"]').click() }],
+  ['menu of a selection', CH5, { then: (S) => { S.ui.sel = { pid: 'p3', text: 'average', x: 200, y: 400, y2: 430 }; App.renderOverlay(); document.querySelector('[data-act="sel-more"]').click(); } }],
+  ['toolbar of a selection', CH5, { then: (S) => { S.ui.sel = { pid: 'p3', text: 'average', x: 200, y: 400, y2: 430 }; App.renderOverlay(); } }],
+  ['notice', { name: 'library' }, { then: () => App.snack('snack.seSaved') }],
+];
+// What can lie over the reading page. Looked at on every page colour.
+const PRESETS = ['light', 'sepia', 'green', 'dark'];
+const OVER_TEXT = /^(reader|reader, both.*|result: (confused|translation|explanation|calculation|new term).*|pane: (reading|notes|result)|dialog.*|menu.*|toolbar.*|card, (points|a contra|almost).*|sheet: (hint|about).*)$/;
+
+// Sent into the page: fresh sample data, the view, and no motion left running.
+async function show(route, reading, data, then) {
+  App.closeSnack(); App.resetData();
+  S.route = route;
+  Object.assign(S.reading, { size: 17, view: null, preset: 'auto', fontLatin: 'Literata', fontCjk: 'Noto Sans SC' }, reading);
+  if (data) data(S);
+  App.render({ harness: true });
+  if (then) then(S);
+  const frame = () => new Promise(requestAnimationFrame);
+  await frame(); await frame();
+  document.getAnimations().forEach((a) => a.finish());
+  await frame();
+}
+
+async function run({ only = '', shots = '', each }) {
+  const site = await B.serve(), chrome = await B.launch();
+  let page;
+  const E = (...args) => page.eval(...args);
+  const ensure = (x, what) => { if (!x) throw new Error(what); };
+  const equal = (got, want, what) => ensure(JSON.stringify(got) === JSON.stringify(want), `${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+  const errors = () => page.errors.splice(0);
+  const picture = (...name) => (shots ? page.shot(path.join(shots, name.join('-').replace(/[^\w-]+/g, '_') + '.png'), '#screen') : null);
+
+  // One check: a name, then what it does. It starts on fresh data and fails on any error in the page.
+  async function check(group, name, fn) {
+    if (!`${group}: ${name}`.includes(only)) return;
+    const r = { group, name, state: 'ok', msg: '' };
+    try {
+      await reset();
+      const note = await fn();
+      const bad = errors();
+      ensure(!bad.length, bad.join('\n'));
+      if (note) r.name += ` (${note})`;
+    } catch (e) {
+      r.state = 'failed'; r.msg = [e.message, ...errors()].join('\n');
+      if (shots) await picture('failed', group, name).catch(() => {});
+    }
+    each(r);
+  }
+  async function reset() {
+    await page.size(1500, 1480);
+    await E(() => { App.holdSaves(true); localStorage.clear(); }); // held, so nothing is written back while the page closes
+    await page.reload();
+    await E(() => document.fonts.ready.then(() => 1));
+    page.dialogs.length = 0;
+  }
+  const press = (...data) => E((list) => list.forEach(([k, v]) => document.querySelector(`#hbar [data-${k}="${v}"]`).click()), data);
+  const setUp = (dev, lang, theme = 'light', motion = 'reduced') => press(['dev', dev], ['lang', lang], ['theme', theme], ['motion', motion]);
+  const code = (fn) => (fn ? String(fn) : 'null');
+  const open = ([, route, o = {}], reading = {}) => E(`(${show})(${JSON.stringify(route)}, ${JSON.stringify(reading)}, ${code(o.data)}, ${code(o.then)})`);
+
+  // Looks at many views and reports each fault once, with the views it shows in.
+  async function lookAt(views, label, reading) {
+    const found = new Map(), add = (f, v) => found.set(f, [...(found.get(f) || []), v]);
+    for (const v of views) {
+      try { await open(v, reading); } catch (e) { add('does not open: ' + e.message.split('\n')[0], v[0]); continue; }
+      (await E(`(${scan})()`)).forEach((f) => add(f, v[0]));
+      errors().forEach((e) => add(e, v[0]));
+      await picture(...label, v[0]);
+    }
+    ensure(!found.size, [...found].map(([f, where]) => `${f}\n   in ${where.slice(0, 4).join('; ')}${where.length > 4 ? ` and ${where.length - 4} more` : ''}`).join('\n'));
+    return `${views.length} views`;
+  }
+
+  const J = { SIZES, check, ensure, equal, errors, setUp, open, picture, scan: () => E(`(${scan})()`), get page() { return page; }, E };
+  try {
+    page = await chrome.page({ width: 1500, height: 1480 });
+    await page.goto(site.url);
+    for (const dev of SIZES) for (const lang of LANGS) for (const theme of THEMES) {
+      await check('views', `${dev}, ${lang}, ${theme}`, async () => { await setUp(dev, lang, theme); return lookAt(VIEWS.filter(([, , o = {}]) => !o.on || o.on.includes(dev)), [dev, lang, theme]); });
+    }
+    for (const dev of SIZES) for (const preset of PRESETS) {
+      await check('reading page', `${dev}, ${preset}, app light and dark`, async () => {
+        const views = VIEWS.filter(([n, , o = {}]) => OVER_TEXT.test(n) && (!o.on || o.on.includes(dev))), done = [];
+        for (const theme of THEMES) { await setUp(dev, theme === 'light' ? 'zh' : 'en', theme); done.push(await lookAt(views, [dev, preset, theme], { preset })); }
+        return done.join(' + ');
+      });
+    }
+    await check('views', 'every route and every kind of sheet has a view', async () => {
+      const routes = await E(() => Screens.names('routes')), kinds = await E(() => Screens.names('sheets'));
+      const inCode = [...fs.readFileSync(path.join(B.ROOT, 'js/screens.js'), 'utf8').matchAll(/^ {6}case '([\w-]+)':/gm)].map((m) => m[1]);
+      const seen = JSON.stringify(VIEWS.map(([n, route, o = {}]) => [n, route, String(o.then)])).replace(/\\/g, '');
+      const has = (key, x) => new RegExp(`"?${key}"?: ?["']${x}["']`).test(seen) || seen.includes(': ' + x);
+      const missing = [...routes.filter((x) => !has('name', x)).map((x) => 'route ' + x), ...[...new Set([...kinds, ...inCode])].filter((x) => !has('kind', x)).map((x) => 'sheet ' + x)];
+      ensure(!missing.length, 'no view in walk.js for: ' + missing.join(', '));
+    });
+    await check('views', 'signature.html, in both languages', async () => {
+      try {
+        await page.goto(site.url + 'signature.html');
+        await E(() => document.fonts.ready.then(() => 1));
+        for (const lang of LANGS) {
+          await page.click(`[data-set="lang"][data-v="${lang}"]`); await page.click('[data-set="motion"][data-v="reduced"]');
+          const found = await E(`(${scan})()`);
+          ensure(!found.length, `${lang}:\n${found.join('\n')}`);
+        }
+      } finally { await page.goto(site.url); }
+    });
+    await require('./journeys')(J);
+  } finally { await chrome.close(); site.close(); }
+}
+
+module.exports = { run };

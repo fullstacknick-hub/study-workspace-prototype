@@ -80,7 +80,7 @@ Headlines are set in a serif, text and controls in a sans. The serif carries the
 | Text and interface | Source Sans 3 | Noto Sans SC |
 
 - The size of a headline shows its rank. The lead headline is about twice the size of a headline in a list.
-- No text is smaller than 14. The app's own text is 16 or more. Text that matters is never small and grey.
+- No text is smaller than 14. The app's own text is 16 or more. All text is in ink; there is no grey for text.
 - Emphasis is weight. Chinese is never slanted, and no label is set in capitals.
 
 ### Reading fonts offered

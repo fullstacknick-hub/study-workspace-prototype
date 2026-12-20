@@ -1,16 +1,25 @@
 /*
+ * The test panel beside the device, in three parts, and the one command that tests everything:
+ *   node prototype/js/test.js   the logic checks and the browser walk (tools/check.js lists the options)
+ *
+ * Checks: runs the logic checks (checks.js) on the page that is open.
+ *
+ * Demo controls: move the sample course's day, or put the sample data back (App.setDay, App.resetData).
+ *
  * Student test: a moderated session, one participant at a time (research 02, item 5).
  *  - four short tasks, always in the same order. Each is timed and ends by itself when the
  *    participant has done it; success is yes, partial (the moderator helped) or no;
  *  - then VisAWI-S (4 items, adapted from "site" to "app": an unvalidated version, which is
  *    acceptable for an internal test), one difficulty rating, "what would you change" and the
  *    AI-look question (research 03);
- *  - issues can be noted at any time, each with a severity.
+ *  - issues can be noted at any time, each with a severity. What is typed or chosen and not saved yet
+ *    stays while the panel is redrawn or shows another part.
  * Results stay in this browser and export as JSON. A session runs on sample data that is not saved:
  * the owner's own data, reading settings and motion setting stay stored as they were, and come back
  * at the end or with a reload.
  */
-(function () {
+if (typeof window === 'undefined') require('../tools/check').main(process.argv.slice(2));
+else (function () {
   const KEY = 'studyproto.tests.v2';
   // VisAWI-S English form (Moshagen and Thielsch, 2013): one overall score, not four facets.
   // The participant-facing text (tasks, questionnaire) comes from i18n.js (test.*) in the UI
@@ -34,6 +43,8 @@
   const SEVERITY = ['1 cosmetic', '2 minor', '3 major', '4 blocks the task'];
 
   let App, T;
+  const PARTS = { checks: 'Checks', student: 'Student test', demo: 'Demo controls' };
+  let part = 'checks', results = null;
   const all = () => { try { const rows = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(rows) ? rows : []; } catch { return []; } };
   // Blocked storage must not stop the session: the end screen still shows the JSON to copy.
   const save = (rows) => { try { localStorage.setItem(KEY, JSON.stringify(rows)); return true; } catch (e) { console.warn('Test results not saved: storage is blocked', e); return false; } };
@@ -47,7 +58,7 @@
     const S = App.S, MP = window.MotionPref;
     App.persist();
     App.holdSaves(true);
-    T = { owner: { reading: S.reading, data: S.data, route: S.route, motion: MP.pref }, phase: 'tasks', task: 0, assists: 0, saved: false };
+    T = { owner: { reading: S.reading, data: S.data, route: S.route, motion: MP.pref }, phase: 'tasks', task: 0, assists: 0, saved: false, form: {} };
     MP.set('system', false); // participants get their own system's motion setting
     S.reading = Object.assign({}, S.reading, { preset: 'auto', view: null });
     App.resetData();
@@ -96,12 +107,9 @@
   function addIssue() {
     const p = el(), field = p.querySelector('#t-issue'), text = field.value.trim();
     if (!text) return;
-    // Answers chosen but not yet saved survive the redraw.
-    const form = [...p.querySelectorAll('input:checked, #t-change, #t-ai')].map((f) => (f.type === 'radio' ? [`input[name="${f.name}"][value="${f.value}"]`] : ['#' + f.id, f.value]));
     T.result.issues.push({ severity: Number(p.querySelector('#t-sev').value), text, during: T.phase === 'tasks' ? TASKS[T.task].id : T.phase });
-    field.value = '';
+    field.value = ''; p.querySelector('#t-sev').value = '1';
     draw();
-    form.forEach(([sel, v]) => { const f = p.querySelector(sel); if (v === undefined) f.checked = true; else f.value = v; });
   }
 
   // ---------- saved results ----------
@@ -123,21 +131,61 @@
       <p>With 5 to 8 people the uncertainty in the mean is about ±0.7 to ±1.5 points. Report it with that caveat.</p>${kept}`;
   }
 
+  // ---------- checks ----------
+  async function readFile(file) {
+    const r = await fetch(file, { cache: 'no-store' });
+    if (!r.ok && file.startsWith('../')) Checks.skip('The docs are not served with the prototype. Run node prototype/js/test.js.');
+    if (!r.ok) throw new Error(`${file}: ${r.status}`);
+    return r.text();
+  }
+  async function runChecks(b) {
+    b.disabled = true; b.textContent = 'Running…';
+    try { results = await Checks.run(readFile); } catch (e) { results = [{ group: 'checks', name: 'could not start', state: 'failed', msg: e.message }]; }
+    draw();
+    if (part === 'checks') document.getElementById('c-run').focus();
+  }
+  const STATE = { failed: 'Failed', skipped: 'Not run', ok: 'Passed' };
+  function checksPart() {
+    const of = (state) => (results || []).filter((r) => r.state === state);
+    const sum = results && Object.keys(STATE).map((s) => `${of(s).length} ${STATE[s].toLowerCase()}`).join(', ');
+    return `<p>These checks cover the learning rules, the sample course, saved data and the wording. The full test also walks through every page in a browser: run <code>node prototype/js/test.js</code> before each commit.</p>
+      <div class="trow"><button class="go" id="c-run">Run the logic checks</button></div>
+      <div role="status">${results ? `<p id="c-sum">${sum}</p>` : ''}</div>
+      ${results ? Object.keys(STATE).map((s) => (of(s).length ? `<h4>${STATE[s]}</h4><ul>${of(s).map((r) => `<li>${esc(`${r.group}: ${r.name}`)}${r.msg ? `<pre tabindex="0">${esc(r.msg)}</pre>` : ''}</li>`).join('')}</ul>` : '')).join('') : ''}`;
+  }
+
+  // ---------- demo controls ----------
+  const dayLine = () => { const n = App.S.data.dayOffset; return `${Store.today(App.S.data)}${n ? `, ${n} day${n === 1 ? '' : 's'} after the start` : ', the first day'}`; };
+  // A session has its own data, and its tasks belong to the first day. The day has a line of its own, so
+  // its text never wraps and moves the buttons under the pointer.
+  const demoPart = () => (T && T.phase !== 'end' ? '<p>A student test is running. Finish or stop it first.</p>' : `<p>The sample course does not follow the calendar. Move its day to see cards fall due again; what was done stays.</p>
+      <p>Today in the app:<br><b id="d-today">${dayLine()}</b></p>
+      <div class="trow"><button class="go" id="d-next">Advance one day</button><button id="d-first">Back to 17 December</button></div>
+      <h4>Sample data</h4>
+      <p>Deletes everything done in the app in this browser and starts the sample course again. Test results are kept.</p>
+      <div class="trow"><button id="d-reset">Reset sample data</button></div>`);
+
   // ---------- the panel ----------
   const scale = (name, title, from, to) => `<h4>${esc(title)}</h4><div class="likert">${[1, 2, 3, 4, 5, 6, 7].map((n) =>
     `<label><input type="radio" name="${name}" value="${n}"><span>${n}</span></label>`).join('')}</div><div class="ends"><span>${from}</span><span>${to}</span></div>`;
-  // An issue that is being typed survives a redraw (a task can end by itself at any moment).
-  function draw() {
-    const typed = (document.getElementById('t-issue') || {}).value;
+  // A session's fields are read before every redraw and filled in after it: a task can end by itself
+  // while an issue is typed, and another part of the panel can be opened in the middle of the questionnaire.
+  const fields = () => (T && part === 'student' ? [...el().querySelectorAll('#part :is(textarea, select, input[type="radio"])')] : []);
+  function draw(to = part) {
+    fields().forEach((f) => { if (f.type !== 'radio') T.form[f.id] = f.value; else if (f.checked) T.form[f.name] = f.value; });
+    part = to;
     panel();
-    const field = typed && document.getElementById('t-issue');
-    if (field) field.value = typed;
+    fields().forEach((f) => { if (f.type === 'radio') f.checked = T.form[f.name] === f.value; else if (f.id in T.form) f.value = T.form[f.id]; });
   }
   function panel() {
-    const p = el();
+    const tabs = Object.entries(PARTS).map(([id, name]) => `<button id="p-${id}" data-part="${id}" aria-pressed="${part === id}">${name}</button>`).join('');
+    el().innerHTML = `<div class="parts" role="group" aria-label="Test panel">${tabs}</div><div id="part"></div>`;
+    const p = document.getElementById('part');
+    if (part === 'student') studentPart(p); else p.innerHTML = part === 'demo' ? demoPart() : checksPart();
+  }
+  function studentPart(p) {
     if (!T) {
-      p.innerHTML = `<h3>Student test</h3>
-        <p>Four short tasks, then a questionnaire. The session uses the sample data; your own data comes back at the end.</p>
+      p.innerHTML = `<p>Four short tasks, then a questionnaire. The session uses the sample data; your own data comes back at the end.</p>
         <div class="trow"><label>Participant no. <input id="t-pid" size="4" inputmode="numeric" value="${all().length + 1}"></label>
         <button class="go" id="t-start">Start</button></div>
         <h4>Saved results</h4>${summary()}
@@ -152,8 +200,8 @@
         <div class="trow"><button class="go" id="t-new">Next participant</button><button id="t-export">Export JSON</button></div>`;
       return;
     }
-    const issues = `<h4>Note an issue</h4><div class="trow"><select id="t-sev" aria-label="Severity">${SEVERITY.map((s, i) => `<option value="${i + 1}">${s}</option>`).join('')}</select></div>
-      <textarea id="t-issue" aria-label="Issue" placeholder="What happened, on which screen"></textarea><div class="trow"><button id="t-add-issue">Add issue</button><span>${r.issues.length} noted</span></div>`;
+    const issues = `<h4>Note an issue</h4><div class="trow"><label for="t-sev">Severity</label><select id="t-sev">${SEVERITY.map((s, i) => `<option value="${i + 1}">${s}</option>`).join('')}</select></div>
+      <label for="t-issue">What happened, on which screen</label><textarea id="t-issue"></textarea><div class="trow"><button id="t-add-issue">Add issue</button><span>${r.issues.length} noted</span></div>`;
     const stop = '<button id="t-stop">Stop without saving</button>';
     if (T.phase === 'survey') {
       p.innerHTML = `<h3>Participant ${r.participant}: questionnaire</h3>
@@ -174,7 +222,8 @@
       ${issues}<div class="trow">${stop}</div>`;
   }
   function tick() {
-    const timer = document.getElementById('t-timer');
+    const timer = document.getElementById('t-timer'), day = document.getElementById('d-today');
+    if (day && day.textContent !== dayLine()) day.textContent = dayLine(); // the app can reset the data too
     if (timer) timer.textContent = ((Date.now() - T.taskStart) / 1000).toFixed(1) + ' s';
   }
   function exportJson() {
@@ -185,6 +234,10 @@
   }
 
   const CLICKS = {
+    'c-run': runChecks,
+    'd-next': () => App.setDay(App.S.data.dayOffset + 1),
+    'd-first': () => App.setDay(0),
+    'd-reset': () => { if (confirm('Delete everything done in the app in this browser and start the sample course again?')) App.resetData(); },
     't-start': () => start(document.getElementById('t-pid').value),
     't-assist': (b) => { T.assists += 1; b.textContent = `Assisted (${T.assists})`; },
     't-giveup': () => finishTask('no'),
@@ -195,7 +248,7 @@
     't-export': exportJson,
     't-clear': () => { if (confirm('Delete all saved test results in this browser?')) { save([]); draw(); } },
   };
-  window.TestHarness = {
+  window.TestPanel = {
     init(app) {
       App = app;
       const btn = document.getElementById('test-toggle');
@@ -205,7 +258,10 @@
         // The panel changes the viewport size (beside or under the device), so refit the frame.
         App.render({ harness: true });
       });
-      el().addEventListener('click', (ev) => { const fn = CLICKS[ev.target.id]; if (fn) fn(ev.target); });
+      el().addEventListener('click', (ev) => { const b = ev.target.closest('button'), fn = b && CLICKS[b.id];
+        if (fn) fn(b);
+        else if (b && b.dataset.part) { draw(b.dataset.part); document.getElementById(b.id).focus(); }
+      });
       window.addEventListener('proto:event', onEvent);
       setInterval(tick, 100);
     },

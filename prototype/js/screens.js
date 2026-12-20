@@ -13,7 +13,7 @@
   // data-mv) and data-msg carry keys and ids only, never translated text, so a language switch
   // never looks like a content change to motion.js.
   const { esc, ic, words, mastery, aiTag, caution, src, fmtDate, quote, stateLabel, num, box } = UI;
-  const TODAY = '2026-12-17'; // the sample data's "today"
+  const TODAY = () => Store.today(S.data); // the day the data is on (store.js)
   // Separator of metadata ("ECON 1101 · due 8 Jan"): a no-break space before the dot, so a
   // wrapped line never starts with it.
   const SEP = UI.NBSP + '<span class="dot">·</span> ';
@@ -23,13 +23,10 @@
   const P = (id) => S.data.passages.find((p) => p.id === id);
   const SRC = (id) => S.data.sources.find((s) => s.id === id);
   const CARD = (id) => S.data.cards.find((c) => c.id === id);
+  const TERM = (id) => S.data.glossary.find((g) => g.id === id);
   const COURSE = (id) => S.data.courses.find((c) => c.id === id);
-  // "Economics" for the facts line under a card, where the course's full name does not fit. Saved
-  // data from before the short names existed takes them from the sample data.
-  const courseShort = (id) => {
-    const c = COURSE(id) || {}, shipped = window.APP_DATA.courses.find((x) => x.id === id) || {};
-    return Content.local(c.short || shipped.short || c.name);
-  };
+  // "Economics" for the facts line under a card, where the course's full name does not fit.
+  const courseShort = (id) => { const c = COURSE(id) || {}; return Content.local(c.short || c.name); };
   const compact = () => S.wc === 'compact';
   const medium = () => S.wc === 'medium';
   const wide = () => !compact() && !medium();
@@ -63,7 +60,7 @@
   // A card's flags, in the signature sheet's fixed order (section c). Source changed: one of the
   // card's passages comes from a source with a newer version (the check itself, T12, is not built).
   const cardFlags = (card) => [
-    Domain.isCheckDue(card, TODAY) && 'checkDue',
+    Domain.isCheckDue(card, TODAY()) && 'checkDue',
     card.anchors.some((a) => { const p = P(a); return p && SRC(p.sourceId).newVersion; }) && 'sourceChanged',
     card.setByStudent && 'setByYou',
   ].filter(Boolean);
@@ -80,12 +77,15 @@
     if (p.missed) { const m = Content.local(p.missed); p.missed = m === p.missed ? m.charAt(0).toLowerCase() + m.slice(1) : m; }
     return t('why.' + h.why.key, p);
   };
-  // English course content (card questions, titles, canned model output) inside Chinese UI text:
-  // marked lang="en", so it keeps Latin glyphs (apostrophes, quotes) and a Latin voice in
-  // screen readers. Text with Chinese characters is left as it is.
+  // Course content and the student's words can be in the other language than the UI: card questions and
+  // canned model output in English, notes in Chinese. They are marked with their language, so they keep
+  // its glyphs (apostrophes, quotes) and its voice in screen readers. In an English sentence that quotes
+  // Chinese, only the Chinese is marked.
   const hasCjk = (s) => /[\u3400-\u9fff]/.test(String(s ?? ''));
-  const enAttr = (s) => (hasCjk(s) ? '' : ' lang="en"');
-  const en = (s) => (hasCjk(s) ? esc(s) : `<span lang="en">${esc(s)}</span>`);
+  const enAttr = (s) => (!hasCjk(s) ? ' lang="en"' : I18n.lang === 'zh' ? '' : ' lang="zh"');
+  const en = (s) => (!hasCjk(s) ? `<span lang="en">${esc(s)}</span>` : I18n.lang === 'zh' ? esc(s)
+    : esc(s).replace(/[\u3400-\u9fff][\s\S]*[\u3400-\u9fff][，。；：！？、）]*|[\u3400-\u9fff]/, '<span lang="zh">$&</span>'));
+  const langOf = (p) => p.lang || 'en'; // the language a passage is written in
   const owner = (name) => (name === 'You' ? t('common.you') : name); // the student is stored as "You"
   // A source's kind ("Course reader, English"): worded in the UI language when the data names it.
   const srcDetail = (s) => (s.detailKey ? t(s.detailKey, s.detailP || {}) : esc(s.detail));
@@ -109,15 +109,16 @@
   const ui = (k) => (S.ui[k] = S.ui[k] || {});
   // Help-ladder progress per card (or per passage question, "ask-<pid>"): levels opened, the
   // saved attempt and self-explanation. It lives in the data, so it survives navigation and
-  // reloads, and belongs to the day it was opened (a later review starts the ladder again).
+  // reloads, and belongs to the day it was opened: a later review starts the ladder again, and what was
+  // written stands in the records.
   const helpOf = (id) => {
-    const h = (S.data.help = S.data.help || {})[id];
-    return h && h.date === TODAY ? h : (S.data.help[id] = { date: TODAY, opened: 0, attempt: '', se: '' });
+    const h = S.data.help[id];
+    return h && h.date === TODAY() ? h : (S.data.help[id] = { date: TODAY(), opened: 0, attempt: '', se: '' });
   };
   // The order of Today's list for this visit. A card that a check or a teach-back moves out of the
   // queue keeps its number in the review (reset on nav).
   const todayIds = () => {
-    const q = Domain.queue(S.data.cards, TODAY).map((c) => c.id);
+    const q = Domain.queue(S.data.cards, TODAY()).map((c) => c.id);
     S.todayOrder = [...new Set([...(S.todayOrder || []).filter((id) => CARD(id)), ...q])];
     return S.todayOrder;
   };
@@ -144,7 +145,8 @@
     { id: 'library', label: 'nav.library' },
     { id: 'projects', label: 'nav.projects' },
   ];
-  const destOf = (r) => ({ today: 'today', card: r.from || 'today', progress: 'library', library: 'library', reader: 'library', ask: 'library', projects: 'projects', project: 'projects' }[r.name] || null);
+  // The section a route belongs to; none for Settings and the pages under it.
+  const destOf = (r) => { const { dest = null } = ROUTES[r.name] || {}; return typeof dest === 'function' ? dest(r) : dest; };
 
   const nav = (cls = '') => `<nav class="nav ${cls}" aria-label="${t('nav.main')}">${DEST.map((d) => `<button data-act="nav" data-to="${d.id}"${destOf(S.route) === d.id ? ' aria-current="page"' : ''}>${t(d.label)}</button>`).join('')}</nav>`;
   // The masthead: the page's name, the date or a count beside it, Add and Settings, and from
@@ -189,7 +191,7 @@
   // The facts under a headline, in one line. first: markup that is an item of its own (a state).
   const facts = (list, first = '') => `<span class="facts">${first}${list.filter(Boolean).map((x) => `<span>${x}</span>`).join('')}</span>`;
   const courseName = (c) => words(en(Content.local(c.name)));
-  const choice = (label, act, items, cur) => `<div class="optrow" role="group" aria-label="${esc(label)}">${items.map(([v, l]) => `<button class="chip ${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+  const choice = (label, act, items, cur) => `<div class="optrow" role="group" aria-label="${esc(label)}">${items.map(([v, l]) => `<button class="chip ${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}" data-word="${l}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
 
   // =====================================================================
   // TODAY: the front page
@@ -198,13 +200,13 @@
   // column, then the cards already reviewed today. On wide windows a card opens beside the page,
   // which folds to an index: one column of headlines, the open one marked.
   function frontPage(open) {
-    const q = Domain.queue(S.data.cards, TODAY), dueIds = new Set(q.map((c) => c.id));
+    const q = Domain.queue(S.data.cards, TODAY()), dueIds = new Set(q.map((c) => c.id));
     // Due cards keep this visit's order. A card that moved out of the queue joins the reviewed ones.
     const order = todayIds(), due = order.filter((id) => dueIds.has(id)).map(CARD);
-    const seen = (c) => { const r = (S.data.review || {})[c.id]; return order.includes(c.id) || (r && r.date === TODAY && r.page !== 'ask'); };
+    const seen = (c) => { const r = S.data.review[c.id]; return order.includes(c.id) || (r && r.date === TODAY() && r.page !== 'ask'); };
     const done = S.data.cards.filter((c) => !dueIds.has(c.id) && seen(c));
     const row = (c, isDue, cls = '', after = '') => `<li class="${cls}" data-mk="today:${c.id}" data-m="item"><button class="row" data-act="open-card" data-card="${c.id}"${open && open.id === c.id ? ' aria-current="true"' : ''}>
-        <span class="head">${words(en(Content.local(isDue && c.check && Domain.isCheckDue(c, TODAY) ? c.check.prompt : c.text)))}</span><span class="facts">${mastery(c.state, 'todayst:' + c.id)}<span>${esc(courseShort(c.courseId))}</span></span></button>${after}</li>`;
+        <span class="head">${words(en(Content.local(isDue && c.check && Domain.isCheckDue(c, TODAY()) ? c.check.prompt : c.text)))}</span><span class="facts">${mastery(c.state, 'todayst:' + c.id)}<span>${esc(courseShort(c.courseId))}</span></span></button>${after}</li>`;
     const head = (label, n) => `<h2 class="sect">${label}<span>${t('lib.countCards', { n })}</span></h2>`;
     const [lead, ...rest] = due;
     const start = open || !lead ? '' : `<button class="btn filled" data-act="open-card" data-card="${lead.id}" id="start-review">${t('today.startReview')}</button>`;
@@ -219,7 +221,7 @@
       ${src0 ? `<button class="btn outlined" data-act="open-source" data-src="${src0.id}" data-page="${ds.page}">${t('today.continue')}</button>` : `<button class="btn outlined" data-act="nav" data-to="library">${t('today.openLibrary')}</button>`}</div>`;
   }
   function today() {
-    const head = masthead(t('nav.today'), I18n.dateLong(TODAY));
+    const head = masthead(t('nav.today'), I18n.dateLong(TODAY()));
     const open = wide() && S.route.cardId && CARD(S.route.cardId);
     if (!open) return shell(page('today', head, frontPage()));
     return beside(head, 'today', frontPage(open), `[data-card="${open.id}"]`, Review.view(open, { pane: true }));
@@ -251,7 +253,7 @@
     // Once saved, the explanation stands in place of the field, as the student's own text.
     const selfExplain = opened >= 4 ? `<section class="subsec"><h3 class="tb-h lg">${t('help.seTitle')}</h3>
       ${help.se ? `<p data-mk="se-saved:${card.id}" tabindex="-1">${t('help.seSaved', { text: en(help.se) })}</p>`
-        : `<div><div class="${tfCls('se-' + card.id)}"><label for="se-${card.id}">${t('help.seLabel')}</label><textarea id="se-${card.id}" rows="2" style="--rows:2" data-input="form" data-k="se:${card.id}" ${tfAria('se-' + card.id)} placeholder="${esc(t('help.sePh'))}">${esc(F('se:' + card.id))}</textarea>${tfSup('se-' + card.id)}</div>
+        : `<div><div class="${tfCls('se-' + card.id)}"><label for="se-${card.id}">${t('help.seLabel')}</label><textarea id="se-${card.id}" rows="2" style="--rows:2" data-input="form" data-k="se:${card.id}" ${tfAria('se-' + card.id)}>${esc(F('se:' + card.id))}</textarea>${tfSup('se-' + card.id)}</div>
       <div class="exits"><button class="btn outlined" data-act="save-se" data-card="${card.id}">${t('common.save')}</button></div></div>`}</section>` : '';
     return `<div class="block">
       <h3 class="tb-h">${t('help.title')}</h3>
@@ -259,7 +261,7 @@
       <ul class="helplist">${rows}</ul>
       ${needAttempt ? `<section class="subsec"><h3 class="tb-h lg">${t('help.attemptFirst')}</h3>
         <p>${t('help.attemptHow')}</p>
-        <div class="${tfCls('at-' + card.id)}"><label for="at-${card.id}">${t('help.attemptLabel')}</label><textarea id="at-${card.id}" rows="2" style="--rows:2" data-input="attempt-text" data-card="${card.id}" ${tfAria('at-' + card.id)} placeholder="${esc(t('help.attemptPh'))}">${esc((ui('attemptText'))[card.id] || '')}</textarea>${tfSup('at-' + card.id)}</div>
+        <div class="${tfCls('at-' + card.id)}"><label for="at-${card.id}">${t('help.attemptLabel')}</label><textarea id="at-${card.id}" rows="2" style="--rows:2" data-input="attempt-text" data-card="${card.id}" ${tfAria('at-' + card.id)}>${esc((ui('attemptText'))[card.id] || '')}</textarea>${tfSup('at-' + card.id)}</div>
         <div class="exits"><button class="btn outlined" data-act="save-attempt" data-card="${card.id}">${t('help.saveAttempt')}</button></div></section>` : ''}
       ${attempt ? `<p data-mk="attempt-saved:${card.id}" tabindex="-1">${t('help.yourAttempt', { text: en(attempt) })}</p>` : ''}
       ${selfExplain}
@@ -326,7 +328,7 @@
   function library() {
     const tab = S.route.tab || 'sources', items = LIB[tab].items();
     const head = masthead(t('nav.library'), t(LIB[tab].count, { n: items.length })), list = libraryList(tab, items);
-    const s = tab === 'sources' && SRC(S.route.sourceId), g = tab === 'glossary' && S.data.glossary.find((x) => x.id === S.route.termId);
+    const s = tab === 'sources' && SRC(S.route.sourceId), g = tab === 'glossary' && TERM(S.route.termId);
     if (wide() && s) return beside(head, 'lib:' + tab, list, `[data-src="${s.id}"]`, sourceDetail(s));
     if (wide() && g) return beside(head, 'lib:' + tab, list, `[data-g="${g.id}"]`, termDetail(g));
     return shell(page('lib:' + tab, head, list));
@@ -388,18 +390,21 @@
   const pageTranslated = (p) => (S.data.translatedPages[p.sourceId] || []).includes(p.anchor.page);
   const showsTranslation = (p) => (view() === 'both' && pageTranslated(p)) || !!(S.ui.revealed || {})[p.id];
   // Translation layer: role label once per block; exceptions per paragraph (research 08, LY-15; 03, AI-4/5)
-  // The markers are UI text, so they carry the UI language inside the Chinese paragraph.
-  function zhBlock(p, { label }) {
+  // label: the passages the role label covers, none when a label above covers this one.
+  // The markers are UI text, so they carry the UI language inside the paragraph. A Chinese original,
+  // such as the student's own notes, has an English translation.
+  function zhBlock(p, label) {
     const marks = [];
     // The role label is the same tappable tag as everywhere else, so the details open from the page too.
-    if (label) marks.push(aiTag('ai.translation', false, [p.id]));
+    if (label) marks.push(aiTag('ai.translation', false, label));
     if (p.zhEdited) {
       const showing = !!(S.ui.showOriginal || {})[p.id];
       marks.push(`<span class="tag edited">${t('ai.editedByYou')}</span><button class="linkbtn" data-act="show-ai-original" data-pid="${p.id}"${showing ? ` aria-description="${esc(t('ai.showingOriginal'))}"` : ''}>${showing ? t('ai.showYours') : t('ai.showOriginal')}</button>`);
     }
     if (p.formula) marks.push(caution('low', t('caution.formula')));
     else if (p.lowConfidence) marks.push(caution('low', p.lowConfidenceWhy ? t(p.lowConfidenceWhy.key, p.lowConfidenceWhy.p) : p.lowConfidence));
-    return `<div class="para zh zh-size" data-pid="${p.id}" data-zh="1" lang="zh">${marks.length ? `<div class="marks" lang="${uiLang()}">${marks.join('')}</div>` : ''}<span class="zt">${zhText(p)}</span></div>`;
+    const to = langOf(p) === 'zh' ? 'en' : 'zh';
+    return `<div class="para ${to}" data-pid="${p.id}" data-tr="1" lang="${to}">${marks.length ? `<div class="marks" lang="${uiLang()}">${marks.join('')}</div>` : ''}${to === 'zh' ? `<span class="zt">${zhText(p)}</span>` : esc(p.en)}</div>`;
   }
   // Side by side only when each column keeps at least 20 em (research 08, section 4).
   // Room = window - the page margins - the supporting pane; the two columns share a 32 px gutter.
@@ -416,7 +421,9 @@
     const { cls, style } = rsAttrs();
     const both = view() === 'both';
     const sbs = both && sideBySideFits();
-    let html = sbs ? `<div class="colhead"><span>${t('reader.original')}${SEP}${t('lang.en')}</span><span>${t('reader.translation')}${SEP}中文${SEP}${aiTag('ai.translation', false, ps.filter(pageTranslated).map((p) => p.id))}${SEP}${t('reader.lockedTerms', { n: S.data.glossary.filter((g) => g.locked).length })}</span></div>` : '';
+    // The translation is labelled only where there is one, and the label names every passage it covers.
+    const shownIn = (list) => list.filter(showsTranslation).map((p) => p.id), done = shownIn(ps), zh = s.language === 'zh', tongue = (l) => `${SEP}${l === 'zh' ? `<span lang="zh">${t('lang.zh')}</span>` : t('lang.en')}`;
+    let html = sbs ? `<div class="colhead"><span>${t('reader.original')}${tongue(zh ? 'zh' : 'en')}</span><span>${t('reader.translation')}${tongue(zh ? 'en' : 'zh')}${done.length ? ` ${aiTag('ai.translation', false, done)}` : ''}</span></div>` : '';
     const slides = s.type === 'slides';
     pages.forEach((pg) => {
       const pp = ps.filter((p) => p.anchor.page === pg);
@@ -430,15 +437,15 @@
       pp.forEach((p) => {
         // A slide heading that only repeats the divider ("Slide 14") is not shown twice (TY-M5).
         // The heading is course content, so it is compared with the English divider text.
-        const heading = p.heading && p.heading !== `${slides ? 'Slide' : 'Page'} ${pg}` ? `<h3 class="rsh">${esc(p.heading)}</h3>` : '';
+        const lang = langOf(p), heading = p.heading && p.heading !== `${slides ? 'Slide' : 'Page'} ${pg}` ? `<h3 class="rsh" lang="${lang}">${esc(p.heading)}</h3>` : '';
         const tr = showsTranslation(p);
         const confusedCard = S.data.cards.find((c) => c.anchors[0] === p.id && c.state === 'confused');
-        const notes = (S.data.notes || []).filter((n) => n.passageId === p.id);
+        const notes = S.data.notes.filter((n) => n.passageId === p.id);
         const pm = (confusedCard ? `<span class="pmark" title="${esc(t('reader.markedConfusing'))}">${ic('m:confused')}</span>` : '') +
           (notes.length ? `<span class="pmark" title="${esc(t('common.yourNote', { note: notes[notes.length - 1].text }))}">${ic('sticky_note_2')}</span>` : '');
-        const orig = `<p class="para tap" data-pid="${p.id}" lang="en">${pm}${markup(p)}</p>`;
-        if (sbs) html += heading + `<div class="pair ${(S.ui.pairSel === p.id) ? 'sel' : ''}">${orig}${tr ? zhBlock(p, { label: false }) : '<div></div>'}</div>`;
-        else if (tr) { html += heading + `<div class="inter">${orig}${zhBlock(p, { label: !both || !labeled })}</div>`; labeled = true; }
+        const body = pm + markup(p), orig = `<p class="para tap ${lang}" data-pid="${p.id}" lang="${lang}">${lang === 'zh' ? `<span class="zt">${body}</span>` : body}</p>`;
+        if (sbs) html += heading + `<div class="pair ${(S.ui.pairSel === p.id) ? 'sel' : ''}">${orig}${tr ? zhBlock(p) : '<div></div>'}</div>`;
+        else if (tr) { html += heading + `<div class="inter">${orig}${zhBlock(p, !both ? [p.id] : labeled ? null : shownIn(pp))}</div>`; labeled = true; }
         else html += heading + orig;
       });
     });
@@ -481,13 +488,13 @@
       const pid = (S.ui.sel && S.ui.sel.pid) || S.ui.focus || 'p4';
       const rel = S.data.ai.related[pid] || [];
       return `<p>${t('pane.relatedTo', { anchor: esc(anchorLabel(pid)) })}</p>
-        ${rel.length ? `<ul class="rel">${rel.map((r, i) => `<li><p class="facts">${src(i + 1, r)}<span>${esc(anchorLabel(r))}</span></p><p class="t-bl" lang="en">${esc(P(r).text)}</p></li>`).join('')}</ul>` : `<p>${t('empty.noRelated')}</p>`}
+        ${rel.length ? `<ul class="rel">${rel.map((r, i) => `<li><p class="facts">${src(i + 1, r)}<span>${esc(anchorLabel(r))}</span></p><p class="t-bl" lang="${langOf(P(r))}">${esc(P(r).text)}</p></li>`).join('')}</ul>` : `<p>${t('empty.noRelated')}</p>`}
         <div class="exits"><button class="btn text" data-act="snack" data-msg="snack.compare">${t('pane.compare')}</button></div>`;
     }
     if (pane === 'glossary') {
       return `<p>${t('pane.glossaryNote')}</p><ul>${S.data.glossary.map((g) => `<li class="row">${termHead(g)}<span class="def">${en(Content.local(g.definition))}</span>${g.locked ? `<span class="mark">${t('gloss.locked')}</span>` : ''}</li>`).join('')}</ul>`;
     }
-    const notes = S.data.notes || [];
+    const { notes } = S.data;
     return `${notes.length ? `<h3 class="sect">${t('pane.yourNotes')}</h3>${wordRows(notes)}` : ''}${Object.keys(S.data.highlighterMeaning).map((k) => {
       const own = S.data.annotations.filter((a) => a.color === k);
       return `<h3 class="sect"><mark class="hlkey ${k}">${esc(meaning(k))}</mark></h3>${own.length ? wordRows(own) : `<p>${t('common.none')}</p>`}`;
@@ -504,13 +511,14 @@
     return `<div class="exits">${kinds.map((k) => b[k]).join('')}</div>`;
   }
   function resultView(r) {
-    if (Review.sheets[r.kind]) return Review.sheets[r.kind](r); // a hint, a passage, about a card (review.js)
+    const { view } = sheetOf(r.kind);
+    if (view) return view(r);
     const p = r.pid && P(r.pid);
     switch (r.kind) {
       case 'confused': {
         const card = CARD(r.cardId);
         return `<div class="result"><h3>${t('res.confused')}</h3>${facts([t('res.newCard'), esc(anchorLabel(r.pid))], mastery('confused'))}
-          <div class="tf"><label for="cnote">${t('res.noteLabel')}</label><textarea id="cnote" class="grow1" rows="1"${enAttr(card.note)} data-input="card-note" data-card="${card.id}" placeholder="${esc(t('res.notePh'))}">${esc(card.note || '')}</textarea></div>
+          <div class="tf"><label for="cnote">${t('res.noteLabel')}</label><textarea id="cnote" class="grow1" rows="1"${enAttr(card.note)} data-input="card-note" data-card="${card.id}">${esc(card.note || '')}</textarea></div>
           ${helpBlock(card)}
           <div class="exits"><button class="btn outlined" data-act="open-card" data-card="${card.id}" data-from="library">${t('res.openCard')}</button></div></div>`;
       }
@@ -523,10 +531,12 @@
           <div class="exits">${g ? '' : `<button class="btn outlined" data-act="add-term" data-pid="${r.pid}" data-text="${esc(r.text)}">${t('res.addTerm')}</button>`}
           ${g || w ? `<button class="btn text" data-act="snack" data-msg="snack.correction">${t('res.wrongTr')}</button>` : ''}</div></div>`;
       }
-      case 'explain':
-        return `<div class="result"><h3>${t('res.explain')}</h3><div class="aibox"><div class="hdr">${aiTag('role.explain', false, [r.pid])}</div>
+      case 'explain': {
+        const from = S.data.ai.explainFrom[r.pid] || [r.pid];
+        return `<div class="result"><h3>${t('res.explain')}</h3><div class="aibox"><div class="hdr">${aiTag('role.explain', false, from)}</div>
           <p class="t-bm">${S.data.ai.explain[r.pid] ? en(Content.local(S.data.ai.explain[r.pid])) : t('res.explainFallback')}</p>
-          ${sourceRows([r.pid])}</div>${exits(['save', 'still', 'attach'], r)}</div>`;
+          ${sourceRows(from)}</div>${exits(['save', 'still', 'attach'], r)}</div>`;
+      }
       case 'breakdown': {
         const rows = S.data.ai.breakdown[r.pid];
         return `<div class="result"><h3>${t('res.breakdown')}</h3><div class="aibox"><div class="hdr">${aiTag('role.breakdown', false, [r.pid])}</div>
@@ -537,7 +547,6 @@
         // Questions from a reading selection start at the lowest help level (research 05, PL-4).
         const tmp = { id: 'ask-' + r.pid, ladderKey: S.data.ai.ladderByPassage[r.pid], anchors: [r.pid], state: 'new' };
         return `<div class="result"><h3>${t('res.ask')}</h3>
-          <p>${t('res.askNote')}</p>
           ${helpBlock(tmp)}${exits(['save', 'still'], r)}</div>`;
       }
       case 'calc': {
@@ -558,7 +567,7 @@
       case 'addterm': {
         // Values live in S.ui.form ("r:" keys reset with the result), so a re-render keeps edits (FC-6).
         const gz = F('r:gz', (S.data.ai.translateWord[r.text.toLowerCase()] || {}).translation || '');
-        const gd = F('r:gd', r.text.toLowerCase() === 'unit elastic' ? 'Absolute elasticity exactly equal to 1.' : '');
+        const gd = F('r:gd', r.text.toLowerCase() === 'unit elastic' ? Content.local('Absolute elasticity exactly equal to 1.') : '');
         const lock = F('r:glock', true);
         return `<div class="result"><h3>${t('res.addTerm')}</h3>
           <div class="${tfCls('gt')}"><label for="gt">${t('res.term')}</label><input id="gt" data-input="form" data-k="r:gt" ${tfAria('gt')} value="${esc(F('r:gt', r.text))}">${tfSup('gt')}</div>
@@ -598,7 +607,7 @@
         // r.role is the role label's i18n key (role.*, ai.translation). The details name the model,
         // the task, the date and the passages sent (research 03, AI-4; signature sheet, section b).
         return `<div class="result"><h3>${esc(t(r.role))}</h3>
-          <ul class="ruled">${[t('res.model', { m: esc(S.data.ai.model) }), t('res.task', { task: esc(taskText(r.role, r.anchors)) }), t('res.madeOn', { date: fmtDate(TODAY) }), t('res.termsApplied', { n: S.data.glossary.filter((g) => g.locked).length })].map((x) => `<li>${x}</li>`).join('')}</ul>
+          <ul class="ruled">${[t('res.model', { m: esc(Content.local(S.data.ai.model)) }), t('res.task', { task: esc(taskText(r.role, r.anchors)) }), t('res.madeOn', { date: fmtDate(TODAY()) }), t('res.termsApplied', { n: S.data.glossary.filter((g) => g.locked).length })].map((x) => `<li>${x}</li>`).join('')}</ul>
           ${r.anchors.length ? `<h4 class="tb-h">${t('res.passagesSent')}</h4>${sourceRows(r.anchors)}` : ''}</div>`;
       case 'capture-menu':
         return `<div class="result"><h3>${t('nav.capture')}</h3><ul class="list">${CAPTURE.map((a) => `<li><button class="li" data-act="snack" data-msg="snack.${a}"><span class="body"><span class="hd">${t(a)}</span><span class="sp">${t(a + '.sub')}</span></span></button></li>`).join('')}</ul></div>`;
@@ -621,7 +630,7 @@
       <h4 class="tb-h" id="pg-l">${t('rs.page')}</h4>
       <div class="presets" role="group" aria-labelledby="pg-l">${presets.map(([id, cls]) => `<button class="preset ${R.preset === id ? 'on' : ''}" data-act="rs-preset" data-v="${id}" aria-pressed="${R.preset === id}"><span class="swatch" aria-hidden="true">${id === 'auto' ? swatch('') + swatch('dark') : swatch(cls)}</span>${t('rs.' + id)}</button>`).join('')}</div>
       <h4 class="tb-h" id="sz-l">${t('rs.size', { n: R.size })}</h4><input type="range" class="sld" min="12" max="28" step="1" value="${R.size}" style="--p:${((R.size - 12) / 16) * 100}%" data-input="rs-size-live" data-change="rs-size" aria-labelledby="sz-l">
-      <h4 class="tb-h">${t('rs.fontLatin')}</h4>${fonts(FONT_LATIN, 'fontLatin', '', esc)}
+      <h4 class="tb-h">${t('rs.fontLatin')}</h4>${fonts(FONT_LATIN, 'fontLatin', '', en)}
       <h4 class="tb-h">${t('rs.fontCjk')}</h4>${fonts(FONT_CJK, 'fontCjk', ' lang="zh"', (f) => `<span lang="en">${esc(f)}</span> 弹性${FONT_MISSING[f] ? `<span class="fnote" lang="${uiLang()}">${esc(t(FONT_MISSING[f]))}</span>` : ''}`)}
       <h4 class="tb-h" id="lw-l">${t('rs.width')}</h4><div class="cg" role="group" aria-labelledby="lw-l">${['narrow', 'medium', 'wide'].map((m) => cbtn(R.measure === m, `data-act="rs-measure" data-v="${m}"`, t('rs.' + m))).join('')}</div>
       <div class="exits"><button class="btn outlined" data-act="go" data-to="fonttest">${t('set.compare')}</button></div></div>`;
@@ -635,7 +644,7 @@
     const a = S.data.ai.ask, general = !!S.ui.general, ids = [...new Set(a.answer.flatMap((x) => x.anchors))];
     return shell(`${topbar({ title: S.route.q || Content.local(a.q), actions: `<button class="word" data-act="ask-edit">${t('ask.edit')}</button>` })}
       <div class="scroll" data-keep-scroll="ask"><div class="listing"><div class="split wideaside"><div>
-        <div class="aibox"><div class="hdr">${aiTag('role.answer', false, ids)}<span>${t('ask.from', { n: ids.length })}</span></div>
+        <div class="aibox"><div class="hdr">${aiTag('role.answer', false, ids)}</div>
           ${a.answer.map((x) => `<p class="t-bl">${cited(Content.local(x.text), x.anchors.map((id) => src(ids.indexOf(id) + 1, id)).join(''))}</p>`).join('')}</div>
         ${exits(['save', 'still', 'attach'], { pid: ids[0], kind: 'answer' })}
         <h2 class="sect">${t('ask.sources')}</h2>${sourceRows(ids)}</div>
@@ -646,11 +655,13 @@
   }
   function progressScreen() {
     const by = S.data.courses.map((c) => ({ c, cards: S.data.cards.filter((x) => x.courseId === c.id) })).filter((x) => x.cards.length);
-    // Only real moves: a passed check or a retry that keeps the state is not a move.
-    const moved = S.data.cards.flatMap((c) => (c.history || []).filter((h) => h.date >= '2026-12-11' && h.from !== h.to).map((h) => ({ c, h }))).sort((a, b) => b.h.date.localeCompare(a.h.date));
+    // Only real moves: a passed check or a retry that keeps the state is not a move. The demo control can
+    // take the day back, so a record may carry a later date than today.
+    const weekAgo = Domain.addDays(TODAY(), -6);
+    const moved = S.data.cards.flatMap((c) => (c.history || []).filter((h) => h.date >= weekAgo && h.date <= TODAY() && h.from !== h.to).map((h) => ({ c, h }))).sort((a, b) => b.h.date.localeCompare(a.h.date));
     const confused = S.data.cards.filter((c) => c.state === 'confused').map((c) => {
-      const since = ((c.history || []).filter((h) => h.to === 'confused').slice(-1)[0] || {}).date || TODAY;
-      return { c, days: Domain.daysBetween(since, TODAY) };
+      const since = ((c.history || []).filter((h) => h.to === 'confused').slice(-1)[0] || {}).date || TODAY();
+      return { c, days: Math.max(0, Domain.daysBetween(since, TODAY())) };
     });
     const bars = (cards) => { const n = Domain.stateCounts(cards); return `<div class="bars">${Domain.STATES.map((k) => `<div class="bar"><span class="ms">${ic(UI.MASTERY[k].icon)}${stateLabel(k)}</span><span class="lp"><i style="width:${(n[k] / cards.length) * 100}%"></i></span><span class="n">${n[k]}</span></div>`).join('')}</div>`; };
     return shell(`${topbar({ title: t('nav.progress') })}<div class="scroll" data-keep-scroll="progress"><div class="listing">
@@ -664,7 +675,8 @@
   // =====================================================================
   // PROJECTS
   // =====================================================================
-  const shortName = (n) => n.replace(/^Group report: /, '').replace(/^./, (c) => c.toUpperCase()); // keeps the question mark
+  const projectName = (p) => Content.local(p.name);
+  const shortName = (p) => projectName(p).replace(/^(Group report: |小组报告：)/, '').replace(/^./, (c) => c.toUpperCase()); // keeps the question mark
   // The student's draft sentence: hyphenated compounds ("long-run") never break at their
   // hyphen, and the source numbers stay with its last word.
   const draftText = (text, cites) => {
@@ -684,10 +696,9 @@
     const tail = cut < 0 ? '' : draftText(cl.text.slice(cut), cites);
     return `<span class="claim st-${cl.status}"><span class="nowrap">${mark}${head}</span>${tail}</span>`;
   };
-  const projectFacts = (p) => facts([esc(COURSE(p.courseId).code), t('proj.due', { date: fmtDate(p.due) }), t('proj.countMembers', { n: p.members.length }), t('proj.countOpen', { n: p.questions.filter((q) => q.status !== 'resolved').length })]);
+  const projectFacts = (p) => facts([esc(COURSE(p.courseId).code), t('proj.due', { date: fmtDate(p.due) }), t('proj.countOpen', { n: p.questions.filter((q) => q.status !== 'resolved').length })]);
   function projectsList() {
-    return `<ul class="projects">${S.data.projects.map((p) => `<li><button class="row" data-act="open-project" data-project="${p.id}"${current('projectId', p.id)}><span class="head">${words(en(p.name))}</span>${projectFacts(p)}</button></li>`).join('')}</ul>
-      <p class="after">${t('proj.optional')}</p>`;
+    return `<ul class="projects">${S.data.projects.map((p) => `<li><button class="row" data-act="open-project" data-project="${p.id}"${current('projectId', p.id)}><span class="head">${words(en(projectName(p)))}</span>${projectFacts(p)}</button></li>`).join('')}</ul>`;
   }
   const exportBtn = () => `<button class="word" data-act="snack" data-msg="snack.export">${t('proj.export')}</button>`;
   function projects() {
@@ -696,13 +707,13 @@
       S.route.projectId = S.route.projectId || 'pr1'; // the first project is open from the start
       const p = S.data.projects.find((x) => x.id === S.route.projectId);
       return shell(`${head}<div class="panes"><div class="listpane"><div class="scroll">${projectsList()}</div></div>
-        <div class="detailpane"><div class="phead"><div class="ttl withact"><h2 class="title">${words(en(shortName(p.name)))}</h2>${exportBtn()}</div></div>${projectBody(p)}</div></div>`);
+        <div class="detailpane"><div class="phead"><div class="ttl withact"><h2 class="title">${words(en(shortName(p)))}</h2>${exportBtn()}</div></div>${projectBody(p)}</div></div>`);
     }
     return shell(page('projects', head, `<div class="pad">${projectsList()}</div>`));
   }
   function projectScreen() {
     const p = S.data.projects.find((x) => x.id === S.route.projectId);
-    return shell(`${topbar({ title: shortName(p.name), actions: exportBtn() })}${projectBody(p)}`);
+    return shell(`${topbar({ title: shortName(p), actions: exportBtn() })}${projectBody(p)}`);
   }
   function projectBody(p) {
     const tab = S.route.tab || (compact() ? 'board' : 'draft');
@@ -727,9 +738,9 @@
     } else if (tab === 'board') {
       // One column for each state, under each other on phones. A question made by the claim check
       // is stored as a key and the claim (q.claim), so it follows the UI language; the others are
-      // the group's own words.
-      const item = (q) => `<li class="row" data-mk="q:${q.id}" data-m="item"><span class="head" data-mk="qst:${q.id}" data-mv="${q.status}">${q.claim ? t('proj.findEvidence', { q: quote(en(q.claim)) }) : en(q.text)}</span>
-        ${facts([esc(owner(q.owner)), q.fromClaim && t('proj.fromCheck')])}
+      // the group's own words, and the sample's have a Chinese version.
+      const item = (q) => `<li class="row" data-mk="q:${q.id}" data-m="item"><span class="head" data-mk="qst:${q.id}" data-mv="${q.status}">${q.claim ? t('proj.findEvidence', { q: quote(en(q.claim)) }) : en(Content.local(q.text))}</span>
+        ${facts([en(owner(q.owner)), q.fromClaim && t('proj.fromCheck')])}
         ${q.evidence ? `<span class="facts">${chips(q.evidence)}<span>${esc(anchorLabel(q.evidence[0]))}</span></span>` : ''}
         ${q.status !== 'resolved' ? `<button class="btn text" data-act="resolve" data-q="${q.id}">${t('proj.resolve')}</button>` : ''}</li>`;
       c = `<div class="board">${['open', 'checking', 'resolved'].map((st) => {
@@ -757,7 +768,7 @@
     const go = (act, name, sub, attrs = '', end = '') => `<button class="setrow" data-act="${act}" ${attrs}><span class="body"><span class="t-bl">${name}</span><span>${sub}</span></span>${end}</button>`;
     const styles = [['openai-chat', 'Chat', 'OpenAI Chat Completions'], ['openai-resp', 'Responses', 'OpenAI Responses API'], ['anthropic', 'Anthropic', 'Anthropic Messages API']];
     return shell(`${topbar({ title: t('set.title') })}<div class="scroll" data-keep-scroll="settings"><div class="listing">
-      ${group(t('set.reading'), '', go('reading-settings', t('set.pageFonts'), [esc(S.reading.fontLatin), esc(S.reading.fontCjk), t('set.textSize', { n: S.reading.size })].join(SEP))
+      ${group(t('set.reading'), '', go('reading-settings', t('set.pageFonts'), [en(S.reading.fontLatin), en(S.reading.fontCjk), t('set.textSize', { n: S.reading.size })].join(SEP))
         + go('go', t('set.compare'), t('set.compareSub'), 'data-to="fonttest"'))}
       ${group(t('set.provider'), '', `<div class="form">
         <div class="tf"><label for="pn">${t('set.name')}</label><input id="pn" data-input="prov" data-k="name" value="${esc(pv.name)}"></div>
@@ -814,7 +825,7 @@
     if (st.i === -1) {
       body = `<p class="t-bl">${t('ft.intro')}</p>
         <h2 class="tb-h">${t('ft.with', { font: esc(A) })}</h2>
-        <div class="optrow" role="group" aria-label="${t('ft.other')}">${Object.keys(FONT_LATIN).filter((f) => f !== A).map((f) => `<button class="fontbtn ${B === f ? 'on' : ''}" data-act="ft-other" data-f="${esc(f)}" aria-pressed="${B === f}" style="font-family:${esc(FONT_LATIN[f])}">${esc(f)}</button>`).join('')}</div>
+        <div class="optrow" role="group" aria-label="${t('ft.other')}">${Object.keys(FONT_LATIN).filter((f) => f !== A).map((f) => `<button class="fontbtn ${B === f ? 'on' : ''}" data-act="ft-other" data-f="${esc(f)}" aria-pressed="${B === f}" style="font-family:${esc(FONT_LATIN[f])}">${en(f)}</button>`).join('')}</div>
         <p>${t('ft.rule')}</p>
         <div class="exits"><button class="btn filled" data-act="ft-start">${t('common.start')}</button></div>`;
     } else if (st.i < FT_PASSAGES.length) {
@@ -845,7 +856,19 @@
   // =====================================================================
   // ROUTER, OVERLAY, AFTER
   // =====================================================================
-  const ROUTES = { today, card: () => Review.screen(), library, reader, ask: askScreen, progress: progressScreen, projects, project: projectScreen, settings: settingsScreen, fonttest: fontTest };
+  // Every page by its route name, and the section it belongs to: an id from DEST or a function of the
+  // route. Other files add theirs with Screens.add.
+  const ROUTES = {
+    today: { view: today, dest: 'today' },
+    library: { view: library, dest: 'library' },
+    reader: { view: reader, dest: 'library' },
+    ask: { view: askScreen, dest: 'library' },
+    progress: { view: progressScreen, dest: 'library' },
+    projects: { view: projects, dest: 'projects' },
+    project: { view: projectScreen, dest: 'projects' },
+    settings: { view: settingsScreen },
+    fonttest: { view: fontTest },
+  };
 
   function render(state) {
     S = state;
@@ -866,37 +889,48 @@
       S.root.style.setProperty('--rv-font', `'${S.reading.fontLatin}', ${FONT_CJK[S.reading.fontCjk]}`);
       S.root.style.setProperty('--pane2-w', (PANE2_W[S.wc] || 400) + 'px');
     }
-    return (ROUTES[S.route.name] || today)();
+    return (ROUTES[S.route.name] || ROUTES.today).view();
   }
 
-  // Results that are decisions, not reading aids: modal, with a scrim (OV-11, MF-6).
-  const MODAL = ['override', 'reset', 'capture-menu', 'about', 'quiz', 'passage', 'hint'];
-  const OWN_ACTIONS = ['override', 'reset']; // these views carry their own Cancel / confirm row
-  // Forms and long results open at a taller partial height (OV-13)
-  const TALL = ['about', 'quiz', 'passage', 'confused', 'ask', 'addterm', 'note', 'calc', 'reading', 'override', 'glossary', 'notes', 'capture-menu'];
-  const inReaderPane = () => wide() && S.route.name === 'reader' && S.ui.result && !['reading', ...MODAL].includes(S.ui.result.kind);
-  const RESULT_LABEL = { about: 'rv.about', quiz: 'practice.title', hint: 'help.hint', passage: 'common.source', override: 'card.changeState', reset: 'set.reset', 'capture-menu': 'nav.capture', reading: 'reader.settings', note: 'res.note', addterm: 'res.addTerm' };
+  // Results by kind (S.ui.result.kind). A kind that needs nothing special has no entry.
+  //   label    i18n key of the name for screen readers and, without a title in the view, of the sheet
+  //   modal    a decision, not a reading aid: with a scrim (OV-11, MF-6)
+  //   own      the view carries its own Cancel / confirm row
+  //   tall     a form or a long result: opens at a taller partial height (OV-13)
+  //   long     the view's title needs the full width: it stays in the body, under the label
+  //   view(r)  draws it, for kinds that other files add with Screens.add; the rest are in resultView()
+  const SHEETS = {
+    confused: { tall: true }, ask: { tall: true }, calc: { tall: true }, glossary: { tall: true }, notes: { tall: true },
+    addterm: { label: 'res.addTerm', tall: true },
+    note: { label: 'res.note', tall: true },
+    reading: { label: 'reader.settings', tall: true },
+    override: { label: 'card.changeState', modal: true, own: true, tall: true },
+    reset: { label: 'set.reset', modal: true, own: true },
+    'capture-menu': { label: 'nav.capture', modal: true, tall: true },
+  };
+  const sheetOf = (kind) => SHEETS[kind] || {};
+  // Shown beside the text on wide windows. Reading settings have a pane of their own there.
+  const besideText = (kind) => kind !== 'reading' && !sheetOf(kind).modal;
+  const inReaderPane = () => wide() && S.route.name === 'reader' && S.ui.result && besideText(S.ui.result.kind);
   function overlay(state) {
     S = state;
     let h = '';
     const u = S.ui;
     if (u.result && !inReaderPane()) {
-      const r = u.result;
-      const label = t(RESULT_LABEL[r.kind] || 'common.result');
+      const r = u.result, { label: name = 'common.result', modal, own, tall, long } = sheetOf(r.kind);
+      const label = t(name);
       // One sheet and one dialog at a time: another result in an open sheet just takes its place.
-      if (wide() && S.route.name !== 'reader' || (wide() && MODAL.includes(r.kind))) {
-        h += `<div class="scrim" data-act="close"></div><section class="dialog" role="dialog" aria-modal="true" aria-label="${esc(label)}" data-mk="dialog" data-m="level" data-keep-scroll="dialog:${esc(r.kind)}">${resultView(r)}${OWN_ACTIONS.includes(r.kind) ? '' : `<div class="acts"><button class="btn text" data-act="close">${t('common.close')}</button></div>`}</section>`;
+      if (wide() && (S.route.name !== 'reader' || modal)) {
+        h += `<div class="scrim" data-act="close"></div><section class="dialog" role="dialog" aria-modal="true" aria-label="${esc(label)}" data-mk="dialog" data-m="level" data-keep-scroll="dialog:${esc(r.kind)}">${resultView(r)}${own ? '' : `<div class="acts"><button class="btn text" data-act="close">${t('common.close')}</button></div>`}</section>`;
       } else {
         // Standard bottom sheet: no scrim, partial height first, the source quote pinned on top.
         // Decisions open as modal sheets: a scrim, and taps outside only dismiss.
-        const modal = MODAL.includes(r.kind);
         const quote = r.text || (r.pid && P(r.pid) ? P(r.pid).text : '');
         const view = resultView(r);
         // Without a quote, the result's title moves into the header row, beside the two words that
-        // resize and close the sheet. CSS hides the original h3 only on .titled sheets. A question
-        // or a source's name needs the full width: it stays in the body, under a plain label.
-        const title = !quote && !['quiz', 'passage'].includes(r.kind) && (view.match(/^<div class="result[^"]*"><h3>([\s\S]*?)<\/h3>/) || [])[1];
-        const cls = ['sheet', TALL.includes(r.kind) && 'tall', u.sheetFull && 'fullh', title && 'titled'].filter(Boolean).join(' ');
+        // resize and close the sheet. CSS hides the original h3 only on .titled sheets.
+        const title = !quote && !long && (view.match(/^<div class="result[^"]*"><h3>([\s\S]*?)<\/h3>/) || [])[1];
+        const cls = ['sheet', tall && 'tall', u.sheetFull && 'fullh', title && 'titled'].filter(Boolean).join(' ');
         const id = `${esc(r.kind)}:${esc(r.pid || r.cardId || '')}`;
         h += `${modal ? '<div class="scrim" data-act="close"></div>' : ''}<section class="${cls}" role="dialog" ${modal ? 'aria-modal="true"' : ''} aria-label="${esc(label)}" data-mk="sheet" data-m="level">
           <div class="shead">${quote ? `<button class="squote" data-act="open-anchor" data-p="${esc(r.pid)}"><span class="sqt" lang="${/[\u3400-\u9fff]/.test(quote) ? 'zh' : 'en'}">${esc(quote)}</span></button>` : `<h2 class="stitle">${title || label}</h2>`}
@@ -919,7 +953,7 @@
   // s.text is an i18n key (with s.params), a state-change result ({ why, reason }), or
   // plain text; it is worded at render time, so a language switch rewords an open snack.
   const snackText = (s) => (s.text && typeof s.text === 'object' ? whyText(s.text) : I18n.has(s.text) ? t(s.text, s.params || {}) : String(s.text || ''));
-  const snack = (s) => `<div class="snack" role="status"><span class="stx">${esc(snackText(s))}</span><button class="word" data-act="close-snack">${t('common.ok')}</button></div>`;
+  const snack = (s) => `<div class="snack" role="status"><span class="stx">${en(snackText(s))}</span><button class="word" data-act="close-snack">${t('common.ok')}</button></div>`;
 
   // Platform text-selection toolbar with the study actions first (research 08, section 5).
   // The template only estimates the position; place() measures the rendered bar and puts it
@@ -1063,23 +1097,25 @@
     // re-sync the reader toolbar's scroll watch, so they never count as the student scrolling.
     const progScroll = (sc) => { if (sc && sc._rbSync) sc._rbSync(); };
     const scrollTo = (pid, flash) => requestAnimationFrame(() => {
-      const el = root.querySelector(`#appbody .rs [data-pid="${pid}"]:not([data-zh])`);
+      const el = root.querySelector(`#appbody .rs [data-pid="${pid}"]:not([data-tr])`);
       const sc = root.querySelector('#rs');
       if (!el || !sc) return;
-      const sheetOpen = S.ui.result && !inReaderPane();
-      sc.scrollTop += box(el, root).y - box(sc, root).y - (sheetOpen ? 16 : sc.clientHeight / 3);
+      // A third down the page, or higher when the whole paragraph would not fit there.
+      const sheetOpen = S.ui.result && !inReaderPane(), p = box(el, root), top = box(sc, root).y;
+      sc.scrollTop += p.y - top - Math.max(16, Math.min(sheetOpen ? 16 : sc.clientHeight / 3, readArea(root).b - top - p.h));
       progScroll(sc);
       if (flash) el.classList.add('flash');
     });
     // While a bottom sheet is open, pad the text so even the last paragraph can sit above it.
     const rsEl = root.querySelector('#rs');
-    if (rsEl) rsEl.style.paddingBottom = S.ui.result && !inReaderPane() ? Math.round(S.size.h * 0.5) + 'px' : '';
+    if (rsEl) rsEl.style.paddingBottom = S.ui.result && !inReaderPane() ? Math.round(S.size.h * TALL_H) + 'px' : '';
     // Original <-> Both: the paragraph the student was reading keeps its place on screen,
-    // although translations are now inserted (or removed) above it.
+    // although translations are now inserted (or removed) above it. A shorter page can end before the
+    // paragraph reaches its place, so the place is remembered, with the scroll position it got (put).
     if (rsEl && S.ui.viewAnchor) {
       const { pid, off } = S.ui.viewAnchor; delete S.ui.viewAnchor;
-      const p = rsEl.querySelector(`.para[data-pid="${CSS.escape(pid)}"]:not([data-zh])`);
-      if (p) { rsEl.scrollTop += box(p, root).y - box(rsEl, root).y - off; progScroll(rsEl); }
+      const p = rsEl.querySelector(`.para[data-pid="${CSS.escape(pid)}"]:not([data-tr])`);
+      if (p) { rsEl.scrollTop += box(p, root).y - box(rsEl, root).y - off; S.route.at = { pid, off, put: rsEl.scrollTop }; progScroll(rsEl); }
     }
     if (S.route.flash) { const pid = S.route.flash; delete S.route.flash; scrollTo(pid, true); }
     if (S.ui.scrollToPid) { const pid = S.ui.scrollToPid; delete S.ui.scrollToPid; scrollTo(pid, false); }
@@ -1105,6 +1141,7 @@
       rsEl._rbSync = () => { y = rsEl.scrollTop; };
       // The place in the text travels with the route, so a reload or a turned tablet comes back to it.
       rsEl.addEventListener('scroll', () => {
+        if (S.route.at && S.route.at.put === rsEl.scrollTop) return; // the app put it there, the student did not scroll
         clearTimeout(placeSaving);
         placeSaving = setTimeout(() => { if (rsEl.isConnected) { S.route.at = readingAt(); App.persist(); } }, 300);
       }, { passive: true });
@@ -1187,7 +1224,7 @@
     S.ui.result = r; S.ui.sel = null; S.ui.menu = null; S.ui.sheetFull = false; S.ui.dialog = null;
     clearResultForm();
     if (r.pid) S.ui.scrollToPid = r.pid;
-    if (wide() && S.route.name === 'reader' && !['reading', ...MODAL].includes(r.kind)) { S.ui.pane = 'result'; App.focusAfter(PANE_FIRST); App.render(); }
+    if (wide() && S.route.name === 'reader' && besideText(r.kind)) { S.ui.pane = 'result'; App.focusAfter(PANE_FIRST); App.render(); }
     else if (r.kind === 'confused') App.render(); // the new confusion marker shows in the text at once
     else { App.renderOverlay(); if (r.pid) after(S, S.root); }
   };
@@ -1204,11 +1241,11 @@
   const firstSentence = (pid) => { const f = P(pid).text.split(/(?<=\.)\s/)[0]; return quote(f.length > 90 ? f.slice(0, 88) + '…' : f); };
   const cardBase = (pid, text, note) => {
     const p = P(pid);
-    return { id: 'c' + (S.data.cards.length + 1) + '-' + pid, courseId: SRC(p.sourceId).courseId, type: 'question', text, note: note || '', anchors: [pid], state: 'new', origin: 'student', edited: false, due: TODAY, ladderKey: S.data.ai.ladderByPassage[pid] || null, history: [] };
+    return { id: Store.newId('c'), courseId: SRC(p.sourceId).courseId, type: 'question', text, note: note || '', anchors: [pid], state: 'new', origin: 'student', edited: false, due: TODAY(), ladderKey: S.data.ai.ladderByPassage[pid] || null, history: [] };
   };
   // "I don't get this": a confusion card, marked confused at once (T2).
   const newCardFromPassage = (pid, note) => {
-    const { card } = Domain.transition(cardBase(pid, t('card.passageIDontGet', { q: firstSentence(pid) }), note), { type: 'mark-confused' }, TODAY);
+    const { card } = Domain.transition(cardBase(pid, t('card.passageIDontGet', { q: firstSentence(pid) }), note), { type: 'mark-confused' }, TODAY());
     S.data.cards.push(card);
     App.log('card-created', { card: card.id, passage: pid });
     return card;
@@ -1217,7 +1254,7 @@
   const SAVED_AS = { answer: () => S.route.q || S.data.ai.ask.q, explain: (pid) => t('card.savedExplain', { q: firstSentence(pid) }), breakdown: (pid) => t('card.savedBreakdown', { q: firstSentence(pid) }), calc: (pid) => t('card.savedCalc', { q: firstSentence(pid) }), ask: (pid) => t('card.savedAsk', { q: firstSentence(pid) }) };
   const newSavedCard = (pid, kind) => {
     const card = cardBase(pid, (SAVED_AS[kind] || SAVED_AS.explain)(pid));
-    card.history = [{ date: TODAY, from: 'new', to: 'new', event: 'save', reason: 'Saved by you from a result, with its source anchors.', why: { key: 'saved', p: {} } }];
+    card.history = [{ date: TODAY(), from: 'new', to: 'new', event: 'save', reason: 'Saved by you from a result, with its source anchors.', why: { key: 'saved', p: {} } }];
     S.data.cards.push(card);
     App.log('card-created', { card: card.id, passage: pid, from: kind || 'result' });
     return card;
@@ -1226,12 +1263,12 @@
   // The place in the text: the first paragraph on screen and its offset.
   const readingAt = () => {
     const rs = document.getElementById('rs'), top = rs && box(rs, S.root).y;
-    const p = rs && [...rs.querySelectorAll('.para[data-pid]:not([data-zh])')].find((x) => box(x, S.root).b > top + 1);
+    const p = rs && [...rs.querySelectorAll('.para[data-pid]:not([data-tr])')].find((x) => box(x, S.root).b > top + 1);
     return p ? { pid: p.dataset.pid, off: box(p, S.root).y - top } : undefined;
   };
   // Before a render that re-wraps the reading column (Original / Both, the supporting pane
   // opening or closing): after() puts the paragraph back, so what is being read keeps its place.
-  const anchorReading = () => { S.ui.viewAnchor = readingAt(); };
+  const anchorReading = () => { const { at } = S.route, rs = document.getElementById('rs'); S.ui.viewAnchor = at && rs && at.put === rs.scrollTop ? at : readingAt(); };
 
   const act = {
     // Each destination comes back where the student left it (route and scroll, app.js).
@@ -1268,10 +1305,10 @@
       if (wide() && (el.dataset.from || 'today') === 'today' && S.route.name === 'today') { S.route = { name: 'today', cardId: id }; S.ui = {}; App.render(); return; }
       if (el.dataset.replace && S.route.name === 'card') { S.route = Object.assign({}, S.route, { cardId: id }); S.ui = {}; App.render(); return; }
       const from = el.dataset.from || 'today';
-      const queue = Domain.queue(S.data.cards, TODAY).map((c) => c.id);
+      const queue = Domain.queue(S.data.cards, TODAY()).map((c) => c.id);
       App.go('card', { cardId: id, from, queue: from === 'today' && queue.includes(id) ? queue : undefined });
     },
-    'open-source'(el) { SRC(el.dataset.src).lastOpened = TODAY; App.go('reader', { sourceId: el.dataset.src, page: el.dataset.page ? Number(el.dataset.page) : undefined }); App.log('open-source', { source: el.dataset.src }); },
+    'open-source'(el) { SRC(el.dataset.src).lastOpened = TODAY(); App.go('reader', { sourceId: el.dataset.src, page: el.dataset.page ? Number(el.dataset.page) : undefined }); App.log('open-source', { source: el.dataset.src }); },
     'pick-source'(el) { S.route = Object.assign({}, S.route, { sourceId: el.dataset.src }); App.render(); },
     'pick-term'(el) { S.route = Object.assign({}, S.route, { termId: el.dataset.g }); App.render(); },
     'open-project'(el) { if (wide()) { const switching = S.route.name !== 'projects'; S.history = []; S.route = { name: 'projects', projectId: el.dataset.project, tab: el.dataset.tab }; S.ui = {}; App.render({ nav: switching ? 'through' : null }); } else App.go('project', { projectId: el.dataset.project, tab: el.dataset.tab }); },
@@ -1289,7 +1326,7 @@
     'lib-sort'(el) { S.route = Object.assign({}, S.route, { sort: el.dataset.v }); App.render(); },
     'lib-filter'(el) { S.route = Object.assign({}, S.route, { filter: el.dataset.v }); App.render(); },
     'gloss-open'(el) { S.ui.glossOpen = S.ui.glossOpen === el.dataset.g ? null : el.dataset.g; App.render(); },
-    'gloss-lock'(el) { const g = S.data.glossary.find((x) => x.id === el.dataset.g); g.locked = !g.locked; App.render(); App.snack(g.locked ? 'snack.termLocked' : 'snack.termUnlocked', { t: quote(g.translation) }); },
+    'gloss-lock'(el) { const g = TERM(el.dataset.g); g.locked = !g.locked; App.render(); App.snack(g.locked ? 'snack.termLocked' : 'snack.termUnlocked', { t: quote(g.translation) }); },
     // The typed query travels with the route, so the Answer screen shows what was asked.
     // The Library route keeps the typed text too, so Back returns to the search as it was.
     ask() {
@@ -1362,7 +1399,7 @@
       if (k === 'addterm') { openResult({ kind: 'addterm', pid, text: text || (P(pid).terms || [''])[0] }); return; }
       // From the page menu these cover the whole source: a titled sheet, no paragraph quote.
       if (k === 'related' || k === 'notes') { if (wide()) { anchorReading(); S.ui.pane = k; S.ui.sel = null; App.focusAfter(PANE_FIRST); App.render(); } else openResult({ kind: k, pid: m.kind === 'reader' ? undefined : pid }); return; }
-      if (k === 'hl-y') { S.data.annotations.push({ id: 'a' + Date.now(), passageId: pid, color: 'y', quote: text || P(pid).text.split(/(?<=\.)\s/)[0] }); S.ui.sel = null; App.render(); App.snack('snack.highlighted', { m: quote(meaning('y')) }); return; }
+      if (k === 'hl-y') { S.data.annotations.push({ id: Store.newId('a'), passageId: pid, color: 'y', quote: text || P(pid).text.split(/(?<=\.)\s/)[0] }); S.ui.sel = null; App.render(); App.snack('snack.highlighted', { m: quote(meaning('y')) }); return; }
       if (k === 'find') { App.renderOverlay(); App.snack('snack.find'); return; }
       if (k === 'copy') {
         // The clipboard API first; the older copy command on the live selection as a fallback.
@@ -1389,7 +1426,7 @@
       if (!term) { fieldFail('gt', 'err.term'); return; }
       if (!translation) { fieldFail('gz', 'err.termZh'); return; }
       const locked = document.getElementById('glock').checked;
-      S.data.glossary.push({ id: 'g' + (S.data.glossary.length + 1), term, translation, definition: value('gd'), field: 'Economics', anchors: [el.dataset.pid], locked });
+      S.data.glossary.push({ id: Store.newId('g'), ...Store.placeOf(S.data, el.dataset.pid), term, translation, definition: value('gd'), anchors: [el.dataset.pid], locked });
       closeResult(); App.render(); App.snack(locked ? 'snack.termLockedNew' : 'snack.termAdded', { t: quote(term) });
     },
     // The typed note is kept on the passage; an empty note is not "saved" (MF-1).
@@ -1401,7 +1438,7 @@
         const f = document.getElementById('nt'); if (f) f.focus();
         return;
       }
-      (S.data.notes = S.data.notes || []).push({ id: 'n' + Date.now(), passageId: el.dataset.pid, text, date: TODAY });
+      S.data.notes.push({ id: Store.newId('n'), passageId: el.dataset.pid, text, date: TODAY() });
       App.log('note', { passage: el.dataset.pid });
       closeResult(); App.render(); App.snack('snack.noteSaved');
     },
@@ -1413,7 +1450,7 @@
       // second press cannot add a duplicate record.
       helpOf(id).se = text;
       if (S.ui.form) delete S.ui.form['se:' + id];
-      S.data.sessions.push({ card: id, event: 'self-explain', text, date: TODAY });
+      S.data.sessions.push({ card: id, event: 'self-explain', text, date: TODAY() });
       App.focusAfter(`[data-mk="se-saved:${id}"]`);
       rerenderResult(); App.persist();
       App.snack('snack.seSaved');
@@ -1437,7 +1474,7 @@
       if (st !== 'next') { App.snack(st === 'needs-attempt' ? 'err.ladderAttempt' : 'err.ladderOrder'); return; }
       help.opened += 1;
       const card = CARD(id);
-      S.data.sessions.push({ card: id, event: 'help', level: Domain.LADDER[lvl].name, date: TODAY, t: Date.now() });
+      S.data.sessions.push({ card: id, event: 'help', level: Domain.LADDER[lvl].name, date: TODAY(), t: Date.now() });
       App.log('ladder-open', { card: card ? id : null, level: lvl, passage: card ? card.anchors[0] : id.replace('ask-', '') });
       // Focus goes to the help that just opened, not back to the top of the page.
       App.focusAfter(`[data-mk="hout:${id}:${lvl}"]`);
@@ -1450,10 +1487,10 @@
       helpOf(id).attempt = text;
       const card = CARD(id);
       if (card) {
-        const { card: c2, reason, why } = Domain.transition(card, { type: 'attempt' }, TODAY);
+        const { card: c2, reason, why } = Domain.transition(card, { type: 'attempt' }, TODAY());
         if (reason) { updateCard(c2); App.snack({ why, reason }); }
       }
-      S.data.sessions.push({ card: id, event: 'attempt', date: TODAY });
+      S.data.sessions.push({ card: id, event: 'attempt', text, date: TODAY() });
       // Next: the level the attempt unlocked
       App.focusAfter(`button[data-act="ladder"][data-card="${id}"]`, `[data-mk="attempt-saved:${id}"]`);
       rerenderResult(); App.persist();
@@ -1465,9 +1502,9 @@
       const i = Number(el.dataset.i);
       S.ui.answer = Object.assign({}, S.ui.answer, { [item.id]: i });
       const card = CARD(item.cardId);
-      const { card: c2, reason, why } = Domain.transition(card, { type: 'attempt' }, TODAY);
+      const { card: c2, reason, why } = Domain.transition(card, { type: 'attempt' }, TODAY());
       if (reason) { updateCard(c2); App.snack({ why, reason }); }
-      S.data.sessions.push({ card: card.id, event: 'practice', correct: i === item.answer, date: TODAY });
+      S.data.sessions.push({ card: card.id, event: 'practice', correct: i === item.answer, date: TODAY() });
       App.focusAfter('#quiz-why'); // the option just used is disabled now
       App.render();
     },
@@ -1477,7 +1514,7 @@
       const to = S.ui.result && S.ui.result.pick;
       closeResult();
       if (!to || to === card.state) { App.render(); return; }
-      const { card: c2, reason, why } = Domain.transition(card, { type: 'override', to, why: 'Disputed by the student' }, TODAY);
+      const { card: c2, reason, why } = Domain.transition(card, { type: 'override', to, why: 'Disputed by the student' }, TODAY());
       if (reason) updateCard(c2);
       App.render(); if (reason) App.snack({ why, reason });
     },
@@ -1487,7 +1524,7 @@
     'claim-check'(el) { S.data.projects.find((x) => x.id === el.dataset.project).checked = true; App.log('claim-check', {}); App.render(); },
     'claim-question'(el) {
       const p = S.data.projects[0]; const d = p.draft.find((x) => x.id === el.dataset.d); const cl = d.claims[Number(el.dataset.i)];
-      p.questions.unshift({ id: 'q' + (p.questions.length + 1), text: `Find evidence: ${quote(cl.text)}`, claim: cl.text, owner: 'You', status: 'open', fromClaim: true });
+      p.questions.unshift({ id: Store.newId('q'), text: `Find evidence: ${quote(cl.text)}`, claim: cl.text, owner: 'You', status: 'open', fromClaim: true });
       App.render(); App.snack('snack.questionAdded');
     },
     'claim-search'(el) {
@@ -1570,7 +1607,34 @@
     general(el) { S.ui.general = el.checked; App.snack(el.checked ? 'snack.generalOn' : 'snack.generalOff'); },
   };
 
-  // What review.js builds on.
-  const kit = { TODAY, CARD, P, en, courseShort, backBtn, closeBtn, optMark, whyText, anchorLabel, rsAttrs, cited, helpOf, ladderFor, keyPointsFor, followUpFor, todayIds, updateCard, shell, topbar };
-  window.Screens = { kit, render, overlay, snack, after, act, input, change, onSelection, place, destOf, backTo };
+  // ---------- for other files ----------
+  // A new file draws with Screens.kit and brings in its parts with one call after this script:
+  //   Screens.add({
+  //     routes: { name: { view: () => html, dest: 'library' } },
+  //     sheets: { kind: { view: (r) => html, label: 'some.key', modal: true } }, // shown by openResult({ kind })
+  //     act: { 'data-act name'(el) {} }, input: {}, change: {},
+  //   });
+  // A name that is taken is a mistake, so it stops the page instead of replacing the first one.
+  function add(parts) {
+    const tables = { routes: ROUTES, sheets: SHEETS, act, input, change };
+    Object.entries(parts).forEach(([kind, entries]) => Object.entries(entries).forEach(([name, x]) => {
+      if (tables[kind][name]) throw new Error(`Screens.add: ${kind} "${name}" exists already`);
+      tables[kind][name] = x;
+    }));
+  }
+  const kit = {
+    // the day, the records, the window
+    TODAY, P, SRC, CARD, TERM, COURSE, updateCard, compact, medium, wide,
+    // pages and their parts
+    shell, page, masthead, topbar, beside, inPane, group, facts, tabBar, choice, cbtn, optMark, backBtn, closeBtn,
+    // words, sources and lists
+    en, enAttr, langOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, termHead, whyText, rsAttrs,
+    // fields that keep their value and show their error in place: data-input="form" data-k="key"
+    F, tfCls, tfAria, tfSup, fieldFail,
+    // sheets and panes
+    openResult, rerenderResult, closeResult, PANE_FIRST, anchorReading, announce,
+    // help and the review
+    helpOf, ladderFor, keyPointsFor, followUpFor, todayIds,
+  };
+  window.Screens = { kit, add, names: (kind) => Object.keys({ routes: ROUTES, sheets: SHEETS }[kind]), render, overlay, snack, after, act, input, change, onSelection, place, destOf, backTo };
 })();

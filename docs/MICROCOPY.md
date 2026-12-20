@@ -2,7 +2,7 @@
 
 This is the word list for the study app's interface (the "chrome"): labels, buttons, headings, states, messages and the help text around them. The prototype reads it from `prototype/js/i18n.js`. That file has one row per string, with the same keys, in the same order and under the same section headings as the tables below. The English column is the base English, en-SG. The few strings that differ in US English are in the table at the end, which matches the `US` map in the same file. Change both files together.
 
-Course content is not in this list. Some of it is never translated: source passages, quotes from them, passage headings, source titles, project drafts, member names, and anything the student or a group member types. These stay as they were written or imported (`prototype/js/data.js`), because the student has to match them to a file or a lecture. A translation of a passage is a separate, labelled layer in the reader. The rest has a Chinese version in `prototype/js/content-zh.js`, shown when the interface is Chinese: course names, card questions, key points, practice questions, hints, explanations and other AI output, and glossary definitions. In those, the English technical term follows the Chinese in brackets at its first use. The glossary always shows the English and the Chinese term. If a Chinese sentence quotes English content, the content is marked `lang="en"`, so it keeps Latin glyphs and an English voice in screen readers.
+Course content is not in this list. Some of it is never translated: source passages, quotes from them, passage headings, source titles, project drafts, member names, and anything the student or a group member types. These stay as they were written or imported (`prototype/js/data.js`), because the student has to match them to a file or a lecture. A translation of a passage is a separate, labelled layer in the reader. The rest has a Chinese version in `prototype/js/content-zh.js`, shown when the interface is Chinese: course names, the sample project’s name and questions, card questions, key points, practice questions, hints, explanations and other AI output, and glossary definitions. In those, the English technical term follows the Chinese in brackets at its first use. The glossary always shows the English and the Chinese term. If a Chinese sentence quotes English content, the content is marked `lang="en"`, so it keeps Latin glyphs and an English voice in screen readers.
 
 ## Rules
 
@@ -56,7 +56,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 14. **A space between Chinese and Latin letters or digits:** 第 113 页, AI 翻译, ECON 1101 · 概念, 4 张卡片. There is no space next to full-width punctuation: “没看懂”。 The strings are written this way. Where a placeholder meets the text around it, `t()` adds the space at run time, because a value such as a title, a time or a count can start or end with either script. It never changes the inside of a value: quotes of the student's writing stay exactly as written.
 15. **Full-width punctuation in Chinese sentences:** ，。：；？（）, also after an English word: 弹性（elasticity）. Half-width punctuation is used only inside Latin text, numbers and code. Quotes are “” (and ‘’ inside them), never 「」, because they are the mainland norm.
 16. **Source titles take 《》 in a Chinese sentence:** 翻译《Chapter 5: Elasticity》第 114 页. They are not used in a list row or a top bar, where the title stands alone, or in an anchor label such as "Chapter 5: Elasticity，第 113 页".
-17. **Ellipsis.** Use …… (two characters) in Chinese prose and in placeholders that invite a sentence (我不明白为什么……). Use … (one character) only on a label that opens a further choice (添加到…), matching the English. English always uses the single character "…".
+17. **Ellipsis.** Use …… (two characters) in Chinese prose and in a label that invites a sentence (用自己的话讲讲看……). Use … (one character) only on a label that opens a further choice (添加到…), matching the English. English always uses the single character "…".
 18. **No full stop on short labels:** buttons, chips, tabs, headings and field labels. Sentences in help text and messages end with 。 in Chinese and "." in English.
 19. **Separator.** " · " between items in a meta line, in both languages (no-break space before it): 练习中 · 练习 · ECON 1101.
 20. **Emphasis is weight 700, used sparingly.** Never slant Chinese characters, and never underline for emphasis in either language: a dotted underline in the reader means a locked term, and a plain underlined word is a control. Do not emphasise with 「」, dots under characters or extra letter spacing.
@@ -67,11 +67,12 @@ These rules apply to every row. A row's notes record only the choices the rules 
 - **Questionnaire items are drafts.** Rows in the student test section that translate the VisAWI-S, its instructions, anchors and the difficulty item are **unvalidated drafts**. They need forward and back-translation by two independent translators, and reconciliation, before any study uses the Chinese version. Until then, run the questionnaire in English or report the Chinese results as exploratory.
 - **What stays English.** Leave these in English and keep them out of this list:
   - the prototype's harness bar;
-  - the moderator's text in the student test panel;
+  - the text of the test panel, except what the participant reads;
   - the font names;
   - the API style names (Chat, Responses, Anthropic);
-  - the model name;
+  - the name of a real model. The sample data only describes its model, and that text is translated;
   - the stored history reasons in English, which are kept for logs; the interface shows the translated `why.*` rows instead.
+- **No example text in an empty field.** The label says what to write. Only the search field shows its name inside, because it has no label above it.
 - **Placeholders** are written `{name}`. Never translate a placeholder name. Never build a sentence by joining two rows: give the whole sentence its own row, because word order differs.
 - **Blank notes.** A blank note means a direct rendering with no alternative worth recording. The section heading says where the row is used.
 - **Motion keys never carry text.** Elements are keyed by ids, so switching language does not re-run entrance animations.
@@ -212,7 +213,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | key | English | 中文 | notes |
 |---|---|---|---|
 | `help.title` | Help | 分级提示 | Heading over the ladder: hints in levels. 提示 alone is level 1. Rejected: 求助 (reads as asking a person for rescue). |
-| `help.hint.desc` | One sentence, no answer | 一句话，不给答案 |  |
+| `help.hint.desc` | Points the way, no answer | 指个方向，不给答案 |  |
 | `help.pointer.desc` | Your own passages on this | 你的资料里讲到这一点的段落 |  |
 | `help.step.desc` | Only the next step | 只给出下一步 |  |
 | `help.full.desc` | A complete answer with sources | 完整的答案，附出处 |  |
@@ -224,12 +225,10 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `help.attemptFirst` | Your attempt first | 先写写你的想法 | 想法, not 尝试: 尝试 as a noun is translated English. |
 | `help.attemptHow` | Write your best answer, or the point where you get stuck. Levels 3 and 4 open after this. | 写下你的答案，或者卡在哪里。写完就能看第 3、4 级。 |  |
 | `help.attemptLabel` | Attempt | 你的想法 |  |
-| `help.attemptPh` | I think it changes because… | 我觉得它会变，是因为…… | Placeholder. Chinese prose uses the six-dot ellipsis. |
 | `help.saveAttempt` | Save attempt | 保存 |  |
 | `help.yourAttempt` | Your attempt: `{text}` | 你的想法：`{text}` |  |
 | `help.seTitle` | Now explain one step of it in your own words | 现在用自己的话讲一讲其中一步 | Self-explanation after Full explanation. |
 | `help.seLabel` | One step, your words | 用自己的话讲一步 |  |
-| `help.sePh` | The percentage change is bigger at the top because… | 越靠近上端，百分比变化越大，是因为…… |  |
 | `help.seSaved` | Saved with this card: `{text}` | 已随卡片保存：`{text}` |  |
 
 ## Practice
@@ -289,7 +288,6 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `res.confused` | What don’t you see? | 哪里没看懂？ | Sheet after I don’t get this. |
 | `res.newCard` | New card | 新卡片 |  |
 | `res.noteLabel` | Optional, one sentence | 选填，一句话 |  |
-| `res.notePh` | I don’t see why… | 我不明白为什么…… |  |
 | `res.openCard` | Open card | 打开卡片 |  |
 | `res.translation` | Translation | 翻译 |  |
 | `res.fromGlossary` | From your glossary | 来自你的术语表 |  |
@@ -303,7 +301,6 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `res.whatItDoes` | What it does | 作用 |  |
 | `res.breakdownFew` | No breakdown for this sentence yet. | 这句话还没有拆解。 | In place of a breakdown. |
 | `res.ask` | Ask about this passage | 就这一段提问 |  |
-| `res.askNote` | Questions from your reading start with a hint. Open more only if you need it. | 阅读时提的问题会先给提示，需要时再看更多。 |  |
 | `res.calc` | Calculate | 计算 |  |
 | `res.calcSelect` | Select a formula or numbers first. | 请先选中公式或数字。 |  |
 | `res.computed` | Computed by the app | 由应用计算 | The model reads the expression; the app does the arithmetic. |
@@ -386,7 +383,6 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `reader.original` | Original | 原文 | View switch, and the column head in side by side. |
 | `reader.both` | Both | 双语 | View switch. Rejected: 对照 (needs 中英 in front to be clear), 两者 (literal). |
 | `reader.translation` | Translation | 译文 | Column head in side by side. |
-| `reader.lockedTerms` | `{n}` locked term / `{n}` locked terms | `{n}` 个锁定译法 | Count: n = 1 / other. |
 | `reader.page` | Page `{n}` | 第 `{n}` 页 | Page divider. |
 | `reader.slide` | Slide `{n}` | 第 `{n}` 张幻灯片 |  |
 | `reader.rangeP` | p. `{a}` | 第 `{a}` 页 | Top bar subtitle. |
@@ -419,6 +415,7 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `pane.yourNotes` | Your notes | 你的笔记 |  |
 | `anchor.page` | `{title}`, p. `{page}` | `{title}`，第 `{page}` 页 | Source row and chip label. The title stays as the student imported it. |
 | `anchor.slide` | `{title}`, slide `{page}` | `{title}`，第 `{page}` 张幻灯片 |  |
+| `anchor.para` | Paragraph `{n}` | 第 `{n}` 段 | Under the page in About this card: two sources can be on one page. |
 | `anchor.source` | Source `{n}` | 出处 `{n}` | Numbered source chip (screen readers). 出处 is a cited passage; 资料 is a whole imported source. |
 | `anchor.sourceAt` | Source `{n}`: `{anchor}` | 出处 `{n}`：`{anchor}` | Source chip for screen readers: number and passage (signature sheet, d). |
 | `anchor.unavailable` | , unavailable | ，已不可用 | Added to a chip whose passage was deleted or whose source was removed. |
@@ -472,7 +469,6 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `ask.allCourses` | All courses | 全部课程 |  |
 | `ask.general` | Use general knowledge | 允许用资料以外的知识 | Off by default. |
 | `ask.generalOff` | Off: answers use only your sources | 关闭时只根据你的资料回答 |  |
-| `ask.from` | from `{n}` of your passages | 依据你资料里的 `{n}` 段内容 |  |
 | `ask.sources` | Sources | 出处 | Heading over the cited passages, not the Library tab. |
 
 ## Progress
@@ -499,9 +495,7 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `claim.own` | Your own argument | 你自己的观点 |  |
 | `proj.due` | due `{date}` | `{date}`截止 |  |
 | `proj.count` | `{n}` project / `{n}` projects | `{n}` 个项目 | Beside the page name in the masthead. |
-| `proj.countMembers` | `{n}` member / `{n}` members | `{n}` 名成员 | Count: n = 1 / other. |
 | `proj.countOpen` | `{n}` open question / `{n}` open questions | `{n}` 个待解决问题 | Count: n = 1 / other. |
-| `proj.optional` | Projects are optional: use them when you write with a group. | 和小组一起写报告时，可以在这里建项目。 |  |
 | `proj.export` | Export | 导出 |  |
 | `proj.draft` | Draft | 草稿 | Project tabs. |
 | `proj.board` | Board | 看板 | Rejected: 问题板 (not a word), 公告板 (a notice board). |
@@ -613,6 +607,7 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `why.checkAssisted` | Help was open, so this does not count as a check. The check stays due. | 你看了提示，这次不算自测，之后还要再测一次。 |  |
 | `why.retainedAgain` | Retained. Checked on `{date}`. Next check on `{next}`. | 已掌握。`{date}`已自测，下次自测在 `{next}`。 |  |
 | `why.retained` | Retained: `{n}` checks passed on different days. Next check on `{next}`. | 已掌握：在不同日期通过了 `{n}` 次自测。下次自测在 `{next}`。 |  |
+| `why.checkSameDay` | You already passed a check on this card today. Two on one day count as one. | 这张卡片今天已经通过一次自测，同一天只算一次。 | The state and the next date stay as they are. |
 | `why.checkPassed` | `{n}` of `{total}` checks passed. Next check on `{next}`. | 已通过 `{n}`/`{total}` 次自测。下次自测在 `{next}`。 |  |
 | `why.checkFailed` | Back to practising: you missed `{missed}`. A short re-teach of that point can make it explained again. | 回到“练习中”：你漏掉了“`{missed}`”。把这一点重新讲一遍，就能回到“能讲清”。 |  |
 | `why.checkFailedAny` | Back to practising: you missed a key point. A short re-teach of that point can make it explained again. | 回到“练习中”：你漏掉了一个要点。把这一点重新讲一遍，就能回到“能讲清”。 |  |
@@ -691,6 +686,7 @@ These rows live in `android/app/src/main/res/values*/strings.xml` and have no ke
 | `passage_expand` | Show the whole passage | 展开整段 | A cited passage on a card, two lines by default. |
 | `passage_collapse` | Show less | 收起 |  |
 | `pane_pick_card` | Select a card to see it here | 选择一张卡片，在这里查看 | The empty detail pane on wide windows. |
+| `project_members` | `{n}` member / `{n}` members | `{n}` 名成员 | In the list of projects. The prototype shows the members on their own tab. |
 | `action_work_through` | Work through with help | 借助提示弄懂 | On a card in Today. This row and the rows below go when the Android app gets the Broadsheet look. |
 | `action_practise` | Practise | 练习 | On a card in Today. |
 | `settings_app_colors` | App colors | 应用配色 |  |

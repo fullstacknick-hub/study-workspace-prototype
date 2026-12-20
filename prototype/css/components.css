@@ -23,6 +23,9 @@
 #ghosts:empty { display: none; }
 /* System bars paint above every overlay (OV-19). They take no taps. */
 .app > .statusbar, .app > .gesturebar { position: relative; z-index: var(--z-sysbars); pointer-events: none; }
+/* A scrim dims the page under them, so they turn black or white, as Android's do. */
+.scheme-dark:has(#overlay .scrim) > :is(.statusbar, .gesturebar) { color: #ffffff; }
+.scheme-light:has(#overlay .scrim):not(:has(.main > .rs.dark)) > :is(.statusbar, .gesturebar) { color: #000000; }
 
 /* Resets use :where() so they never outrank a component class */
 :where(.app) *, :where(.app) *::before, :where(.app) *::after { box-sizing: border-box; min-width: 0; }
@@ -34,7 +37,7 @@
 :where(.app) :where(h2, h3, p) { overflow-wrap: anywhere; }
 :where(.app) :where(h1, h2, h3, h4, p, .head, .hd, .sp) { text-wrap: pretty; }
 :where(.app) :where(b, strong) { font-weight: 700; }
-:where(.app) ::placeholder { color: var(--on-surface-variant); opacity: 1; }
+:where(.app) ::placeholder { color: inherit; opacity: 1; }   /* the search field's only visible name, so it is ink */
 :where(.app) :focus-visible { outline: var(--mark) solid var(--primary); outline-offset: 2px; }
 /* Headings and blocks take focus only from the app, to keep the reader's place: no ring. */
 :where(.app) [tabindex="-1"]:focus-visible { outline: none; }
@@ -152,10 +155,10 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 :is(.word, .nav button, .tabs .tb, button.chip, .cg .cb, .btn.outlined, .mi, .fa):hover, :is(.row, button.li, button.setrow):hover :is(.head, .hd, .t-bl) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
 :is(.btn.text, .linkbtn):hover { text-decoration-thickness: 2px; }
 :is(.word, .btn.outlined, .btn.text, .linkbtn, .chip, .cg .cb, .tabs .tb, .nav button, .row, .li, .setrow, .mi, .fa):is(button, label):active { color: var(--primary); }
-.btn[disabled] { pointer-events: none; color: color-mix(in srgb, var(--on-surface) 50%, transparent); }
+/* Not available yet: the word stays in ink, and the edge is dashed, as on a source that is gone. */
+.btn[disabled] { pointer-events: none; background: transparent; color: var(--on-surface); outline: var(--hairline) dashed var(--outline); outline-offset: -1px; }
 /* The button that confirms a loss */
 .btn.danger { padding: 0 var(--s8); background: var(--error); color: var(--surface); font-weight: 700; }
-.btn.filled[disabled] { background: transparent; outline: var(--hairline) solid var(--outline-variant); outline-offset: -1px; }
 
 /* A row of words to choose from. One or more can be on. */
 .chip { position: relative; display: inline-flex; align-items: center; min-height: 48px; min-width: 32px; font: var(--type-label-l); white-space: nowrap; }
@@ -194,7 +197,7 @@ span.chip { min-height: 32px; gap: var(--s2); font: var(--type-label-m); }
 .src:has(+ .src)::after { right: -2px; }
 .src:is(button):is(:hover, :active) { border-color: var(--primary); color: var(--primary); }
 /* Unavailable: the passage was deleted or its source removed. Focusable, not clickable. */
-.src.unavailable { cursor: default; border-style: dashed; color: color-mix(in srgb, var(--on-surface) 50%, transparent); }
+.src.unavailable { cursor: default; border-style: dashed; }
 .src.unavailable::after { content: none; }
 
 /* ---------- Labels of origin and state ---------- */
