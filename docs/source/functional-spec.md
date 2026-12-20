@@ -34,12 +34,14 @@ All four functions read and write the same eight objects, which is what makes th
 | Card | One unit of knowledge | Type (term, concept, question, claim), text, anchors, mastery state, origin (AI or student), edited flag |
 | Glossary entry | A term card with its translation | Source term, chosen translation, definition, field, anchors, locked flag |
 | Course | A grouping of sources and cards | Name, term, language of instruction |
-| Project | A container for group work | Members, sources, cards, draft, open questions |
+| Project | A container for group work | Members, sources, cards, draft, open questions, *[Amended]* tasks, activity |
 | Session record | The log of one feedback session | Card, help levels used, result, date |
 
 *[Amended]* A glossary entry also belongs to a course: the one of the source it was taken from.
 
 *[Amended]* **Account.** A ninth object, kept apart from the eight: id, name, email, salted hash of the password with the number of rounds, date created. The password itself is never stored and never appears in logs, exports or addresses. Each account has its own set of the eight objects, and the guest has one too. When somebody creates an account, what they did as a guest moves to it, unless they choose to leave it with the guest. Language, theme and reading settings belong to the device.
+
+*[Amended]* **Task.** Part of a project: title, what to do, state (open, doing, submitted, reviewing, returned, approved), assignee, due date, submitter, reviewer, submitted items (links to draft sections, cards and sources), timeline (time, member, step, state before and after, note, items). **Activity.** Part of a project: time, member, kind (work submitted, task reviewed, new card, completed card review) and the task or card it is about. A completed card review names no card. Members are referred to by id.
 
 **Mastery states.** Every concept and question card is in one of five states: new, confused, practicing, explained, retained.
 
@@ -155,6 +157,7 @@ A project group shares sources and cards, writes a draft in which every claim ca
 | F4.6 | Who can explain what | With each member's consent, the app combines mastery states for the project's topics. It suggests who presents which part and shows topics where no one is strong. |
 | F4.7 | Export | The report exports as PDF or Markdown with numbered references and an evidence appendix. A presentation outline can be generated from the draft. |
 | F4.8 | Bundle exchange | A member exports the project as one file and others import it. Sources can be left out to keep the file small. |
+| F4.9 | Tasks, review and activity | *[Amended]* Members create, claim or assign tasks and hand in draft sections, cards or sources. Another member reviews: approve, or return with a comment. Nobody who has submitted work for a task, and not its assignee, can review it, also after a handover. Every step stands in the timeline, with what was handed in. An activity page shows how much each member submitted, reviewed and added on each day, with the events of a day on request. A card review counts when a written answer is submitted, whatever the verdict, once per card and day. No ranking and no scores. |
 
 ### Merge rules for bundles
 
@@ -162,7 +165,7 @@ A project group shares sources and cards, writes a draft in which every claim ca
 - If two members edited the same item, both versions are kept and flagged for the group to choose.
 - Nothing is deleted by a merge; a deletion is recorded as a proposal that another member confirms.
 
-**Privacy.** Sharing mastery states is opt-in per member and per project. API keys never travel in a bundle.
+**Privacy.** Sharing mastery states is opt-in per member and per project. API keys never travel in a bundle. *[Amended]* Tasks, timeline and activity are for members only. A card that is handed in shares its text and sources, never the student's answers or mastery; if a member changed a card that AI proposed, it says so. Completed card reviews are shown as a number only; a new card is named to others only after it was handed in.
 
 ## Phone and tablet
 
@@ -174,7 +177,7 @@ Both devices run the same app with the same features; the phone leads on capture
 | Reading | *[Amended]* One column; tap a paragraph to show its translation below it. The original stays in view | *[Amended]* Held sideways: original and translation side by side while each column has room, with a panel for results and related material. Held upright: as on the phone |
 | Handwriting | Photograph paper work | Stylus derivations, step check, handwritten annotations |
 | Review | Review queue, teach-back by voice | The same, plus longer practice sets |
-| Project | Open-questions board, quick additions | Draft editing and the unsupported-claim check |
+| Project | Open-questions board, *[Amended]* tasks, quick additions | Draft editing, the unsupported-claim check, *[Amended]* tasks beside their list |
 
 ### Continuity between devices
 

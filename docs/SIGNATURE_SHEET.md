@@ -3,7 +3,7 @@
 Date: 19 December 2026. The look is **Broadsheet** (版面), chosen by the owner that day from three samples in `prototype/directions/`.
 Visual version: `prototype/signature.html`. It draws every element below with the app's own CSS, in light and dark, on the four reading pages and in both languages, and computes the contrast live.
 
-This sheet fixes the colours, type, marks and motions of the app. The values live in four files: `prototype/css/tokens.css` (colour, type, space), `reading.css` (the reading page), `components.css` (controls and marks) and `motion.css` (time and curve). If this sheet and the code disagree, one of them is wrong: correct it, do not work around it.
+This sheet fixes the colours, type, marks and motions of the app. The values live in four files: `prototype/css/tokens.css` (colour, type, space), `reading.css` (the reading page), `components.css` (controls and marks) and `motion.css` (time and curve). The steps of the activity squares are the one exception, in `project-work.css`. If this sheet and the code disagree, one of them is wrong: correct it, do not work around it.
 
 **The Android code still has the earlier look:** Material 3 components, a teal scheme, rounded shapes, a navigation rail. It follows the previous version of this sheet, which is in git at commit `2b2816b`. What already holds for both is listed under "Android" at the end.
 
@@ -93,6 +93,10 @@ Line height: headlines 1.18 in English and 1.3 in Chinese, the name of a page 1.
 - A sheet or dialog is paper with a heavy rule on top. A sheet offers to expand, except a short one that asks or explains one thing: it shows all it has. A menu is paper with a hairline in ink. The scrim is plain.
 - Keyboard focus: a 3 px green ring, 2 px outside the control, or just inside it in a menu and on the selection toolbar.
 - One loss asks first: Reset the sample course opens a dialog, and its button is filled in the `error` colour.
+
+**Activity squares.** The only painted squares of the app. One hue, the green, in five steps: none (paper with a hairline), 1, 2, 3 to 4, 5 or more. The steps are mixes of `--primary` and `--surface` (light 14, 42, 78, 100 %; dark 16, 36, 72, 100 %) in `css/project-work.css`. The number stands in the square, in ink on the first steps and in `--on-primary` on the last two, always 4.5:1 or more. A day is at least 24 px wide, so a phone shows two weeks and an upright tablet four. The chosen day stands on a green rule and its number is bold.
+
+**Task states** are words in bold, without a glyph: the five glyphs belong to the learning states. What members typed keeps its line breaks, and a long word or link breaks at the edge.
 
 ---
 
@@ -252,7 +256,7 @@ The main button darkens in 90 ms while it is pressed. That is feedback, not a fo
 
 ## Do not
 
-- No filled cards, rounded corners, shadows, pills or floating buttons.
+- No filled cards, rounded corners, shadows, pills or floating buttons (the activity squares are the one exception to fills).
 - No gradients, glass, blur, textures or background patterns.
 - No second accent colour, and no green for decoration. No colours from the wallpaper.
 - No tinted box for what is selected.
@@ -262,7 +266,7 @@ The main button darkens in 90 ms while it is pressed. That is feedback, not a fo
 - No grey text, and no text under 14 px.
 - No motion other than the three, and none while the student reads.
 - No AI output without its marker, and no such marker on anything else.
-- No duration, curve or colour written outside the four files named at the top.
+- No duration, curve or colour written outside the four files named at the top, except the activity steps in `css/project-work.css`.
 
 ---
 

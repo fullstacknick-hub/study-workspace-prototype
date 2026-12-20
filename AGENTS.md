@@ -54,7 +54,7 @@ A newspaper page: paper, ink, rules, columns, one green. The owner chose it from
 | Every duration and curve | see below | `motion.css` |
 
 - **Three motions and no fourth.** *Position*: an item travels to its new place (`data-mk`, `data-m="item"`). *Level*: a page, pane, sheet or menu unfolds from the control that opened it and folds back (`data-m="level"`). *State*: a rule is drawn under what changed (`data-mk` with `data-mv`). Nothing moves while the student reads. With reduced motion there are only short fades.
-- **Not allowed:** cards, fills, rounded corners, shadows, gradients, pills, floating buttons, tinted boxes for what is selected, a second accent colour, colour as the only signal, red for a learning state, mascots, sparkle icons.
+- **Not allowed:** cards, fills (one exception: the squares of the activity page), rounded corners, shadows, gradients, pills, floating buttons, tinted boxes for what is selected, a second accent colour, colour as the only signal, red for a learning state, mascots, sparkle icons.
 - **Icons.** A control is a word. Material Symbols Sharp stands only where the signature sheet lists it. The learning states use the five drawn glyphs (`UI.mastery`) with their label, always.
 - **A control that cannot be used yet** keeps its word in ink and has a dashed edge.
 - The reader has one `.rs` inside another. Never set `--rs-size`, line height, gap or a font on `.rs` in the CSS: the inner one would undo the student's settings. The defaults are in `app.js` and reach the page through `rsAttrs()`.
@@ -79,16 +79,18 @@ Classic scripts that share globals, in the order of `index.html`. Those before `
 | `domain.js`, `grade.js` | Learning rules, schedule, arithmetic; grading of an answer |
 | `store.js` | Saved data: the day, ids, migration, and the place of each person's data |
 | `auth.js` | Accounts: `Auth.repo`, simulated on this device |
+| `tasks.js` | Group work: the states of a task, who may do what, the activity log and who sees it |
 | `checks.js` | The logic checks |
-| `screens.js`, `review.js`, `account.js` | Pages, sheets and actions; the card page; the first page, Create account, Sign in |
+| `screens.js`, `review.js`, `account.js`, `project-work.js` | Pages, sheets and actions; the card page; the first page, Create account, Sign in; a project's tasks and activity |
 | `app.js`, `motion.js` | State, rendering, history, saving; the motions |
 | `test.js` | The test panel, and the command of the checks |
 
 `covers.js`, `covers.css`, `finder.js`, `import.js` and `terms.js` are written but not loaded yet. They still have the old look.
 
-**To add a page, sheet or action,** write a new file, load it after `screens.js`, draw with `Screens.kit` and register once with `Screens.add({ routes, sheets, act, input, change })`. Its header in `screens.js` shows how. Then add a row to `VIEWS` in `prototype/tools/walk.js`, and to `OVER_TEXT` if it can lie over the reading page.
+**To add a page, sheet or action,** write a new file, load it after `screens.js`, draw with `Screens.kit` and register once with `Screens.add({ routes, sheets, act, input, change, after })`. Its header in `screens.js` shows how. `after(route, root)` runs after every render. A route can have `up(route)`: the page Back goes to when there is no history, after a reload. Then add a row to `VIEWS` in `prototype/tools/walk.js`, and to `OVER_TEXT` if it can lie over the reading page.
 
 - Every page works on a phone (412 × 915), a tablet held upright (800 × 1280, which is `medium()` and not `wide()`) and a tablet on its side (1280 × 800), in both languages, light and dark, with full and reduced motion.
+- Two whole columns on a tablet are `.split` (`css/split.css`). An aside within a listing is `.withside` (`css/screens.css`).
 - Put everything a student or a file wrote through `UI.esc()`.
 - Code style: compact plain JavaScript, HTML as strings, actions by `data-act`. Comments say why, briefly. No dead code, no new dependencies, LF line endings.
 - When a file changed, raise every `?v=` in `index.html` together, or browsers keep the old one.
@@ -100,6 +102,9 @@ What a student has is never lost or overwritten.
 - It is in `localStorage`. `studyproto.v6` holds what belongs to the device: language, theme, reading settings. `studyproto.v6.<user id>` holds the learning data of one person; without an account that is `guest`. Save only through `App.persist()` or `App.persistSoon()`.
 - Accounts are apart from it, under `studyproto.accounts.v1`. The pages use only `Auth.repo` (its header gives the interface), so a server can replace it. Another person comes in through `App.enter`, and only after `App.persist()` said yes: when the storage is full, the open page holds the only copy of the newest work.
 - Two tabs can be open. What one saves, the other takes over before it saves again (`follow` in `app.js`), and it follows who signs in or out.
+- Members of a project are named by id. `data.actingAs` is who acts in Projects, for a demonstration. It is not the account, which only gives the student (`me`) the name that the others see. Change it only through `App.setActor`, which also leaves pages of the student's own library that were opened from Projects. All rules of a task are in `Tasks.refusal` and `Tasks.step`: never decide them in a page.
+- A new card is announced with `App.log('card-created', { card })`, a submitted written answer with `App.log('review-done', { card })`; the activity of a project counts them. A completed review is stored without its card.
+- Words of a task that are not sent yet (a comment, the note of a submission, a new task) are in `data.taskNotes`, each member's apart.
 - A password is in its input field and nowhere else: not in `S`, the markup, a log, an export or an address. Only a salted PBKDF2 hash is stored. Such a field has `data-secret`. Without WebCrypto there are no accounts; never fall back to something weaker.
 - A student test runs as the guest, on data and accounts that are not kept (`App.holdSaves`). It replaces `Auth.repo` too, so ask for `Auth.repo` each time and keep no copy of it.
 - A browser with nothing saved starts on the page `welcome`. A script that clears the storage goes past it with `App.resetData()`.

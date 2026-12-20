@@ -42,7 +42,7 @@ jwebserver -b 127.0.0.1 -p 5173 -d prototype
 
 The first time, the app offers to look around, create an account or sign in. Accounts are simulated: they exist only in this browser, and a page that is not on `localhost`, `127.0.0.1` or https has none, because the browser then has no encryption. Looking around works everywhere. Each account and the guest have their own learning data; signing in and out is in Settings.
 
-The bar at the top switches the device (phone, tablet portrait, tablet landscape, this window), light or dark, the motion setting (full, reduced, or follow the system) and the interface language (English or 中文). "Fill example answer" writes an example answer on a card page, for demonstrations. "Test panel" opens three parts beside the device: the logic checks, a moderated student test, and demo controls (advance the sample course by a day, go back to 17 December, reset the sample data of whoever is using the app). A student test runs as a guest and puts your own account and data back at the end.
+The bar at the top switches the device (phone, tablet portrait, tablet landscape, this window), light or dark, the motion setting (full, reduced, or follow the system) and the interface language (English or 中文). "Fill example answer" writes an example answer on a card page, for demonstrations. "Test panel" opens three parts beside the device: the logic checks, a moderated student test, and demo controls (advance the sample course by a day, go back to 17 December, act in Projects as another member of the group or as somebody outside it, reset the sample data of whoever is using the app). A student test runs as a guest and puts your own account and data back at the end.
 
 ## Checks
 
@@ -50,7 +50,7 @@ The bar at the top switches the device (phone, tablet portrait, tablet landscape
 node prototype/js/test.js
 ```
 
-It needs Node 18 or later and Chrome or Edge, and no packages. Visual Studio 2022 brings a Node of its own, in its folder under `MSBuild\Microsoft\VisualStudio\NodeJs`. It checks the learning rules, the sample course, saved data, accounts, the wording and the colours of text, then walks through every page in a browser: three sizes, both languages, light and dark, with whole tasks done by real clicks. It prints one line for each check, takes five to six minutes and ends with exit code 1 if one fails. `--logic` leaves the browser out, `--only <text>` runs the checks whose name contains the text, and `--shots <folder>` saves a picture of every page.
+It needs Node 18 or later and Chrome or Edge, and no packages. Visual Studio 2022 brings a Node of its own, in its folder under `MSBuild\Microsoft\VisualStudio\NodeJs`. It checks the learning rules, the sample course, saved data, accounts, the rules of group work, the wording and the colours of text, then walks through every page in a browser: three sizes, both languages, light and dark, with whole tasks done by real clicks. It prints one line for each check, takes five to six minutes and ends with exit code 1 if one fails. `--logic` leaves the browser out, `--only <text>` runs the checks whose name contains the text, and `--shots <folder>` saves a picture of every page.
 
 ## Motion
 

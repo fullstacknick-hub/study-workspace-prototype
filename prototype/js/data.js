@@ -199,8 +199,45 @@
   // Reading progress is derived from the last page read, so the page, the bar and the text agree.
   const withProgress = (s) => Object.assign(s, { progress: Math.round(((s.lastPage - s.firstPage + 1) / s.pages) * 100) / 100 });
 
+  // The group's tasks, one for each state (tasks.js). Each step: [time, member, event, what it brought].
+  const TO = { create: 'open', claim: 'doing', assign: 'doing', submit: 'submitted', startReview: 'reviewing', approve: 'approved', return: 'returned' };
+  const task = (id, title, text, due, steps) => {
+    const timeline = steps.map(([at, actor, event, more], i) => ({ at: '2026-' + at, actor, event, from: i ? TO[steps[i - 1][2]] : null, to: TO[event], note: '', ...more }));
+    const last = (...events) => timeline.filter((e) => events.includes(e.event)).pop() || {};
+    const taken = last('claim', 'assign'), sent = last('submit');
+    return { id, title, text, due, state: timeline[timeline.length - 1].to, assignee: taken.member || taken.actor || null, submitter: sent.actor || null, reviewer: last('startReview').actor || null, items: sent.items || [], timeline };
+  };
+  const TASKS = [
+    task('k1', 'List the arguments against a higher tax', 'Two or three points that a reader may raise, each with a passage behind it.', '2027-01-08', [['12-14 20:05', 'm2', 'create']]),
+    task('k2', 'Plan the presentation', 'Five minutes in all. Write down who presents which part.', '2027-01-15', [['12-10 18:20', 'm2', 'create'], ['12-13 10:40', 'm4', 'claim']]),
+    task('k3', 'Collect the course material on cigarette prices', 'Everything from the reader and the slides that the report can cite.', '2026-12-18', [['12-07 19:10', 'm2', 'create'], ['12-07 21:30', 'm3', 'claim'],
+      ['12-15 21:15', 'm3', 'submit', { items: [{ type: 'source', id: 's-ch5' }, { type: 'source', id: 's-l6' }], note: 'Pages 112 to 115 and slides 14 to 21 are the useful ones.' }]]),
+    task('k4', 'Write the Argument section', 'Three sentences. Say what holds in the short run and what changes later.', '2026-12-18', [['12-04 18:10', 'm4', 'create'], ['12-04 18:12', 'm4', 'assign', { member: 'm2' }],
+      ['12-14 22:30', 'm2', 'submit', { items: [{ type: 'draft', id: 'd2' }] }], ['12-16 19:45', 'm4', 'startReview']]),
+    task('k5', 'Make cards on the key terms', 'The group uses them to prepare for questions after the presentation.', '2026-12-21', [['12-07 19:15', 'm2', 'create'], ['12-08 09:20', 'me', 'claim'],
+      ['12-12 16:05', 'me', 'submit', { items: [{ type: 'card', id: 'c2' }, { type: 'card', id: 'c5' }] }], ['12-14 12:30', 'm3', 'startReview'],
+      ['12-14 12:50', 'm3', 'return', { note: 'Please add one on the long run and the short run. The Argument section depends on it.' }]]),
+    task('k6', 'Write the Background section', 'What the reader has to know about elasticity before the argument starts.', '2026-12-04', [['11-24 18:00', 'm2', 'create'], ['11-24 20:40', 'm4', 'claim'],
+      ['12-01 21:50', 'm4', 'submit', { items: [{ type: 'draft', id: 'd1' }] }], ['12-02 17:30', 'm2', 'startReview'], ['12-02 17:55', 'm2', 'approve', { note: 'Both sentences have a source.' }]]),
+  ];
+  // What the members did in the weeks before. By day: c a new card, r a completed review of a card. The tasks add
+  // the work submitted and reviewed. The student's own days follow the histories of the cards above.
+  const DAYS = {
+    m2: { '11-18': 'cc', '11-20': 'r', '11-23': 'crr', '11-26': 'rr', '11-30': 'c', '12-03': 'rrr', '12-07': 'cc', '12-08': 'rr', '12-10': 'ccrrrr', '12-13': 'crr', '12-15': 'rr' },
+    m3: { '11-19': 'c', '11-25': 'rr', '11-28': 'ccr', '12-02': 'r', '12-05': 'crrrr', '12-06': 'rr', '12-09': 'c', '12-12': 'rrr', '12-16': 'cr' },
+    m4: { '11-24': 'c', '11-27': 'rr', '12-01': 'r', '12-06': 'cc', '12-07': 'r', '12-11': 'crr', '12-13': 'r', '12-15': 'ccrrr', '12-16': 'rr' },
+    me: { '11-24': 'r', '12-10': 'r', '12-15': 'cr' },
+  };
+  const KIND = { submit: 'submit', approve: 'review', return: 'review' };
+  const ACTIVITY = [
+    ...TASKS.flatMap((x) => x.timeline.filter((e) => KIND[e.event]).map((e) => ({ at: e.at, member: e.actor, kind: KIND[e.event], ref: x.id }))),
+    ...Object.entries(DAYS).flatMap(([member, days]) => Object.entries(days).flatMap(([d, what]) => [...what].map((w, i) => (
+      { at: `2026-${d} ${14 + i}:${10 + ((Number(d.slice(3)) * 7 + i * 11) % 50)}`, member, kind: w === 'c' ? 'card' : 'reviewDone', ref: w === 'c' && member === 'me' ? 'c1' : null })))),
+  ].sort((a, b) => a.at.localeCompare(b.at)).map((e, i) => ({ id: 'act' + (i + 1), ...e }));
+
   window.APP_DATA = {
     dayOffset: 0, // days since the sample course's first day (store.js)
+    actingAs: 'me', // who acts in Projects, for a demonstration (tasks.js)
     student: { id: 'me', name: 'You' },
 
     regions: REGIONS,
@@ -1001,15 +1038,18 @@
           ] },
         ],
         questions: [
-          { id: 'q1', text: 'Find a local estimate of cigarette demand elasticity', owner: 'Zhou Zihan', status: 'open' },
-          { id: 'q2', text: 'Check whether slide 21 numbers are for gasoline only', owner: 'You', status: 'checking' },
-          { id: 'q3', text: 'Agree on the revenue time frame (1 year or 5 years)', owner: 'Lin Xiao', status: 'resolved', evidence: ['p7'] },
+          { id: 'q1', text: 'Find a local estimate of cigarette demand elasticity', owner: 'm3', status: 'open' },
+          { id: 'q2', text: 'Check whether slide 21 numbers are for gasoline only', owner: 'me', status: 'checking' },
+          { id: 'q3', text: 'Agree on the revenue time frame (1 year or 5 years)', owner: 'm2', status: 'resolved', evidence: ['p7'] },
         ],
+        tasks: TASKS, activity: ACTIVITY,
       },
     ],
 
     sessions: [],
     // Today's help and answers for each card (screens.js helpOf, review.js rec).
     help: {}, review: {},
+    taskNotes: {}, // a comment on a task that is not sent yet, by task and member (project-work.js)
+    reviewedOn: {}, // card id: the last day its review was completed (tasks.js, output)
   };
 })();

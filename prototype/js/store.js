@@ -35,6 +35,10 @@
       Object.entries(data.review).filter(([, r]) => r.page !== 'ask').forEach(([id, r]) => { keep(id, r.date, 'answer', r.text); if (r.page === 'done') keep(id, r.date, 'follow-up', r.fu); });
       Object.entries(data.help).filter(([id, h]) => h.attempt !== (data.review[id] || {}).text).forEach(([id, h]) => keep(id, h.date, 'attempt', h.attempt));
     },
+    // 3: the owner of an open question was a name, and "You" for the student. Members have ids.
+    function ownersById(data) {
+      data.projects.forEach((p) => p.questions.forEach((q) => { const m = p.members.find((x) => x.name === q.owner || (x.id === 'me' && q.owner === 'You')); if (m) q.owner = m.id; }));
+    },
   ];
 
   // The app's own content, which a student never changes: always the current version.

@@ -251,6 +251,8 @@
     d.help = { c1: { date: D0, opened: 4, attempt: 'Submitted', se: 'One step' }, 'ask-p4': { date: D0, opened: 2, attempt: 'My attempt', se: '' } };
     d.sessions = [{ card: 'c1', event: 'self-explain', text: 'One step', date: D0 }];
     Object.assign(project, { checked: true });
+    delete project.tasks; delete project.activity; delete d.actingAs; delete d.reviewedOn; delete d.taskNotes;
+    project.questions.forEach((q) => { q.owner = { me: 'You', m2: 'Lin Xiao', m3: 'Zhou Zihan' }[q.owner]; });
     project.questions.unshift({ id: 'q9', text: 'Find evidence', claim: 'A claim', owner: 'You', status: 'open', fromClaim: true });
     project.draft[1].claims[1].status = 'own';
     d.mine = { anything: 1 };
@@ -262,7 +264,7 @@
     const old = oldData(), d = Store.migrate(clone(old), APP_DATA), lost = [];
     const compare = (a, b, path) => Object.keys(a).forEach((k) => {
       const at = `${path}.${k}`;
-      if (['.ai', '.practice', '.regions'].includes(at) || at === '.glossary.12.field') return; // the app's own content, and the field step 1 corrects
+      if (['.ai', '.practice', '.regions'].includes(at) || at === '.glossary.12.field' || /^\.projects\.0\.questions\.\d+\.owner$/.test(at)) return; // the app's own content, and the fields steps 1 and 3 change
       if (a[k] && typeof a[k] === 'object' && b[k]) compare(a[k], b[k], at); else if (a[k] !== b[k]) lost.push(`${at}: ${a[k]} became ${b[k]}`);
     });
     compare(old, d, '');
@@ -282,7 +284,7 @@
   });
   add('saved data', 'A later version brings its new fields and sample records; what the student deleted stays deleted', () => {
     const next = clone(APP_DATA), [project] = next.projects;
-    project.tasks = []; project.members[1].role = 'editor'; project.questions[0].kind = 'data'; next.cards[1].check.rubric = 'r';
+    project.links = []; project.members[1].role = 'editor'; project.questions[0].kind = 'data'; next.cards[1].check.rubric = 'r';
     next.passages.splice(1, 0, Object.assign(clone(next.passages[0]), { id: 'p-new' }));
     next.ai.related.p1 = ['p-new'];
     const now = Store.fresh(APP_DATA);
@@ -290,7 +292,7 @@
     now.projects[0].members[2].role = 'mine';
     [now, oldData()].forEach((data, i) => {
       const d = Store.migrate(data, next), [p] = d.projects, q = p.questions.find((x) => x.id === 'q1'), where = i ? 'old data' : 'data of this version';
-      same([p.tasks, p.members[1].role, p.members[2].role, q.kind, d.cards.find((c) => c.id === 'c2').check.rubric], [[], 'editor', i ? undefined : 'mine', 'data', 'r'], `${where}: fields inside records`);
+      same([p.links, p.members[1].role, p.members[2].role, q.kind, d.cards.find((c) => c.id === 'c2').check.rubric], [[], 'editor', i ? undefined : 'mine', 'data', 'r'], `${where}: fields inside records`);
       same(d.passages.slice(0, 3).map((x) => x.id), ['p1', 'p-new', 'p2'], `${where}: a new passage, in its place`);
       d.passages = d.passages.filter((x) => x.id !== 'p-new');
       same(Store.migrate(d, next).passages.some((x) => x.id === 'p-new'), false, `${where}: the new passage after it was deleted`);
@@ -461,6 +463,7 @@
     'claim.': () => ['supported', 'partly', 'none', 'own'], 'board.': () => ['open', 'checking', 'resolved'],
     'set.': () => ['fast', 'strong', 'fastSub', 'strongSub'], 'test.': () => ['v1', 'v2', 'v3', 'v4'],
     'acc.': () => ['forgot', 'verify'].flatMap((k) => [k, k + 'Text']),
+    'work.': () => ['submit', 'resubmit', ...Tasks.STATES.map((s) => 'state.' + s), ...['create', ...Object.keys(Tasks.RULES)].map((e) => 'ev.' + e), ...['draft', 'card', 'source'].map((x) => 'type.' + x), ...['submit', 'review', 'card'].map((x) => 'did.' + x)],
     'cap.': () => CAPTURE.map((k) => k + '.sub'), 'snack.': () => CAPTURE.map((k) => 'cap.' + k),
   };
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');
@@ -512,7 +515,7 @@
     Object.values(D.ai.breakdown).forEach((l) => put(...l.map((r) => r[1])));
     D.ai.asks.forEach((a) => put(a.q, ...a.answer.map((x) => x.text)));
     D.practice.forEach((q) => put(q.q, q.why, ...q.options.filter((o) => /[a-z]{2}/i.test(o))));
-    D.projects.forEach((p) => put(p.name, ...p.questions.map((q) => q.text)));
+    D.projects.forEach((p) => put(p.name, ...p.questions.map((q) => q.text), ...p.tasks.flatMap((x) => [x.title, x.text, ...x.timeline.map((e) => e.note)])));
     I18n.set('zh');
     none([...bad, ...[...all].filter((s) => !/[\u3400-\u9fff]/.test(Content.local(s)))], 'texts without Chinese');
   });
@@ -532,5 +535,134 @@
     const refs = [...(await read('index.html')).matchAll(/(?:src|href)="((?:js|css)\/[^"?]+)(?:\?v=(\d+))?"/g)];
     same(new Set(refs.map((m) => m[2])).size, 1, 'number of versions');
     for (const [, f] of refs) ok((await read(f)).length, f + ' is empty');
+  });
+
+  // ---------- group work (tasks.js) ----------
+  // A project of the sample's, and one task taken through steps: [actor, event, what it brings].
+  const group = () => Store.fresh(APP_DATA).projects[0];
+  const DRAFT = [{ type: 'draft', id: 'd1' }], AT = D0 + ' 10:00';
+  const step = (task, actor, type, more) => Tasks.step(group(), task, { type, actor, at: AT, ...more });
+  function through(...list) {
+    let { task } = Tasks.create(group(), { id: 'x', title: 'A task' }, { actor: 'm2', at: AT });
+    list.forEach(([actor, type, more]) => { const r = step(task, actor, type, more); ok(r.task, `${type} by ${actor}: ${r.error}`); task = r.task; });
+    return task;
+  }
+  const sent = [['me', 'claim'], ['me', 'submit', { items: DRAFT }]], judged = [...sent, ['m3', 'startReview']], back = [...judged, ['m3', 'return', { note: 'More' }]];
+  const AT_STATE = { open: [], doing: sent.slice(0, 1), submitted: sent, reviewing: judged, returned: back, approved: [...judged, ['m3', 'approve']] };
+  const error = (r, key, what) => same([r.error, r.task], [key, undefined], what);
+
+  add('group work', 'Every step of a task leads where it should, and a step that its state does not allow is refused', () => {
+    const want = { // state: { event: [who, the state after it] }
+      open: { claim: ['me', 'doing'], assign: ['m2', 'doing'] },
+      doing: { submit: ['me', 'submitted'], release: ['me', 'open'], assign: ['me', 'doing'] },
+      submitted: { startReview: ['m3', 'reviewing'] },
+      reviewing: { approve: ['m4', 'approved'], return: ['m3', 'returned'] },
+      returned: { resubmit: ['me', 'submitted'], resume: ['me', 'doing'], release: ['me', 'open'], assign: ['me', 'returned'] },
+      approved: {},
+    };
+    same(Object.keys(AT_STATE).sort(), [...Tasks.STATES].sort(), 'the states');
+    const more = { items: DRAFT, note: 'Words', member: 'm4' };
+    Tasks.STATES.forEach((state) => {
+      const task = through(...AT_STATE[state]), before = JSON.stringify(task);
+      same(task.state, state, 'the state to start from');
+      Object.keys(Tasks.RULES).forEach((type) => {
+        const [who, to] = type === 'comment' ? ['m4', state] : want[state][type] || [];
+        if (to) same(step(task, who, type, more).task.state, to, `${state}, ${type}`);
+        else ['me', 'm2', 'm3', 'm4'].forEach((m) => ok(step(task, m, type, more).error, `${state}: ${type} by ${m} must be refused`));
+      });
+      same(JSON.stringify(task), before, 'a step must not change the task it starts from');
+    });
+    error(step(through(...AT_STATE.approved), 'm3', 'return', more), 'work.err.final', 'an approved task');
+    error(step(through(), 'me', 'delete', more), 'work.err.now', 'a step that does not exist');
+    const revising = through(...back, ['me', 'resume']);
+    error(step(revising, 'me', 'submit', more), 'work.err.now', 'the second time it is a new submission');
+    same(step(revising, 'me', 'resubmit', more).task.state, 'submitted', 'submitted again after revising');
+  });
+  add('group work', 'Nobody reviews their own work, whichever way it is asked for', () => {
+    ['submitted', 'reviewing'].forEach((state) => ['startReview', 'approve', 'return'].forEach((type) => ok(step(through(...AT_STATE[state]), 'me', type, { note: 'Fine' }).error, `${type} by the submitter, ${state}`)));
+    error(step(through(...sent), 'me', 'startReview'), 'work.err.self', 'starting it');
+    ['approve', 'return'].forEach((type) => error(step(through(...judged), 'me', type, { note: 'x' }), 'work.err.self', type));
+    // Submitter and assignee are both looked at, also when a record says that they differ.
+    const task = Object.assign(through(...judged), { assignee: 'm4' });
+    ['me', 'm4'].forEach((m) => error(step(task, m, 'approve'), 'work.err.self', m));
+    // Handed over and submitted again by somebody else, or given back, it is still the work of the first one.
+    const again = ['m3', 'resubmit', { items: DRAFT }];
+    [[['me', 'assign', { member: 'm3' }], again], [['me', 'release'], ['m3', 'claim'], again]].forEach((way) => {
+      const task = through(...back.slice(0, 2), ['m2', 'startReview'], ['m2', 'return', { note: 'More' }], ...way), judging = step(task, 'm4', 'startReview').task;
+      error(step(task, 'me', 'startReview'), 'work.err.self', 'the first submitter starts it');
+      ['approve', 'return'].forEach((type) => error(step(judging, 'me', type, { note: 'x' }), 'work.err.self', 'the first submitter: ' + type));
+      same(step(judging, 'm2', 'approve').task.state, 'approved', 'a member who never submitted it');
+    });
+    // The same through the function that the page uses, for the one who acts.
+    const data = Store.fresh(APP_DATA), [p] = data.projects, k4 = p.tasks.find((x) => x.id === 'k4');
+    data.actingAs = 'm2';
+    error(Tasks.run(data, p, 'k4', { type: 'approve', actor: 'm4' }), 'work.err.self', 'run(), with another name in the step');
+    same([p.tasks.find((x) => x.id === 'k4') === k4, p.activity.length], [true, APP_DATA.projects[0].activity.length], 'task and activity after a refusal');
+  });
+  add('group work', 'Only members act, only the assignee goes on with the work, and what a step needs has to be there', () => {
+    const doing = through(...AT_STATE.doing), judging = through(...judged);
+    Object.keys(Tasks.RULES).forEach((type) => Tasks.STATES.forEach((s) => error(step(through(...AT_STATE[s]), Tasks.OUTSIDER, type, { note: 'x', items: DRAFT, member: 'me' }), 'work.err.member', `${type} by an outsider`)));
+    ['submit', 'release', 'assign'].forEach((type) => error(step(doing, 'm2', type, { items: DRAFT, member: 'm3' }), 'work.err.notYours', type));
+    error(step(doing, 'me', 'submit'), 'work.err.items', 'nothing handed in');
+    ['', '  \n'].forEach((note) => { error(step(judging, 'm3', 'return', { note }), 'work.err.note', 'returned without a word'); error(step(judging, 'm2', 'comment', { note }), 'work.err.comment', 'an empty comment'); });
+    [Tasks.OUTSIDER, undefined].forEach((member) => error(step(through(), 'm2', 'assign', { member }), 'work.err.assignee', 'assigned to ' + member));
+    const make = (values, actor = 'me') => Tasks.create(group(), { id: 'x', title: 'T', ...values }, { actor, at: AT });
+    error(make({ title: '  ' }), 'work.err.title', 'no title'); error(make({ due: later(-1) }), 'work.err.due', 'due yesterday');
+    error(make({}, Tasks.OUTSIDER), 'work.err.member', 'made by an outsider'); error(make({ assignee: Tasks.OUTSIDER }), 'work.err.assignee', 'for an outsider');
+    same([make({ due: D0, assignee: 'm3' }).task.state, make({}).task.state], ['doing', 'open'], 'a new task with and without an assignee');
+  });
+  add('group work', 'The timeline has every step with its member, states and words; the sample’s tasks follow the same rules', () => {
+    const task = through(...back, ['me', 'resubmit', { items: [{ type: 'card', id: 'c9' }], note: ' Added ' }]);
+    same(task.timeline.map((e) => [e.actor, e.event, e.from, e.to, e.note]), [['m2', 'create', null, 'open', ''], ['me', 'claim', 'open', 'doing', ''], ['me', 'submit', 'doing', 'submitted', ''],
+      ['m3', 'startReview', 'submitted', 'reviewing', ''], ['m3', 'return', 'reviewing', 'returned', 'More'], ['me', 'resubmit', 'returned', 'submitted', 'Added']], 'timeline');
+    same([task.items, task.timeline[2].items, task.reviewer], [[{ type: 'card', id: 'c9' }], DRAFT, null], 'what was handed in now and the first time, and the reviewer');
+    const data = Store.fresh(APP_DATA), [p] = data.projects;
+    same([...new Set(p.tasks.map((x) => x.state))].sort(), [...Tasks.STATES].sort(), 'the states of the sample');
+    p.tasks.forEach((x) => {
+      const [first, ...rest] = x.timeline;
+      let y = Object.assign(Tasks.create(p, { id: x.id, title: x.title, text: x.text }, first).task, { due: x.due });
+      rest.forEach((e) => { const r = Tasks.step(p, y, { ...e, type: e.event }); ok(r.task, `${x.id}, ${e.event}: ${r.error}`); y = r.task; });
+      same(Object.entries(y).sort(), Object.entries(x).sort(), x.id);
+      ok(x.timeline.every((e, i) => e.at < D0 && (!i || e.at > x.timeline[i - 1].at)), x.id + ': the times are in order and before the first day');
+      x.timeline.flatMap((e) => e.items || []).forEach((r) => ok(Tasks.find(data, p, r), `${x.id}: no ${r.type} ${r.id}`));
+    });
+  });
+  add('group work', 'Activity counts submissions, reviews, new cards and completed card reviews, on the day they happen', () => {
+    const data = Store.fresh(APP_DATA), [p] = data.projects, n = (m, d = Store.today(data)) => Tasks.counts(p, 'me')[`${m} ${d}`] || 0, kinds = (m) => Tasks.day(p, 'me', m, Store.today(data)).map((e) => e.kind + (e.n || ''));
+    const run = (as, id, ev) => { data.actingAs = as; const r = Tasks.run(data, p, id, ev); ok(r.task, r.error); };
+    run('me', 'k5', { type: 'resubmit', items: [{ type: 'card', id: 'c9' }] }); same([n('me'), kinds('me')], [1, ['submit']], 'work submitted');
+    run('m3', 'k5', { type: 'startReview' }); same(n('m3'), 0, 'a review that has only begun');
+    run('m3', 'k5', { type: 'return', note: 'x' }); run('m3', 'k5', { type: 'comment', note: 'x' }); same(kinds('m3'), ['review'], 'a review');
+    data.actingAs = 'm3'; // what the student does in the app counts for the student, whoever acts in Projects
+    data.cards.push({ ...data.cards[0], id: 'new' }); Tasks.output(data, 'card', 'new');
+    ['c1', 'c1', 'c3', 'c6'].forEach((id) => Tasks.output(data, 'reviewDone', id));
+    same([n('me'), n('m3'), kinds('me')], [4, 1, ['submit', 'card', 'reviewDone2']], 'a card counts once a day, and only in the projects of its course');
+    data.dayOffset = 1; Tasks.output(data, 'reviewDone', 'c1');
+    same([n('me'), n('me', D0)], [1, 4], 'the next day');
+    same([0, 1, 2, 3, 4, 5, 12].map(Tasks.level), [0, 1, 2, 3, 3, 4, 4], 'steps');
+    const [last] = Tasks.weeks(D0, 1), two = Tasks.weeks(D0, 2, 2).flat();
+    same([last[0], last[6], two[0], two[13]], ['2026-12-14', '2026-12-20', '2026-11-23', '2026-12-06'], 'weeks, Monday to Sunday');
+    same(Tasks.weeks('2026-12-20', 1)[0][6], '2026-12-20', 'a Sunday ends its week');
+  });
+  add('group work', 'Outsiders see no activity; members see of another’s cards only what was handed in, and of reviews only the number', () => {
+    const data = Store.fresh(APP_DATA), [p] = data.projects, day15 = (viewer, m = 'me') => Tasks.day(p, viewer, m, '2026-12-15');
+    same([Tasks.counts(p, Tasks.OUTSIDER), p.members.map((m) => day15(Tasks.OUTSIDER, m.id).length)], [{}, [0, 0, 0, 0]], 'for an outsider');
+    same([day15('me')[0].ref, day15('m2')[0].ref], ['c1', null], 'the new card, for its owner and for another member');
+    p.tasks[0].timeline.push({ items: [{ type: 'card', id: 'c1' }] });
+    same(day15('m2')[0].ref, 'c1', 'after it was handed in');
+    ok(day15('me').slice(-1)[0].n === 1 && p.activity.every((e) => e.kind !== 'reviewDone' || e.ref === null), 'a card review names its card');
+    // What can be handed in: the student's library only by the student.
+    const types = (m) => [...new Set(Tasks.choices(data, p, m).map((x) => x.type))];
+    same(types('me'), ['draft', 'card', 'source'], 'for the student');
+    ok(Tasks.choices(data, p, 'm2').filter((x) => x.type !== 'draft').every((x) => Tasks.shared(p).some((y) => y.id === x.id)), 'another member is offered what the student has not shared');
+    data.actingAs = 'm2'; p.tasks.find((x) => x.id === 'k2').assignee = 'm2';
+    error(Tasks.run(data, p, 'k2', { type: 'submit', items: [{ type: 'card', id: 'c9' }] }), 'work.err.items', 'another member hands in a card of the student’s');
+  });
+  add('group work', 'Old data gets tasks and activity, and the owners of its open questions become ids', () => {
+    const old = oldData(), [p] = old.projects;
+    p.questions.push({ id: 'q8', text: 'x', owner: 'Somebody who left', status: 'open' });
+    const d = Store.migrate(old, APP_DATA), [q] = d.projects;
+    same(q.questions.map((x) => x.owner), ['me', 'm3', 'me', 'm2', 'Somebody who left'], 'owners');
+    same([q.tasks.length, q.activity.length, d.actingAs, d.reviewedOn, d.taskNotes], [APP_DATA.projects[0].tasks.length, APP_DATA.projects[0].activity.length, 'me', {}, {}], 'new collections');
   });
 })();

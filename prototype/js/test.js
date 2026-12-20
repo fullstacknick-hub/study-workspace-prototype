@@ -4,7 +4,8 @@
  *
  * Checks: runs the logic checks (checks.js) on the page that is open.
  *
- * Demo controls: move the sample course's day, or put the sample data back (App.setDay, App.resetData).
+ * Demo controls: move the sample course's day, act in Projects as another member or as somebody outside the
+ * group, or put the sample data back (App.setDay, App.setActor, App.resetData).
  *
  * Student test: a moderated session, one participant at a time (research 02, item 5).
  *  - four short tasks, always in the same order. Each is timed and ends by itself when the
@@ -158,11 +159,16 @@ else (function () {
 
   // ---------- demo controls ----------
   const dayLine = () => { const n = App.S.data.dayOffset; return `${Store.today(App.S.data)}${n ? `, ${n} day${n === 1 ? '' : 's'} after the start` : ', the first day'}`; };
+  // Who acts in Projects (tasks.js). The names stand here because the panel is in English only.
+  const people = () => { const p = App.S.data.projects[0]; return [...(p ? p.members.map((m) => [m.id, m.id === 'me' ? 'The student' : m.name]) : []), [Tasks.OUTSIDER, 'Outside classmate']]; };
   // A session has its own data, and its tasks belong to the first day. The day has a line of its own, so
   // its text never wraps and moves the buttons under the pointer.
   const demoPart = () => (T && T.phase !== 'end' ? '<p>A student test is running. Finish or stop it first.</p>' : `<p>The sample course does not follow the calendar. Move its day to see cards fall due again; what was done stays.</p>
       <p>Today in the app:<br><b id="d-today">${dayLine()}</b></p>
       <div class="trow"><button class="go" id="d-next">Advance one day</button><button id="d-first">Back to 17 December</button></div>
+      <h4>Acting as</h4>
+      <p>Shows a task from every side: submit it as one member, review it as another. It changes only who acts in Projects. Today, Library and the account stay the student's.</p>
+      <div class="trow" role="group" aria-label="Acting as">${people().map(([id, name]) => `<button id="as-${id}" data-as="${id}" aria-pressed="${Tasks.current(App.S.data) === id}">${esc(name)}</button>`).join('')}</div>
       <h4>Sample data</h4>
       <p>Deletes everything the person signed in, or the guest, has done in the app and starts the sample course again. Accounts, the data of the others and test results are kept.</p>
       <div class="trow"><button id="d-reset">Reset sample data</button></div>`);
@@ -226,6 +232,7 @@ else (function () {
   function tick() {
     const timer = document.getElementById('t-timer'), day = document.getElementById('d-today');
     if (day && day.textContent !== dayLine()) day.textContent = dayLine(); // the app can reset the data too
+    document.querySelectorAll('#part [data-as]').forEach((b) => b.setAttribute('aria-pressed', String(Tasks.current(App.S.data) === b.dataset.as)));
     if (timer) timer.textContent = ((Date.now() - T.taskStart) / 1000).toFixed(1) + ' s';
   }
   function exportJson() {
@@ -262,6 +269,7 @@ else (function () {
       });
       el().addEventListener('click', (ev) => { const b = ev.target.closest('button'), fn = b && CLICKS[b.id];
         if (fn) fn(b);
+        else if (b && b.dataset.as) { App.setActor(b.dataset.as); draw(); document.getElementById(b.id).focus(); }
         else if (b && b.dataset.part) { draw(b.dataset.part); document.getElementById(b.id).focus(); }
       });
       window.addEventListener('proto:event', onEvent);

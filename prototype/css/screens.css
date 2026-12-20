@@ -106,19 +106,19 @@
 .t-title + .facts { margin: var(--s3) 0 var(--s5); }
 .entry > span { display: block; }
 .entry + p { margin: var(--s4) 0; }
-.split { margin-top: var(--s4); }
+.withside { margin-top: var(--s4); }
 .toc { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); min-height: 0; font: var(--type-label-m); }
 @container listing (min-width: 560px) {
-  .split { display: grid; grid-template-columns: minmax(0, 1fr) 224px; }
-  .split > :first-child { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
-  .split > aside { padding-left: var(--pane-pad); }
-  .split .sect:first-child { padding-top: 0; }
-  .split .crd { display: block; padding: var(--s3) 0; }
-  .split .crd .facts { display: flex; margin-top: var(--s1); }
-  .split .toc { display: block; }
-  .split .toc > * { display: block; }
+  .withside { display: grid; grid-template-columns: minmax(0, 1fr) 224px; }
+  .withside > :first-child { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
+  .withside > aside { padding-left: var(--pane-pad); }
+  .withside .sect:first-child { padding-top: 0; }
+  .withside .crd { display: block; padding: var(--s3) 0; }
+  .withside .crd .facts { display: flex; margin-top: var(--s1); }
+  .withside .toc { display: block; }
+  .withside .toc > * { display: block; }
 }
-@container listing (min-width: 1000px) { .split.wideaside { grid-template-columns: minmax(0, 1fr) 340px; } }
+@container listing (min-width: 1000px) { .withside.wideaside { grid-template-columns: minmax(0, 1fr) 340px; } }
 
 /* ---------- Progress ---------- */
 .bars { display: grid; gap: var(--s3); padding: var(--s3) 0 var(--s5); }
@@ -142,8 +142,8 @@
    hang from the rule under the title, as the parts of Settings do. */
 .formside { margin-top: 0; padding-top: var(--s5); }
 .formside > .settext { padding-top: 0; }
-@container listing (min-width: 1000px) { .split.formside { grid-template-columns: 664px minmax(0, 1fr); } }
-.split .form { padding-top: 0; }
+@container listing (min-width: 1000px) { .withside.formside { grid-template-columns: 664px minmax(0, 1fr); } }
+.withside .form { padding-top: 0; }
 .form .take { margin-top: var(--s4); border-block: var(--hairline) solid var(--outline-variant); }
 .rows .setrow { max-width: 640px; border-top: var(--hairline) solid var(--outline-variant); }
 .rows .setrow:last-child { border-bottom: var(--hairline) solid var(--outline-variant); }

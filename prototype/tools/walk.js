@@ -59,6 +59,32 @@ const VIEWS = [
   ['project, claims checked', { name: 'project', projectId: 'pr1', tab: 'draft' }, { data: (S) => { S.data.projects[0].checked = true; } }],
   ['project, board', { name: 'project', projectId: 'pr1', tab: 'board' }],
   ['project, members', { name: 'project', projectId: 'pr1', tab: 'members' }],
+  ['project, tasks', { name: 'project', projectId: 'pr1', tab: 'tasks' }],
+  ['project, no tasks', { name: 'project', projectId: 'pr1', tab: 'tasks' }, { data: (S) => { S.data.projects[0].tasks = []; } }],
+  ['project, activity', { name: 'project', projectId: 'pr1', tab: 'activity' }],
+  ['project, activity of a day', { name: 'project', projectId: 'pr1', tab: 'activity', heatDay: { member: 'm4', day: '2026-12-15' } }],
+  ['project, activity of earlier weeks', { name: 'project', projectId: 'pr1', tab: 'activity', heatWeeks: 4 }],
+  ['project, activity for another member', { name: 'project', projectId: 'pr1', tab: 'activity', heatDay: { member: 'me', day: '2026-12-15' } }, { data: (S) => { S.data.actingAs = 'm2'; } }],
+  ['projects, for an outsider', { name: 'projects' }, { data: (S) => { S.data.actingAs = 'outsider'; } }],
+  ['project, for an outsider', { name: 'project', projectId: 'pr1', tab: 'activity' }, { data: (S) => { S.data.actingAs = 'outsider'; } }],
+  ['task, for an outsider', { name: 'task', projectId: 'pr1', taskId: 'k5' }, { data: (S) => { S.data.actingAs = 'outsider'; } }],
+  ['task, to claim', { name: 'task', projectId: 'pr1', taskId: 'k1' }],
+  ['task, in progress', { name: 'task', projectId: 'pr1', taskId: 'k2' }, { data: (S) => { S.data.actingAs = 'm4'; } }],
+  ['task, in progress by another', { name: 'task', projectId: 'pr1', taskId: 'k2' }],
+  ['task, submitted', { name: 'task', projectId: 'pr1', taskId: 'k3' }],
+  ['task, not for its submitter', { name: 'task', projectId: 'pr1', taskId: 'k4' }, { data: (S) => { S.data.actingAs = 'm2'; } }],
+  ['task, returned without a comment', { name: 'task', projectId: 'pr1', taskId: 'k4' }, { then: () => document.querySelector('[data-type="return"]').click() }],
+  ['task, returned', { name: 'task', projectId: 'pr1', taskId: 'k5' }],
+  ['task, approved', { name: 'task', projectId: 'pr1', taskId: 'k6' }],
+  ['task, its work is gone', { name: 'task', projectId: 'pr1', taskId: 'k5' }, { data: (S) => { S.data.cards = S.data.cards.filter((c) => c.id !== 'c5'); } }],
+  ['task, gone', { name: 'task', projectId: 'pr1', taskId: 'x' }],
+  ['sheet: create task', { name: 'project', projectId: 'pr1', tab: 'tasks' }, { then: () => { Screens.kit.openResult({ kind: 'new-task', projectId: 'pr1' }); document.querySelector('[data-act="add-task"]').click(); } }],
+  ['sheet: assign', { name: 'task', projectId: 'pr1', taskId: 'k1' }, { then: sheet({ kind: 'assign-task' }) }],
+  ['sheet: submit, nothing chosen', { name: 'task', projectId: 'pr1', taskId: 'k2' }, { data: (S) => { S.data.actingAs = 'm4'; }, then: () => { Screens.kit.openResult({ kind: 'submit-task' }); document.querySelector('[data-act="send-task"]').click(); } }],
+  ['sheet: submit again', { name: 'task', projectId: 'pr1', taskId: 'k5' }, { then: sheet({ kind: 'submit-task' }) }],
+  ['sheet: a shared card', { name: 'task', projectId: 'pr1', taskId: 'k5' }, { data: (S) => { S.data.actingAs = 'm2'; }, then: sheet({ kind: 'shared-item', type: 'card', id: 'c2' }) }],
+  ['sheet: a shared source', { name: 'task', projectId: 'pr1', taskId: 'k3' }, { data: (S) => { S.data.actingAs = 'm2'; }, then: sheet({ kind: 'shared-item', type: 'source', id: 's-l6' }) }],
+  ['sheet: a part of the draft', { name: 'task', projectId: 'pr1', taskId: 'k4' }, { then: sheet({ kind: 'shared-item', type: 'draft', id: 'd2' }) }],
   ['settings', { name: 'settings' }],
   ['settings, signed in', { name: 'settings' }, { data: (S) => { S.user = { id: 'u-1', name: I18n.lang === 'zh' ? '林一' : 'Robin', email: 'robin@example.org' }; } }],
   ['settings, a long name and address', { name: 'settings' }, { data: (S) => { S.user = { id: 'u-1', name: 'R'.repeat(40), email: 'r'.repeat(60) + '@' + 'example'.repeat(6) + '.org' }; }, then: (S) => App.snack('snack.signedIn', { name: S.user.name }) }],
@@ -210,6 +236,7 @@ async function run({ only = '', shots = '', each }) {
       } finally { await page.goto(site.url); }
     });
     await require('./journeys')(J);
+    await require('./journeys-6')(J);
   } finally { await chrome.close(); site.close(); }
 }
 

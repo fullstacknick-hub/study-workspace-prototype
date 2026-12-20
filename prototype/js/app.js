@@ -411,7 +411,9 @@
     const { data } = Store.open(disk, S.user.id, APP_DATA), old = S.data;
     if (JSON.stringify(data) !== JSON.stringify(old)) {
       S.data = data;
-      if (data.dayOffset !== old.dayOffset || Store.lost(old, data)) restart('today'); else render({ harness: true });
+      if (data.dayOffset !== old.dayOffset || Store.lost(old, data)) restart('today');
+      else if (data.actingAs !== old.actingAs) App.setActor(data.actingAs); // the page can be one that this member may not see
+      else render({ harness: true });
     }
     const now = await onDevice.current();
     if (disk === device && now.ok && now.user.id !== S.user.id) startAgain();
@@ -518,6 +520,21 @@
       delete navState.today;
       S.history = S.history.filter((r) => Screens.destOf(r) !== 'today');
       if (Screens.destOf(S.route) === 'today') S.route = { name: 'today' };
+      render({ harness: true });
+    },
+    // For the demo control: another member acts in Projects. A page that was opened there from the student's
+    // own library (a card that was handed in) is left for the page of Projects before it, and the page waiting in
+    // another section's place or in a back stack goes too.
+    setActor(id) {
+      const own = (r) => Screens.destOf(r) === 'projects' && !['projects', 'project', 'task'].includes(r.name);
+      const chosen = ({ heatDay, heatWeeks, ...r }) => r; // what was looked at in the activity
+      const leave = (x) => {
+        const history = x.history.filter((r) => !own(r)).map(chosen);
+        return own(x.route) ? { route: history.pop() || { name: 'projects' }, scrolls: null, history } : { ...x, route: chosen(x.route), history };
+      };
+      S.data.actingAs = id; S.ui = {};
+      Object.keys(navState).forEach((k) => { navState[k] = leave(navState[k]); });
+      ({ route: S.route, history: S.history } = leave({ route: S.route, history: S.history }));
       render({ harness: true });
     },
     resetData() { S.data = Store.fresh(APP_DATA); restart('today'); },

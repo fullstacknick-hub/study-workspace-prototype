@@ -201,6 +201,8 @@
   const record = (card, event, more) => st().data.sessions.push(Object.assign({ card: card.id, event, date: TODAY() }, more));
   // A hint or a source on the page makes this answer practice, not proof.
   const helped = (card) => { const r = rec(card.id); if (r.page === 'ask') r.helped = true; };
+  // A written answer was submitted: the activity of a project counts it, whatever the verdict (project-work.js).
+  const completed = (card) => App.log('review-done', { card: card.id });
   const turn = () => { App.focusAfter('#rv-h'); App.render(); };
 
   function judge(card, text) {
@@ -226,7 +228,7 @@
   }
 
   const act = {
-    'rv-submit'(el) { const card = CARD(el.dataset.card); judge(card, rec(card.id).text.trim()); turn(); },
+    'rv-submit'(el) { const card = CARD(el.dataset.card); judge(card, rec(card.id).text.trim()); completed(card); turn(); },
     'rv-forgot'(el) { judge(CARD(el.dataset.card), ''); turn(); },
     'rv-again'(el) { again(el.dataset.card); turn(); },
     'rv-follow'(el) { rec(el.dataset.card).page = 'follow'; turn(); },

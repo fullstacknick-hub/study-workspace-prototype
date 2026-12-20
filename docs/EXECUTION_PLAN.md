@@ -1,6 +1,6 @@
 # Execution plan: bilingual study app
 
-Date: 17 December 2026. Amended on 19 December 2026, when the owner chose a new look, Broadsheet. It is in the web prototype. **The Android code still has the earlier Material look.** Amended again on 20 December 2026 after stage 1 of the second round (`docs/stages/stage-1.md`): type rule, checks, saved data and two learning rules; and after stage 2 (`docs/stages/stage-2.md`): accounts, simulated on the device.
+Date: 17 December 2026. Amended on 19 December 2026, when the owner chose a new look, Broadsheet. It is in the web prototype. **The Android code still has the earlier Material look.** Amended again on 20 December 2026 after stage 1 of the second round (`docs/stages/stage-1.md`): type rule, checks, saved data and two learning rules; after stage 2 (`docs/stages/stage-2.md`): accounts, simulated on the device; and after stage 6 (`docs/stages/stage-6.md`): tasks, review and activity in a project.
 Inputs: the aesthetic plan and the functional specification (both 16 Dec 2026, in `docs/source/`; the aesthetic plan was rewritten on 19 December 2026), and eight research reports in `docs/research/`:
 
 | No. | Report | Area code |
@@ -65,11 +65,11 @@ The layout instincts are right (4 dp grid, AI output beside the text), but four 
 | Card page | One question on a page, in the reader's paper style: write, submit, see the result. The sentences that cover a key point are highlighted in the student's own text, then only the missing points are listed, each with a source number; a contradiction is underlined with the source sentence quoted. One apply-or-why follow-up before "explained". Opening help or a source makes the answer count as practice. English or Chinese, detected from the text. Sources, notes, quiz, state, history and the override are in "About this card" | LS sections 2 and 6 |
 | Check without help | The same card page with help and sources hidden, a prompt that differs from the practised one, and "I don't remember" in place of the hint | LS T6–T8 |
 | Ask my materials | Cited answer from two passages; "Use general knowledge" off by default; a choice of scope | PL-4 |
-| Projects | Draft with claim check (status marker at the start of each sentence); "No evidence found" leads to Create open question · Search all my sources · Mark as my own argument; board with a column for each state and resolve-with-evidence | PL-1 |
+| Projects | Draft with claim check (status marker at the start of each sentence); "No evidence found" leads to Create open question · Search all my sources · Mark as my own argument; board with a column for each state and resolve-with-evidence; tasks (to claim, in progress, submitted, in review, returned, approved) with work handed in as links to draft sections, cards and sources, a review by a member who never submitted the task, comments and a timeline; activity: one row per member, one square per day, with the number in the square and the day's events below; people outside the group see only the project's name | PL-1 |
 | Settings | Reading page, fonts and size; provider with API style, base URL, extra headers (`x-opencode-session`), key (only typed here, the prototype does not save it), fast and strong model; never-send per course; session-record export | ST section 7 |
 | Compare two fonts | Replaces the one-minute test: two fonts, A B B A A B B A, rotated passages, a question after each, suggestion only at 3 of 4 rounds with no fewer correct answers; a run with any passage over 600 words per minute suggests nothing | EV item 3 |
 | Student test | "Test panel" in the harness bar, part "Student test", one version: four tasks in a fixed order, recognized when done and timed, success yes/partial/no, assists, VisAWI-S, difficulty, "what would you change", the AI-look question, severity-rated issues, JSON export. A session runs as a guest; the owner's account and data are put aside and restored | EV item 5, AI section 8 |
-| Checks and demo controls | The other two parts of the test panel. Checks: the logic checks, with their results. Demo controls: advance the sample course by a day, go back to 17 December, reset the sample data. The course's "today" is 17 December 2026 plus the days advanced, so a later check can be shown without waiting | Owner, 19 Dec 2026 |
+| Checks and demo controls | The other two parts of the test panel. Checks: the logic checks, with their results. Demo controls: advance the sample course by a day, go back to 17 December, act in Projects as one of four members or as an outside classmate, reset the sample data. The course's "today" is 17 December 2026 plus the days advanced, so a later check can be shown without waiting | Owner, 19 Dec 2026 |
 | Saved data | Everything is kept in this browser, apart for each account and for the guest. Language, theme and reading settings belong to the device. When a new version adds fields or sample content, saved data gets them at load; nothing the student has is removed or replaced. Every submitted answer is kept as a record, and unfinished words move on to the next day | Owner, 19 Dec 2026 |
 
 **Known limits of the prototype:** accounts protect nothing from a person who can open the browser's developer tools, because the learning data itself is not encrypted, so they separate the work of people who share a device and no more; they need a page from `localhost` or over https; text selection uses the browser's, not Android's; T9 (check due), T11 (dispute one graded item) and T12 (source changed) are not built (the student can only change the state by hand, which is logged); working without a connection is not simulated; Today has no place yet for items assigned to you, requests waiting for a connection or version changes; the grader is a keyword stand-in for the model grader; help, explanations and translations are prepared texts: every sample source has them, but a question the student types always gets the same answer; the device frames are drawn, not real.
@@ -87,7 +87,7 @@ The layout instincts are right (4 dp grid, AI output beside the text), but four 
 - Reader: selection toolbar; bar at the foot of the page with Original | Both, Ask, Glossary, Text, More (Related, Notes, Find).
 - Card: opened from Today or Library; one question per page (ask, result, follow-up); hints in a sheet; sources, notes, quiz, state with its reason, history and change state in "About this card".
 - Progress: opened from Library › Cards.
-- Projects: Draft · Board · Members (a project library tab follows in M3).
+- Projects: Draft · Tasks · Board · Activity · Members (a project library tab follows in M3). A task is a page: on tablets the list stands beside it.
 
 **Closing the loop (PL-1, PL-3, PL-4):**
 1. Every explanation or answer ends in Save as card, I still don't get this, or Attach to.
@@ -95,7 +95,7 @@ The layout instincts are right (4 dp grid, AI output beside the text), but four 
 3. Ask, Explain and the reader's "Ask a question" reuse the one answer engine; questions from a reading selection start at the hint level.
 4. "No evidence found" in a claim check leads to an open question, a search of all sources, or "my own argument"; an open question is resolved by attaching evidence, which also attaches to the card.
 
-**Data model additions (PL-2):** Account (since 20 December 2026, simulated; every other object belongs to one account or to the guest), Translation (with correction and edited-by-student flag), Annotation (color meaning per student), Practice item, Key point (stored and editable per card), Check prompt, Mastery event (the log behind every visible reason), Claim result, Open question, Device state, Offline request queue, Session record. Topic, prerequisite link, ink page, per-member mastery, and calculation or chart cards wait for later milestones.
+**Data model additions (PL-2):** Account (since 20 December 2026, simulated; every other object belongs to one account or to the guest), Translation (with correction and edited-by-student flag), Annotation (color meaning per student), Practice item, Key point (stored and editable per card), Check prompt, Mastery event (the log behind every visible reason), Claim result, Open question, Task and Activity (both part of a project), Device state, Offline request queue, Session record. Topic, prerequisite link, ink page, per-member mastery, and calculation or chart cards wait for later milestones.
 
 ---
 
@@ -122,7 +122,7 @@ The prototype's `prototype/js/domain.js` is the reference implementation, writte
 | Breakpoint | Width | Typical device | Panes | Navigation | Results open in |
 |---|---|---|---|---|---|
 | Compact | < 600 | Phone portrait | 1 | Bar of three words at the bottom | Standard bottom sheet |
-| Medium | 600–839 | Tablet portrait (~800) | 1 | Masthead | Standard bottom sheet, ≤ 720 dp |
+| Medium | 600–839 | Tablet portrait (~800) | 1; 2 for a task and its list | Masthead | Standard bottom sheet, ≤ 720 dp |
 | Expanded | 840–1199 | Small tablet landscape; phone landscape (compact height) | 2 | Masthead | Supporting pane, 400 dp |
 | Large | 1200–1599 | 11-inch tablet landscape | 2 | Masthead | Supporting pane, 440 dp |
 | Extra-large | ≥ 1600 | Desktop windowing | 2–3 | Masthead | Supporting pane, 440 dp; third region allowed |

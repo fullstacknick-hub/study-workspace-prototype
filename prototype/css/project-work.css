@@ -1,0 +1,66 @@
+/*
+ * A project's tasks and activity (js/project-work.js).
+ */
+
+/* Five tabs on a phone, all in view */
+.wc-compact .tabs:has(> :nth-child(5)) { gap: var(--s2); justify-content: space-between; }
+.wc-compact .tabs:has(> :nth-child(5)) .tb { font-size: 18px; }
+
+/* Who acts, when it is not the student */
+.acting { flex: none; margin: 0 var(--m); padding: var(--s2) 0; border-bottom: var(--hairline) solid var(--outline-variant); font: var(--type-label-s); }
+:is(.pad, .listpane) .acting { margin-inline: 0; }
+.detailpane > .empty { padding-inline: var(--pane-pad); }
+
+/* ---------- Tasks ---------- */
+.worknew { margin-bottom: var(--s5); }
+.taskpage { --split: 39%; margin-top: 0; }
+.taskpage .listing { margin-inline: 0; }
+.taskpage .scroll { padding-top: var(--s4); }
+.task > .facts { margin: var(--s3) 0; }
+.task .tstate { display: inline-block; }
+.ttext { max-width: 36em; }
+/* What members typed keeps its lines, and a long link breaks. */
+:is(.ttext, .tline .t-bl, .change .t-bl) { white-space: pre-line; }
+:is(.phead .title, .tasklist .head, .projbody .head, .task .head, .sent) { overflow-wrap: anywhere; }
+.sent { max-width: 36em; padding-left: var(--s3); }
+.task .sent > li { border: 0; }
+/* What a reviewer asks for */
+.change { margin-top: var(--s5); padding-left: var(--s3); border-left: var(--mark) solid var(--on-surface); }
+.now { margin: var(--s5) 0 var(--s6); }
+.task .sect { margin-top: var(--s4); border-top: 2px solid var(--on-surface); }
+.task .sect + :is(ul, p) { border-top: 0; }
+.tline > li { padding: var(--s3) 0; }
+.tline > li:first-child { padding-top: 0; }
+:is(.tline, .change) .t-bl { max-width: 36em; margin: var(--s1) 0; }
+.tline + .tf { margin-top: var(--s3); }
+.choices .setrow + .setrow { border-top: var(--hairline) solid var(--outline-variant); }
+
+/* An empty date shows no pattern to fill in, until it has the focus */
+input.blank:not(:focus)::-webkit-datetime-edit { visibility: hidden; }
+
+/* ---------- Activity ---------- */
+/* The only painted squares of the app: the deeper the green, the more events. The number stands in the
+   square, so colour is never the only sign. Its ink has 4.5:1 or more on every step, light and dark. */
+.scheme-light { --heat1: 14%; --heat2: 42%; --heat3: 78%; }
+.scheme-dark { --heat1: 16%; --heat2: 36%; --heat3: 72%; }
+.weeks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s4); margin-bottom: var(--s2); font: var(--type-label-m); }
+.hrow { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); font: var(--type-label-m); }
+.wk { grid-column: span 7; padding-left: var(--s1); border-left: var(--hairline) solid var(--outline); white-space: nowrap; }
+.wd { text-align: center; }
+.mname { grid-column: 1 / -1; padding-top: var(--s3); font: var(--type-title-s); }
+.cell { position: relative; height: 44px; padding: 2px 1px 6px; }
+.cell[aria-selected="true"] { font-weight: 700; }
+.cell[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 1px 0; height: var(--heavy); background: var(--primary); }
+.cell:focus-visible { z-index: 1; }
+.sq { display: grid; place-items: center; height: 100%; border: var(--hairline) solid transparent; font-variant-numeric: tabular-nums; }
+.sq.h0 { border-color: var(--outline-variant); }
+.sq.h1 { background: color-mix(in srgb, var(--primary) var(--heat1), var(--surface)); }
+.sq.h2 { background: color-mix(in srgb, var(--primary) var(--heat2), var(--surface)); }
+.sq.h3 { background: color-mix(in srgb, var(--primary) var(--heat3), var(--surface)); color: var(--on-primary); }
+.sq.h4 { background: var(--primary); color: var(--on-primary); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin-top: var(--s5); font: var(--type-label-m); }
+.legend > :first-child { margin-right: var(--s2); }
+.legend .sq { min-width: 34px; height: 32px; padding: 0 var(--s1); }
+.heatday { margin-top: var(--s5); border-top: 2px solid var(--on-surface); }
+.heatday .sect > span { font: var(--type-title-s); }
+.heatday > p { padding: var(--s3) 0; }

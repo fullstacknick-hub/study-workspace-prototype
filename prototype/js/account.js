@@ -33,7 +33,7 @@
     { hint, end: `<button type="button" class="word" data-act="acc-show" data-for="${id}" aria-label="${t(S.ui.shown ? 'acc.hideLabel' : 'acc.showLabel')}">${t(S.ui.shown ? 'acc.hide' : 'acc.show')}</button>` });
   // The story at the left, what has to be known about the account behind the column rule. The form is never
   // sent by the browser itself (app.js); method says that its fields would not go into the address even then.
-  const formPage = (name, title, send, body, rows = '', aside = '') => shell(page('account', topbar({ title: t(title) }), `<div class="listing">${closed() ? `<div class="formside">${notice()}<div class="exits"><button class="btn filled" data-act="look-around">${t('acc.guestGo')}</button></div></div>` : `<div class="split formside"><div><form class="form" method="post" data-submit="${name}" novalidate aria-busy="${busy()}">${body}
+  const formPage = (name, title, send, body, rows = '', aside = '') => shell(page('account', topbar({ title: t(title) }), `<div class="listing">${closed() ? `<div class="formside">${notice()}<div class="exits"><button class="btn filled" data-act="look-around">${t('acc.guestGo')}</button></div></div>` : `<div class="withside formside"><div><form class="form" method="post" data-submit="${name}" novalidate aria-busy="${busy()}">${body}
         ${S.ui.failed ? `<p class="failed" id="acc-failed" role="alert" tabindex="-1">${t(S.ui.failed)}</p>` : ''}
         <div class="exits"><button class="btn filled" data-act="${name}"${busy() ? ' aria-disabled="true"' : ''}>${t(busy() ? send[1] : send[0])}</button></div></form>${rows}</div>
       <aside><h2 class="sect">${t('acc.about')}</h2><p>${t('acc.demo')}</p>${aside}</aside></div>`}</div>`), { nav: false });

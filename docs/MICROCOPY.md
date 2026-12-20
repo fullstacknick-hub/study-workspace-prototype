@@ -521,6 +521,91 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `proj.whoCan` | “Who can explain what” includes only members who choose to share it. | “谁能讲清什么”只包含选择分享的成员。 |  |
 | `proj.findEvidence` | Find evidence: `{q}` | 寻找依据：`{q}` | Text of an open question made from a claim. |
 
+## Project tasks and activity
+
+The tabs Tasks and Activity of a project, the page of a task and its sheets. Titles, descriptions and comments are the group's own words and stay as they were typed; those of the sample have a Chinese version.
+
+| key | English | 中文 | notes |
+|---|---|---|---|
+| `work.tasks` | Tasks | 任务 | Project tab: the work to be done. Open questions, what is not known yet, stay on the Board. |
+| `work.activity` | Activity | 活跃 | Project tab: what each member produced on each day. Rejected: 活动 (an event one attends). |
+| `work.new` | Create task | 新建任务 | Button, title of the sheet and the button that ends it: one name. |
+| `work.none` | No tasks yet. | 还没有任务。 |  |
+| `work.gone` | This task is no longer here. | 这个任务已经不在了。 |  |
+| `work.state.open` | To claim | 待认领 | Task states. They are no learning states and have no glyph. |
+| `work.state.doing` | In progress | 进行中 |  |
+| `work.state.submitted` | Submitted | 已提交 |  |
+| `work.state.reviewing` | In review | 审核中 | 审核 is the review of a task; 复习 is the review of a card. |
+| `work.state.returned` | Returned | 退回修改 |  |
+| `work.state.approved` | Approved | 已通过 |  |
+| `work.title` | Title | 标题 |  |
+| `work.text` | What to do (optional) | 要做什么（可不填） |  |
+| `work.assignee` | Assignee | 负责人 |  |
+| `work.nobody` | Nobody yet | 暂不指派 | The choice that leaves a new task to be claimed. |
+| `work.due` | Due date (optional) | 截止日期（可不填） |  |
+| `work.claim` | Claim | 认领 |  |
+| `work.assign` | Assign to… | 指派给… | Opens the list of members. |
+| `work.assignTo` | Assign | 指派 | Title and button of that list. |
+| `work.release` | Release | 放回待认领 | Names the state it goes to. |
+| `work.submit` | Submit work | 提交成果 |  |
+| `work.resubmit` | Submit again | 重新提交 |  |
+| `work.resume` | Start revising | 开始修改 |  |
+| `work.startReview` | Start review | 开始审核 |  |
+| `work.approve` | Approve | 通过 |  |
+| `work.return` | Return for changes | 退回修改 |  |
+| `work.reviewNote` | Comment on the work | 评语 |  |
+| `work.comment` | Comment | 留言 | Field under the timeline. |
+| `work.send` | Add comment | 发表留言 |  |
+| `work.note` | Note (optional) | 说明（可不填） |  |
+| `work.items` | Submitted work | 成果 |  |
+| `work.noItems` | Nothing submitted yet | 还没有提交成果 |  |
+| `work.itemGone` | No longer available | 已经不在了 | Work that was submitted and has been deleted since. |
+| `work.shares` | A card shares its text and sources, never your answers or progress. | 提交卡片只会分享内容和出处，不会分享你的回答和进度。 |  |
+| `work.edited` | Edited by a member of the group | 内容有成员改过 | Under “AI-proposed card” in a card the group sees, when the words are no longer the AI's alone. |
+| `work.type.draft` | Draft | 草稿 | What kind of thing was submitted. |
+| `work.type.card` | Card | 卡片 |  |
+| `work.type.source` | Source | 资料 |  |
+| `work.openDraft` | Open the draft | 打开草稿 |  |
+| `work.timeline` | Timeline | 时间线 |  |
+| `work.ev.create` | `{who}` created the task | `{who}`新建了任务 | Entries of the timeline. {who} can be You / 你. |
+| `work.ev.claim` | `{who}` claimed it | `{who}`认领了任务 |  |
+| `work.ev.assign` | `{who}` assigned it to `{to}` | `{who}`把任务指派给`{to}` |  |
+| `work.ev.release` | `{who}` released it | `{who}`把任务放回待认领 |  |
+| `work.ev.submit` | `{who}` submitted work | `{who}`提交了成果 |  |
+| `work.ev.resubmit` | `{who}` submitted again | `{who}`重新提交了成果 |  |
+| `work.ev.resume` | `{who}` started revising | `{who}`开始修改 |  |
+| `work.ev.startReview` | `{who}` started the review | `{who}`开始审核 |  |
+| `work.ev.approve` | `{who}` approved it | `{who}`通过了审核 |  |
+| `work.ev.return` | `{who}` returned it for changes | `{who}`退回修改 |  |
+| `work.ev.comment` | `{who}` commented | `{who}`留言 |  |
+| `work.err.member` | Only members of the project can do this. | 只有项目成员能操作。 | Why a step is refused: on the page in place of the main button, under the field, or in a notice. |
+| `work.err.now` | The task has moved on. Look at its state again. | 任务状态已经变了，请再看一下。 |  |
+| `work.err.final` | This task is approved and no longer changes. | 任务已通过，不能再改。 |  |
+| `work.err.notYours` | Only the assignee can do the next step. | 下一步只有负责人能做。 |  |
+| `work.err.self` | You submitted this work, so somebody else has to review it. | 提交者不能审核自己的成果。 |  |
+| `work.err.assignee` | Choose another member. | 请选另一位成员。 |  |
+| `work.err.items` | Choose at least one item. | 请至少选一项。 |  |
+| `work.err.note` | Write what has to change, then return it. | 请写明要改什么，再退回。 |  |
+| `work.err.comment` | Write a comment first. | 请先写留言。 |  |
+| `work.err.title` | Write a title. | 请写标题。 |  |
+| `work.err.due` | Choose today or a later day. | 请选今天或以后的日期。 |  |
+| `work.closed` | Only members can see this project. | 只有项目成员能看到。 | In the list and on the page, for somebody outside the group. |
+| `work.actingAs` | Acting as `{who}` | 当前身份：`{who}` | Over Projects, when the demo control lets somebody else act. |
+| `work.student` | The student on this device | 这台设备的学生 | What the others call a student without an account, so without a name. |
+| `work.outsider` | Outside classmate | 外部同学 |  |
+| `work.earlier` | Earlier | 更早 |  |
+| `work.later` | Later | 更晚 |  |
+| `work.range` | `{from}` to `{to}` | `{from}`至`{to}` | The weeks on the page. |
+| `work.cell` | `{who}`, `{date}`: `{n}` event / `{who}`, `{date}`: `{n}` events | `{who}`，`{date}`：`{n}` 次 | Count: n = 1 / other. Name of a day for screen readers, and the title of its list. |
+| `work.legend` | Events in one day | 一天的次数 | In front of the five squares. |
+| `work.pickDay` | Choose a day to see what was done. | 选一格，看看那天做了什么。 |  |
+| `work.nothing` | Nothing on this day. | 这天没有记录。 |  |
+| `work.did.submit` | Submitted work | 提交成果 |  |
+| `work.did.review` | Reviewed a task | 审核任务 |  |
+| `work.did.card` | New card | 新增卡片 |  |
+| `work.reviews` | Completed `{n}` card review / Completed `{n}` card reviews | 完成 `{n}` 次卡片复习 | Count: n = 1 / other. Only the number: which cards, and how it went, is private. |
+| `work.counted` | Counted: work submitted, tasks reviewed, new cards and completed card reviews. Card reviews show only their number. | 计入提交成果、审核任务、新增卡片和完成卡片复习。卡片复习只显示次数。 |  |
+
 ## Settings
 
 | key | English | 中文 | notes |

@@ -105,6 +105,21 @@
     'Find a local estimate of cigarette demand elasticity': '找一份本地的香烟需求弹性估计',
     'Check whether slide 21 numbers are for gasoline only': '核对第 21 张幻灯片的数字是否只针对汽油',
     'Agree on the revenue time frame (1 year or 5 years)': '商定税收的时间范围（1 年还是 5 年）',
+    'List the arguments against a higher tax': '列出反对提高税率的理由',
+    'Two or three points that a reader may raise, each with a passage behind it.': '写出读者可能提的两三条，每条都要有原文依据。',
+    'Plan the presentation': '安排展示分工',
+    'Five minutes in all. Write down who presents which part.': '总共五分钟。写清楚谁讲哪一部分。',
+    'Collect the course material on cigarette prices': '整理课程里关于香烟价格的资料',
+    'Everything from the reader and the slides that the report can cite.': '课本和幻灯片里，报告能引用的内容都找出来。',
+    'Pages 112 to 115 and slides 14 to 21 are the useful ones.': '有用的是第 112 到 115 页，还有第 14 到 21 张幻灯片。',
+    'Write the Argument section': '写 Argument 一节',
+    'Three sentences. Say what holds in the short run and what changes later.': '写三句话。说清楚短期内怎样，以后又有什么变化。',
+    'Make cards on the key terms': '给关键术语做卡片',
+    'The group uses them to prepare for questions after the presentation.': '展示之后会有人提问，全组用这些卡片准备。',
+    'Please add one on the long run and the short run. The Argument section depends on it.': '请再加一张讲长期和短期的卡片，Argument 一节要用到。',
+    'Write the Background section': '写 Background 一节',
+    'What the reader has to know about elasticity before the argument starts.': '在论证开始之前，读者需要了解的弹性知识。',
+    'Both sentences have a source.': '两句话都有依据。',
   };
   // Highlighter meanings: the sample student's own names for the four colours
   Object.assign(ZH, { 'Exam': '考试重点', 'Definition': '定义', 'Example': '例子', 'Ask in class': '课上要问' });

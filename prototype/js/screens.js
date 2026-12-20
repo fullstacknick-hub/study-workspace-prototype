@@ -86,7 +86,6 @@
   const en = (s) => (!hasCjk(s) ? `<span lang="en">${esc(s)}</span>` : I18n.lang === 'zh' ? esc(s)
     : esc(s).replace(/[\u3400-\u9fff][\s\S]*[\u3400-\u9fff][，。；：！？、）]*|[\u3400-\u9fff]/, '<span lang="zh">$&</span>'));
   const langOf = (p) => p.lang || 'en'; // the language a passage is written in
-  const owner = (name) => (name === 'You' ? t('common.you') : name); // the student is stored as "You"
   // A source's kind ("Course reader, English"): worded in the UI language when the data names it.
   const srcDetail = (s) => (s.detailKey ? t(s.detailKey, s.detailP || {}) : esc(s.detail));
   // Source numbers stay on the line of the word they follow: the last word of the sentence, or its
@@ -168,8 +167,8 @@
     return `<div class="main">${sec && sec.id !== S.route.name ? masthead(t(sec.label), '', 'p') : ''}${inner}</div>`;
   }
   // Back names the section it returns to; from deeper pages it is just "Back".
-  // With no page before it (after a reload), Back goes to the section the page belongs to.
-  const backTo = () => S.history[S.history.length - 1] || { name: destOf(S.route) || 'today' };
+  // With no page before it (after a reload), Back goes to the page over it (up) or to its section.
+  const backTo = () => { const { up } = ROUTES[S.route.name] || {}; return S.history[S.history.length - 1] || (up ? up(S.route) : { name: destOf(S.route) || 'today' }); };
   const backLabel = () => {
     const d = DEST.find((x) => x.id === backTo().name);
     return d ? t('common.backTo', { s: t(d.label) }) : t('common.back');
@@ -342,7 +341,7 @@
     return inPane('srcd:' + s.id, `<h2 class="t-title">${words(en(s.title))}</h2>
       ${facts([courseName(COURSE(s.courseId)), srcDetail(s), sizeText(s), t('lib.imported', { date: fmtDate(s.imported) }), readText(s) + readBar(s)])}
       <div class="exits"><button class="btn filled" data-act="open-source" data-src="${s.id}">${t('common.open')}</button></div>
-      <div class="split"><div><h3 class="sect">${t('lib.cards')}<span>${t('lib.countCards', { n: cards.length })}</span></h3>
+      <div class="withside"><div><h3 class="sect">${t('lib.cards')}<span>${t('lib.countCards', { n: cards.length })}</span></h3>
           ${cards.length ? `<ul>${cards.map((c) => cardRow(c, [])).join('')}</ul>` : `<p>${t('empty.noCardsSource')}</p>`}</div>
         <aside>${outline.length ? `<h3 class="sect">${t('lib.contents')}</h3><ul>${outline.map((o) => `<li><button class="row toc" data-act="open-source" data-src="${s.id}" data-page="${o.page}"><span>${words(en(o.title))}</span><span>${t(s.type === 'slides' ? 'reader.slide' : 'reader.page', { n: o.page })}</span></button></li>`).join('')}</ul>` : ''}
           ${terms.length ? `<h3 class="sect">${t('lib.glossary')}</h3><ul>${terms.map((g) => `<li class="row toc"><b>${en(g.term)}</b><span lang="zh">${esc(g.translation)}</span></li>`).join('')}</ul>` : ''}</aside></div>`);
@@ -645,7 +644,7 @@
     // The question is the headline. Edit goes back to the search with the question in it.
     const a = S.data.ai.ask, general = !!S.ui.general, ids = [...new Set(a.answer.flatMap((x) => x.anchors))];
     return shell(`${topbar({ title: S.route.q || Content.local(a.q), actions: `<button class="word" data-act="ask-edit">${t('ask.edit')}</button>` })}
-      <div class="scroll" data-keep-scroll="ask"><div class="listing"><div class="split wideaside"><div>
+      <div class="scroll" data-keep-scroll="ask"><div class="listing"><div class="withside wideaside"><div>
         <div class="aibox"><div class="hdr">${aiTag('role.answer', false, ids)}</div>
           ${a.answer.map((x) => `<p class="t-bl">${cited(Content.local(x.text), x.anchors.map((id) => src(ids.indexOf(id) + 1, id)).join(''))}</p>`).join('')}</div>
         ${exits(['save', 'still', 'attach'], { pid: ids[0], kind: 'answer' })}
@@ -699,8 +698,9 @@
     return `<span class="claim st-${cl.status}"><span class="nowrap">${mark}${head}</span>${tail}</span>`;
   };
   const projectFacts = (p) => facts([esc(COURSE(p.courseId).code), t('proj.due', { date: fmtDate(p.due) }), t('proj.countOpen', { n: p.questions.filter((q) => q.status !== 'resolved').length })]);
+  const inside = (p) => Tasks.isMember(p, Tasks.current(S.data)); // people outside the group see the name only
   function projectsList() {
-    return `<ul class="projects">${S.data.projects.map((p) => `<li><button class="row" data-act="open-project" data-project="${p.id}"${current('projectId', p.id)}><span class="head">${words(en(projectName(p)))}</span>${projectFacts(p)}</button></li>`).join('')}</ul>`;
+    return `${ProjectWork.acting()}<ul class="projects">${S.data.projects.map((p) => `<li><button class="row" data-act="open-project" data-project="${p.id}"${current('projectId', p.id)}><span class="head">${words(en(projectName(p)))}</span>${inside(p) ? projectFacts(p) : facts([t('work.closed')])}</button></li>`).join('')}</ul>`;
   }
   const exportBtn = () => `<button class="word" data-act="snack" data-msg="snack.export">${t('proj.export')}</button>`;
   function projects() {
@@ -709,18 +709,20 @@
       S.route.projectId = S.route.projectId || 'pr1'; // the first project is open from the start
       const p = S.data.projects.find((x) => x.id === S.route.projectId);
       return shell(`${head}<div class="panes"><div class="listpane"><div class="scroll">${projectsList()}</div></div>
-        <div class="detailpane"><div class="phead"><div class="ttl withact"><h2 class="title">${words(en(shortName(p)))}</h2>${exportBtn()}</div></div>${projectBody(p)}</div></div>`);
+        <div class="detailpane"><div class="phead"><div class="ttl withact"><h2 class="title">${words(en(shortName(p)))}</h2>${inside(p) ? exportBtn() : ''}</div></div>${projectBody(p)}</div></div>`);
     }
     return shell(page('projects', head, `<div class="pad">${projectsList()}</div>`));
   }
   function projectScreen() {
     const p = S.data.projects.find((x) => x.id === S.route.projectId);
-    return shell(`${topbar({ title: shortName(p), actions: exportBtn() })}${projectBody(p)}`);
+    return shell(`${topbar({ title: shortName(p), actions: inside(p) ? exportBtn() : '' })}${ProjectWork.acting()}${projectBody(p)}`);
   }
   function projectBody(p) {
+    if (!inside(p)) return ProjectWork.closed();
     const tab = S.route.tab || (compact() ? 'board' : 'draft');
     let c = '';
-    if (tab === 'draft') {
+    if (ProjectWork.tabs[tab]) c = ProjectWork.tabs[tab](p); // tasks, activity
+    else if (tab === 'draft') {
       const checked = !!p.checked; // kept with the project, so a look at a source does not lose the check
       const all = p.draft.flatMap((d) => d.claims);
       const count = (st) => all.filter((x) => x.status === st).length;
@@ -742,7 +744,7 @@
       // is stored as a key and the claim (q.claim), so it follows the UI language; the others are
       // the group's own words, and the sample's have a Chinese version.
       const item = (q) => `<li class="row" data-mk="q:${q.id}" data-m="item"><span class="head" data-mk="qst:${q.id}" data-mv="${q.status}">${q.claim ? t('proj.findEvidence', { q: quote(en(q.claim)) }) : en(Content.local(q.text))}</span>
-        ${facts([en(owner(q.owner)), q.fromClaim && t('proj.fromCheck')])}
+        ${facts([en(ProjectWork.name(p, q.owner)), q.fromClaim && t('proj.fromCheck')])}
         ${q.evidence ? `<span class="facts">${chips(q.evidence)}<span>${esc(anchorLabel(q.evidence[0]))}</span></span>` : ''}
         ${q.status !== 'resolved' ? `<button class="btn text" data-act="resolve" data-q="${q.id}">${t('proj.resolve')}</button>` : ''}</li>`;
       c = `<div class="board">${['open', 'checking', 'resolved'].map((st) => {
@@ -751,10 +753,10 @@
       }).join('')}</div>
         <div class="exits"><button class="btn outlined" data-act="snack" data-msg="snack.paste">${t('proj.paste')}</button></div>`;
     } else {
-      c = `<ul>${p.members.map((m) => `<li class="row"><span class="head">${en(owner(m.name))}</span>${facts([m.id === 'me' ? t('proj.sharingOff') : t('proj.notShared')])}</li>`).join('')}</ul>
+      c = `<ul>${p.members.map((m) => `<li class="row"><span class="head">${en(ProjectWork.name(p, m.id))}</span>${facts([m.id === Tasks.current(S.data) ? t('proj.sharingOff') : t('proj.notShared')])}</li>`).join('')}</ul>
         <p class="after">${t('proj.whoCan')}</p>`;
     }
-    return `${tabBar([['draft', t('proj.draft')], ['board', t('proj.board')], ['members', t('proj.members')]], tab, 'proj-tab', t('proj.tabs'))}<div class="scroll" data-keep-scroll="proj:${p.id}:${tab}"><div class="listing projbody">${c}</div></div>`;
+    return `${tabBar([['draft', t('proj.draft')], ['tasks', t('work.tasks')], ['board', t('proj.board')], ['activity', t('work.activity')], ['members', t('proj.members')]], tab, 'proj-tab', t('proj.tabs'))}<div class="scroll" data-keep-scroll="proj:${p.id}:${tab}"><div class="listing projbody">${c}</div></div>`;
   }
 
   // =====================================================================
@@ -878,12 +880,12 @@
     S = state;
     // Wide layouts show a card inside Today's list-detail, and a project inside Projects.
     if (wide() && S.route.name === 'card' && (S.route.from || 'today') === 'today') S.route = { name: 'today', cardId: S.route.cardId };
-    if (wide() && S.route.name === 'project') S.route = { name: 'projects', projectId: S.route.projectId, tab: S.route.tab };
+    if (wide() && S.route.name === 'project') S.route = { ...S.route, name: 'projects' };
     // Turned upright, what was open beside a list becomes a page of its own, with the list behind it.
     const { name, cardId, projectId, termId } = S.route;
     if (!wide() && ((name === 'today' && cardId) || (name === 'projects' && projectId))) {
       if ((S.history[S.history.length - 1] || {}).name !== name) S.history.push({ name });
-      S.route = cardId ? { name: 'card', cardId, from: 'today', queue: todayIds() } : { name: 'project', projectId, tab: S.route.tab };
+      S.route = cardId ? { name: 'card', cardId, from: 'today', queue: todayIds() } : { ...S.route, name: 'project' };
     } else if (!wide() && termId) { S.ui.glossOpen = termId; delete S.route.termId; }
     if (S.root) {
       // The student's own prose outside the reader (project draft) follows the reading font and size (TY-M3).
@@ -1183,6 +1185,7 @@
       }, { passive: true });
     }
     place(S, root);
+    afters.forEach((f) => f(S.route, root));
   }
 
   // ---------- selection and paragraph taps ----------
@@ -1529,7 +1532,7 @@
     'claim-check'(el) { S.data.projects.find((x) => x.id === el.dataset.project).checked = true; App.log('claim-check', {}); App.render(); },
     'claim-question'(el) {
       const p = S.data.projects[0]; const d = p.draft.find((x) => x.id === el.dataset.d); const cl = d.claims[Number(el.dataset.i)];
-      p.questions.unshift({ id: Store.newId('q'), text: `Find evidence: ${quote(cl.text)}`, claim: cl.text, owner: 'You', status: 'open', fromClaim: true });
+      p.questions.unshift({ id: Store.newId('q'), text: `Find evidence: ${quote(cl.text)}`, claim: cl.text, owner: Tasks.current(S.data), status: 'open', fromClaim: true });
       App.render(); App.snack('snack.questionAdded');
     },
     'claim-search'(el) {
@@ -1617,12 +1620,15 @@
   // ---------- for other files ----------
   // A new file draws with Screens.kit and brings in its parts with one call after this script:
   //   Screens.add({
-  //     routes: { name: { view: () => html, dest: 'library' } },
+  //     routes: { name: { view: () => html, dest: 'library', up: (route) => route } }, // up: where Back goes without a history; optional
   //     sheets: { kind: { view: (r) => html, label: 'some.key', modal: true } }, // shown by openResult({ kind })
   //     act: { 'data-act name'(el) {} }, input: {}, change: {},
+  //     after(route, root) {}, // after every render
   //   });
   // A name that is taken is a mistake, so it stops the page instead of replacing the first one.
-  function add(parts) {
+  const afters = [];
+  function add({ after: hook, ...parts }) {
+    if (hook) afters.push(hook);
     const tables = { routes: ROUTES, sheets: SHEETS, act, input, change };
     Object.entries(parts).forEach(([kind, entries]) => Object.entries(entries).forEach(([name, x]) => {
       if (tables[kind][name]) throw new Error(`Screens.add: ${kind} "${name}" exists already`);
@@ -1633,7 +1639,7 @@
     // the day, the records, the window
     TODAY, P, SRC, CARD, TERM, COURSE, updateCard, compact, medium, wide,
     // pages and their parts
-    shell, page, masthead, topbar, beside, inPane, group, facts, tabBar, choice, cbtn, optMark, backBtn, closeBtn,
+    shell, page, masthead, topbar, shortName, beside, inPane, group, facts, tabBar, choice, cbtn, optMark, backBtn, closeBtn,
     // words, sources and lists
     en, enAttr, langOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, termHead, whyText, rsAttrs,
     // fields that keep their value and show their error in place: data-input="form" data-k="key"
