@@ -1,186 +1,88 @@
 /*
- * Material 3 tokens for the prototype.
+ * Design tokens: colour, type, space. The look is Broadsheet (docs/SIGNATURE_SHEET.md).
  *
- * Dynamic color is simulated: Android builds the scheme from the wallpaper with
- * HCT tonal palettes. HCT "tone" is CIELAB L*, so lch(<tone>% <chroma> <hue>) gives
- * a close stand-in for each tonal palette step (hue and chroma differ slightly from
- * CAM16, which is fine for a prototype). The scheme follows the "tonal spot" recipe:
- * primary (hue, 36), secondary (hue, 16), tertiary (hue + 60, 24),
- * neutral (hue, 6), neutral variant (hue, 8). Tone choices follow the 2025 baseline
- * (on-container roles at tone 30 in light).
- *
- * --h is the seed hue. The harness sets it from a simulated "wallpaper" or from the
- * app's fallback seed when dynamic color is off.
+ * Structure is made of rules and white space, so the palette is paper, ink, two rule weights and
+ * one green. The green marks three things only: the current section, the main action, and marks of
+ * progress or state. Error and caution have a colour of their own and are always worded too.
+ * Durations and curves are in motion.css; the colours of the reading page are in reading.css.
  */
 :root {
-  --h: 210;            /* fallback seed hue, see the execution plan (no purple) */
-  --pc: 36;            /* primary chroma */
-  --sc: 16;            /* secondary chroma */
-  --tc: 24;            /* tertiary chroma */
-  --nc: 6;             /* neutral chroma */
-  --nvc: 8;            /* neutral variant chroma */
-  --th: calc(var(--h) + 60);
-  --eh: 27;            /* error hue */
-
-  /* Spacing: 4 dp unit, fixed steps only */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px;
+  /* Spacing: a 4 px step */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
 
   /* Spacing roles. Components use these, not raw steps, so one change moves every screen. */
-  --m: 16px;             /* screen margin and keyline: 16 compact, 24 medium and wider */
-  --pane-pad: 24px;      /* detail pane, supporting pane, dialog inner padding */
-  --sheet-pad: 16px;     /* bottom-sheet inline padding (24 on medium and wider) */
-  --gap-inline: 8px;     /* between buttons or chips in a row */
+  --m: 32px;             /* page margin */
+  --pane-pad: 24px;      /* the space on each side of a column rule; dialog inner padding */
   --gap-stack: 8px;      /* heading to its content; items inside one group */
-  --gap-block: 16px;     /* field to action row; card to card */
-  --gap-section: 24px;   /* between sections (32 on medium and wider) */
-  --nav-h: 76px; --gesture-h: 20px; --fab-h: 56px; --bar-float: 64px; --rail-w: 80px;
+  --lead-w: 39%;         /* the list column beside an open page */
 
-  /* Overlay sizes */
-  --sheet-max: 640px;    /* bottom sheets on wide screens, centred right of the rail */
-  --snack-min: 344px;    /* snackbar width on medium and wider; compact spans the margins */
-  --snack-max: 600px;
-  --dialog-max: 560px;
+  /* Rules */
+  --heavy: 4px; --mark: 3px; --hairline: 1px;
 
-  /* Stacking: one scale for every layer inside the screen */
-  --z-fabmenu-scrim: 6; --z-fabmenu: 7; --z-readerbar: 15; --z-seltb: 20;
-  --z-fab: 8;   /* over its scrim and menu in both states, also while they fade out as ghosts */
-  --z-scrim: 25; --z-sheet: 30; --z-snack: 40; --z-menu: 45; --z-dialog: 50;
+  --sheet-max: 720px; --dialog-max: 600px;
+
+  /* Stacking: one scale for every layer inside the screen. The page itself is 1. */
+  --z-readerbar: 15; --z-seltb: 20; --z-scrim: 25; --z-sheet: 30; --z-snack: 40; --z-menu: 45; --z-dialog: 50;
   --z-stack-scrim: 51; --z-stack: 52;   /* a dialog stacked above a sheet or dialog (AI details) */
   --z-sysbars: 60;
 
-  /* Shape scale */
-  --r-xs: 4px; --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-li: 20px; --r-xl: 28px; --r-xli: 32px; --r-full: 999px;
-
-  /* Type: system font, Material type scale */
-  --font-ui: Roboto, "Roboto Flex", "Segoe UI", system-ui, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  /* Families. -latin and -cjk set text in the other language than the interface. In Latin text a
+     Latin fallback comes before the Chinese font, whose quotation marks are a full character wide. */
+  --font-ui-latin: "Source Sans 3", "Segoe UI", "Noto Sans SC", sans-serif;
+  --font-cjk-ui: "Noto Sans SC", "Source Sans 3", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-head-latin: "Source Serif 4", Georgia, "Noto Serif SC", serif;
+  --font-cjk-head: "Noto Serif SC", "Source Serif 4", "Songti SC", SimSun, serif;
   --font-mono: "Roboto Mono", "Cascadia Mono", Consolas, monospace;
-  --font-cjk-ui: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
-  /* The Latin-first stack, kept for English content inside the Chinese UI (components.css). */
-  --font-ui-latin: Roboto, "Roboto Flex", "Segoe UI", system-ui, "Noto Sans SC", "Microsoft YaHei", sans-serif;
-
-  /* Type roles: weight size/line-height family. One floor for the whole interface: no text is
-     smaller than 16 px (docs/SIGNATURE_SHEET.md, "Interface type"). The small Material roles
-     (body-s, label-m, label-s) keep their names but not their sizes, so rank comes from weight,
-     colour and space instead of from shrinking the words. No tracking: it loosens Latin titles
-     and spreads Chinese. */
-  --type-display-l: 400 57px/64px var(--font-ui);   --ls-display-l: 0;
-  --type-display-m: 400 45px/52px var(--font-ui);   --ls-display-m: 0;
-  --type-display-s: 600 36px/44px var(--font-ui);   --ls-display-s: 0;
-  --type-headline-l: 600 32px/40px var(--font-ui);  --ls-headline-l: 0;
-  --type-headline-m: 600 28px/36px var(--font-ui);  --ls-headline-m: 0;
-  --type-headline-s: 600 24px/32px var(--font-ui);  --ls-headline-s: 0;
-  --type-title-l: 600 22px/30px var(--font-ui);     --ls-title-l: 0;
-  --type-title-m: 600 18px/26px var(--font-ui);     --ls-title-m: 0;
-  --type-title-s: 600 17px/24px var(--font-ui);     --ls-title-s: 0;
-  --type-body-l: 400 18px/27px var(--font-ui);      --ls-body-l: 0;
-  --type-body-m: 400 16px/24px var(--font-ui);      --ls-body-m: 0;
-  --type-body-s: 400 16px/24px var(--font-ui);      --ls-body-s: 0;
-  --type-label-l: 500 16px/24px var(--font-ui);     --ls-label-l: 0;
-  --type-label-m: 500 16px/22px var(--font-ui);     --ls-label-m: 0;
-  --type-label-s: 600 16px/22px var(--font-ui);     --ls-label-s: 0;
 }
-/* Chinese UI (harness "UI language: 中文", app.js puts .ui-zh and lang="zh-CN" on #screen):
-   the chrome uses a CJK-first stack and no tracking, which is for Latin letters (docs/
-   MICROCOPY.md). The type roles are declared again here because a custom property that
-   refers to --font-ui is resolved where it is declared (:root), not where it is used.
-   The reading surface sets its own fonts (reading.css) and is not affected. */
-.app.ui-zh {
-  --font-ui: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; /* CJK first, so “ ” … keep their full width */
-  --type-display-l: 400 57px/68px var(--font-ui);
-  --type-display-m: 400 45px/56px var(--font-ui);
-  --type-display-s: 600 36px/48px var(--font-ui);
-  --type-headline-l: 600 32px/44px var(--font-ui);
-  --type-headline-m: 600 28px/40px var(--font-ui);
-  --type-headline-s: 600 24px/34px var(--font-ui);
-  --type-title-l: 600 22px/32px var(--font-ui);
-  --type-title-m: 600 18px/28px var(--font-ui);
-  --type-title-s: 600 17px/26px var(--font-ui);
-  --type-body-l: 400 18px/29px var(--font-ui);
-  --type-body-m: 400 16px/26px var(--font-ui);
-  --type-body-s: 400 16px/26px var(--font-ui);
-  --type-label-l: 500 16px/24px var(--font-ui);
-  --type-label-m: 500 16px/24px var(--font-ui);
-  --type-label-s: 600 16px/24px var(--font-ui);
-}
-/* Wider windows: 24 dp margins and roomier sections. The width class sits on #screen
-   (and on #appbody), so sheets and snackbars in #overlay inherit it. */
-.wc-medium, .wc-expanded, .wc-large, .wc-xlarge { --m: 24px; --sheet-pad: 24px; --gap-section: 32px; }
-.vb { --fab-h: 80px; --rail-w: 96px; }
+:root, .app {
+  --font-ui: var(--font-ui-latin); --font-head: var(--font-head-latin);
+  --lh: 1.5; --lh-head: 1.18;
 
-/* Light scheme */
+  /* Sizes that change with the width. The jump from a card's headline to the lead's is the idea:
+     one lead, the rest under it. */
+  --t-name: 64px; --t-lead: 38px; --t-title: 32px;
+}
+.app.ui-zh { --font-ui: var(--font-cjk-ui); --font-head: var(--font-cjk-head); --lh: 1.65; --lh-head: 1.3; }
+.app.wc-medium { --t-name: 60px; --t-lead: 36px; }
+.app.wc-compact { --t-name: 46px; --t-lead: 29px; --t-title: 27px; }
+.wc-compact { --m: 20px; }
+
+/* Type roles: weight, size, line height, family. They are declared beside the variables they use
+   (a custom property resolves where it is declared), so one list serves both languages and every
+   width. Headlines are set in the serif. Nothing is smaller than 16 px. */
+:root, .app {
+  --type-display-l: 900 var(--t-name)/1.15 var(--font-head);            /* the page's name in the masthead */
+  --type-display-m: 900 var(--t-lead)/var(--lh-head) var(--font-head);  /* the lead headline */
+  --type-headline-l: 900 var(--t-title)/var(--lh-head) var(--font-head); /* the title of an open page */
+  --type-headline-s: 900 24px/var(--lh-head) var(--font-head);          /* the title of a sheet or dialog */
+  --type-title-l: 700 22px/var(--lh-head) var(--font-head);
+  --type-title-m: 700 20px/var(--lh-head) var(--font-head);             /* a section, a headline in a list */
+  --type-title-s: 700 18px/var(--lh-head) var(--font-head);             /* a small heading, a row */
+  --type-body-l: 400 18px/var(--lh) var(--font-ui);
+  --type-body-m: 400 16px/var(--lh) var(--font-ui);
+  --type-body-s: 400 16px/var(--lh) var(--font-ui);
+  --type-label-l: 400 17px/1.4 var(--font-ui);                          /* controls */
+  --type-label-m: 400 16px/1.4 var(--font-ui);                          /* facts and states */
+  --type-label-s: 700 16px/1.4 var(--font-ui);
+}
+
 .scheme-light {
   color-scheme: light;
-  --primary: lch(40% var(--pc) var(--h));
-  --on-primary: lch(100% 0 0);
-  --primary-container: lch(90% calc(var(--pc) * .6) var(--h));
-  --on-primary-container: lch(30% var(--pc) var(--h));
-  --secondary: lch(40% var(--sc) var(--h));
-  --on-secondary: lch(100% 0 0);
-  --secondary-container: lch(90% var(--sc) var(--h));
-  --on-secondary-container: lch(30% var(--sc) var(--h));
-  --tertiary: lch(40% var(--tc) var(--th));
-  --on-tertiary: lch(100% 0 0);
-  --tertiary-container: lch(90% var(--tc) var(--th));
-  --on-tertiary-container: lch(30% var(--tc) var(--th));
-  --error: lch(40% 70 var(--eh));
-  --on-error: lch(100% 0 0);
-  --error-container: lch(90% 22 var(--eh));
-  --on-error-container: lch(30% 60 var(--eh));
-
-  --surface: lch(98% var(--nc) var(--h));
-  --surface-dim: lch(87% var(--nc) var(--h));
-  --surface-bright: lch(98% var(--nc) var(--h));
-  --surface-lowest: lch(100% 0 0);
-  --surface-low: lch(96% var(--nc) var(--h));
-  --surface-container: lch(94% var(--nc) var(--h));
-  --surface-high: lch(92% var(--nc) var(--h));
-  --surface-highest: lch(90% var(--nc) var(--h));
-  --on-surface: lch(10% var(--nc) var(--h));
-  --on-surface-variant: lch(30% var(--nvc) var(--h));
-  --outline: lch(50% var(--nvc) var(--h));
-  --outline-variant: lch(80% var(--nvc) var(--h));
-  --inverse-surface: lch(20% var(--nc) var(--h));
-  --inverse-on-surface: lch(95% var(--nc) var(--h));
-  --inverse-primary: lch(80% var(--pc) var(--h));
-  --scrim: rgb(0 0 0 / .32);
-  --shadow: rgb(0 0 0 / .18);
+  --surface: #ffffff; --on-surface: #151716;
+  --on-surface-variant: #3d433f;                  /* supporting text, 10:1 */
+  --outline: #6a716c;                             /* the edge of a control, 5:1 */
+  --outline-variant: #bfc4c0;                     /* hairlines between columns and items */
+  --primary: #0b5239; --primary-press: #083d2a; --on-primary: #ffffff;
+  --error: #a3241b; --caution: #7a4a00;
+  --scrim: rgb(0 0 0 / .4);
 }
-
-/* Dark scheme */
 .scheme-dark {
   color-scheme: dark;
-  --primary: lch(80% var(--pc) var(--h));
-  --on-primary: lch(20% var(--pc) var(--h));
-  --primary-container: lch(30% var(--pc) var(--h));
-  --on-primary-container: lch(90% calc(var(--pc) * .6) var(--h));
-  --secondary: lch(80% var(--sc) var(--h));
-  --on-secondary: lch(20% var(--sc) var(--h));
-  --secondary-container: lch(30% var(--sc) var(--h));
-  --on-secondary-container: lch(90% var(--sc) var(--h));
-  --tertiary: lch(80% var(--tc) var(--th));
-  --on-tertiary: lch(20% var(--tc) var(--th));
-  --tertiary-container: lch(30% var(--tc) var(--th));
-  --on-tertiary-container: lch(90% var(--tc) var(--th));
-  --error: lch(80% 40 var(--eh));
-  --on-error: lch(20% 50 var(--eh));
-  --error-container: lch(30% 60 var(--eh));
-  --on-error-container: lch(90% 22 var(--eh));
-
-  --surface: lch(6% var(--nc) var(--h));
-  --surface-dim: lch(6% var(--nc) var(--h));
-  --surface-bright: lch(24% var(--nc) var(--h));
-  --surface-lowest: lch(4% var(--nc) var(--h));
-  --surface-low: lch(10% var(--nc) var(--h));
-  --surface-container: lch(12% var(--nc) var(--h));
-  --surface-high: lch(17% var(--nc) var(--h));
-  --surface-highest: lch(22% var(--nc) var(--h));
-  --on-surface: lch(90% var(--nc) var(--h));
-  --on-surface-variant: lch(80% var(--nvc) var(--h));
-  --outline: lch(60% var(--nvc) var(--h));
-  --outline-variant: lch(30% var(--nvc) var(--h));
-  --inverse-surface: lch(90% var(--nc) var(--h));
-  --inverse-on-surface: lch(20% var(--nc) var(--h));
-  --inverse-primary: lch(40% var(--pc) var(--h));
-  --scrim: rgb(0 0 0 / .5);
-  --shadow: rgb(0 0 0 / .5);
+  --surface: #121413; --on-surface: #e4e7e3;
+  --on-surface-variant: #c6ccc7;
+  --outline: #8b938d;
+  --outline-variant: #424844;
+  --primary: #86c9a6; --primary-press: #a3d8bc; --on-primary: #0d1c14;
+  --error: #f2a79c; --caution: #e2b45c;
+  --scrim: rgb(0 0 0 / .6);
 }

@@ -19,7 +19,12 @@
     'Introduction to Microeconomics': '微观经济学导论',
     'Statistics for Social Science': '社会科学统计',
     'Academic Writing in English': '英语学术写作',
+    'Introduction to Economic Analysis': '经济分析导论',
+    'Introduction to Statistics and Statistical Computing': '统计学与统计计算导论',
+    'Writing Academically: Arts and Social Sciences': '学术写作：人文与社会科学',
     'Economics': '经济学',
+    'Statistics': '统计学',
+    'Academic writing': '学术写作',
 
     // Cards: questions, concepts, terms and the student's own note
     'Why does elasticity change along a straight demand line when the slope stays the same?': '需求线是直线、斜率处处相同，为什么弹性（elasticity）却一直在变？',
@@ -204,8 +209,12 @@
 
   window.Content = {
     ZH,
-    // The Chinese version when the interface is Chinese and there is one; otherwise the text.
-    local: (text) => (window.I18n && I18n.lang === 'zh' && typeof text === 'string' && ZH[text]) || text,
+    // The Chinese version when the interface is Chinese and there is one; otherwise the text. A number
+    // stays on one line with the word after it, as t() does for the interface strings.
+    local: (text) => {
+      const zh = window.I18n && I18n.lang === 'zh' && typeof text === 'string' && ZH[text];
+      return zh ? zh.replace(/(\d) (?=[\u4e00-\u9fff])/g, '$1\u00a0') : text;
+    },
     has: (text) => typeof text === 'string' && text in ZH,
   };
 })();

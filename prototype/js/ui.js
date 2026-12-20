@@ -8,13 +8,27 @@
     ? `<svg class="ic mg ${cls}" aria-hidden="true" focusable="false"><use href="#g-${name.slice(2)}"/></svg>`
     : `<span class="ic ${cls}" aria-hidden="true">${name}</span>`);
 
+  // The two drawn marks of the page heads: an arrow back and a cross.
+  const stroke = (d) => `<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+  const ARROW = stroke('M20 12H5M11 5.5 4.5 12 11 18.5'), CROSS = stroke('M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5');
+
+  // Chinese has no spaces, so a headline can break in the middle of a word. This keeps words whole,
+  // "第八次" and "p-value" too. Takes and returns HTML; tags hold no Chinese text, so they stay as they are.
+  const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
+  const ORD = '第[一二三四五六七八九十百]+[\\u4e00-\\u9fff]', RUN = new RegExp(`${ORD}|(?:(?!第[一二三四五六七八九十百])[\\u4e00-\\u9fff]){2,}`, 'g');
+  const words = (html) => {
+    const s = String(html).replace(/\b\w-\w+/g, '<span class="nowrap">$&</span>');
+    return seg ? s.replace(RUN, (run) => (new RegExp('^' + ORD).test(run) ? [{ segment: run }] : [...seg.segment(run)])
+      .map((w) => (w.segment.length > 1 ? `<span class="nowrap">${w.segment}</span>` : w.segment)).join('')) : s;
+  };
+
   // Mastery state: glyph + label, same everywhere, never red. The label follows the UI
   // language (English in en-GB, like the dates); keys never reach the screen. The glyphs are one
   // drawn ring that fills as the card is learnt (docs/SIGNATURE_SHEET.md, section c). New is
   // dashed, so it is never mistaken for the state picker's radios.
   const STATES = ['new', 'confused', 'practicing', 'explained', 'retained'];
   const MASTERY = Object.fromEntries(STATES.map((k) => [k, { icon: 'm:' + k, get label() { return t('state.' + k); } }]));
-  // key: a motion key (data-mk). The chip then pulses when the card's state changes (data-mv).
+  // key: a motion key (data-mk). A rule is drawn under the state when it changes (data-mv).
   // Motion keys and values are state keys, never the translated label.
   const mastery = (state, key) => {
     const m = MASTERY[state] || MASTERY.new;
@@ -34,13 +48,7 @@
   };
 
   // Caution labels: exactly three phrases.
-  const caution = (kind, extra) => `<span class="caution">${ic('warning')}${t('caution.' + kind)}${extra ? `${NBSP}<span class="muted">· ${esc(extra)}</span>` : ''}</span>`;
-
-  // Flags are never states and never change the glyph: a 16 px symbol and words after the state
-  // label, in a fixed order: check due, source changed, set by you (signature sheet, section c).
-  // The outlined tag shape stays reserved for AI origin.
-  const FLAGS = { checkDue: 'event_upcoming', sourceChanged: 'difference', setByYou: 'person_edit' };
-  const flag = (kind) => `<span class="flag">${ic(FLAGS[kind], 's16')}${t('flag.' + kind)}</span>`;
+  const caution = (kind, extra) => `<span class="caution">${ic('warning')}${t('caution.' + kind)}${extra ? `${NBSP}· ${esc(extra)}` : ''}</span>`;
 
   // Numbered source-link chip. One style everywhere. The screens register UI.anchorLabel and
   // UI.passage, so the screen-reader label names the passage ("Source 1: Chapter 5: Elasticity,
@@ -54,21 +62,24 @@
       ? `<span class="src unavailable" role="button" aria-disabled="true" tabindex="0" aria-label="${esc(label)}">${n}</span>`
       : `<button class="src" data-act="open-anchor" data-p="${esc(passageId)}" aria-label="${esc(label)}">${n}</button>`;
   };
-  const srcList = (ids, start = 1) => ids.map((p, i) => src(start + i, p)).join('');
-
-  const sourceIcon = (type) => ({ pdf: 'description', slides: 'slideshow', image: 'photo_camera', note: 'edit_note' }[type] || 'description');
 
   // Dates read "17 Dec" in English and "12月17日" in Chinese (i18n.js). The English space is a
   // no-break space so day and month never split across lines.
   const NBSP = ' ';
   const fmtDate = (iso) => I18n.date(iso);
-  // "2026-12-16 22:40" -> "16 Dec, 22:40" / "12月16日 22:40"
-  const fmtWhen = (s) => I18n.when(s);
   // Negative numbers use the real minus sign (U+2212), like the expressions they sit in.
   const num = (n) => String(n).replace(/^-/, '−');
   // Curly quotes around quoted text (student writing, passages, terms). Mainland Chinese uses
   // the same “ ” marks, so one helper serves both languages.
   const quote = (s) => `“${s}”`;
 
-  window.UI = { esc, ic, flag, mastery, MASTERY, stateLabel, aiTag, caution, src, srcList, sourceIcon, fmtDate, fmtWhen, num, quote, NBSP };
+  // Where an element or a text range shows, in unscaled px relative to root (#screen): the device
+  // frame is scaled to fit the window, so a rect is never used as it is.
+  const box = (el, root) => {
+    const s = root.getBoundingClientRect(), r = el.getBoundingClientRect(), k = s.width / root.offsetWidth || 1;
+    const x = (r.left - s.left) / k, y = (r.top - s.top) / k, w = r.width / k, h = r.height / k;
+    return { x, y, w, h, r: x + w, b: y + h };
+  };
+
+  window.UI = { esc, ic, words, ARROW, CROSS, mastery, MASTERY, stateLabel, aiTag, caution, src, fmtDate, num, quote, NBSP, box };
 })();

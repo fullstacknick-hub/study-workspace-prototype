@@ -1,22 +1,38 @@
 # Learning app aesthetic plan
 
-Dec 16, 2026 · @fazzi · (source document, copied verbatim from the brief)
+Dec 16, 2026 · @fazzi · **Amended on 19 December 2026.** This is no longer a verbatim copy of the brief. The owner chose a new visual direction that day, and the parts about look, colour, type, components and motion were rewritten to it. The first version is in git at commit `2b2816b`.
 
-The app uses Android's standard Material 3 Expressive components with the device's own colors for its frame, and a neutral, reader-adjustable surface for study content. Layout and typography carry the look; there is no invented brand palette.
+The app looks like a newspaper page: black on white, divided by rules and columns, with one bottle green. The reading page stays the student's own: they choose its paper, font and size. The exact values are in `docs/SIGNATURE_SHEET.md`; this document says what the look is and why.
+
+The web prototype has this look. The Android code still has the earlier Material 3 look.
+
+## The direction and how it was chosen
+
+The first plan used Android's standard Material 3 components with the device's own colours, and was going to let students choose between two variants of it. Two findings worked against that. The research report on the look (`docs/research/01-aesthetic-currency.md`) found that stock components and device colours are what every careful Android app looks like, so nothing told this app apart. And the two variants were the same components with more or less emphasis.
+
+On 19 December 2026 three directions were built as clickable samples of Today and Library, with the same content (`prototype/directions/`):
+
+| Direction | Skeleton | Strength | Cost |
+|---|---|---|---|
+| **One, Broadsheet (版面)** | Newspaper columns, rules and white space, no cards | Long reading and long headlines | Serious in tone; a graph or a heat map will need colours of its own |
+| Two, Index (索引柜) | Library catalogue, dense aligned rows, one colour for each course | Much material, frequent lookup | Cold and tool-like; runs out of colours after about five courses |
+| Three, Lecture (大字讲义) | Very large type on blocks of colour | The next step is clear at a glance | Tiring over a long day, and takes a lot of room |
+
+**The owner chose direction one.** It suits what this app is made of: long questions as headlines, passages to read, and a student's own writing. It also lets structure do the work that colour and boxes do elsewhere.
 
 ## Evidence behind each decision
 
-Five findings and four open-source apps set the direction; nothing here rests on a mood or a style label.
-
 | Decision | Basis |
 |---|---|
-| Accent color comes from the user's device, with a restrained default | Preferred colorfulness and complexity vary strongly between groups, and more education goes with preferring less of both (Reinecke and Gajos, 2014; 2.4 million ratings) |
-| Effort goes to grid, spacing and alignment before color | Layout structure affected perceived simplicity, variety and craftsmanship; color mainly affected perceived colorfulness (Seckler, Opwis and Tuch, 2015) |
-| Reading font is the reader's choice, helped by a short test | Readers were 35% faster in their best font than their worst, with comprehension unchanged, and the best font differed by person (Wallace et al., 2022; 352 participants, 16 fonts) |
-| Expressive styling is used for navigation and primary actions only | In Google's study of 48 participants, users fixated on the correct element 33% faster in designs following Material 3 Expressive (Google Research). This is Google testing its own system. |
-| The final look is chosen by a scored student test | The VisAWI questionnaire measures four facets: simplicity, diversity, colorfulness, craftsmanship (Moshagen and Thielsch, 2010) |
+| One restrained accent colour | Preferred colourfulness and complexity vary strongly between groups, and more education goes with preferring less of both (Reinecke and Gajos, 2014; 2.4 million ratings) |
+| Effort goes to grid, spacing and alignment before colour | Layout structure affected perceived simplicity, variety and craftsmanship; colour mainly affected perceived colourfulness (Seckler, Opwis and Tuch, 2015) |
+| The reading font is the reader's choice, helped by a comparison | Readers were 35% faster in their best font than in their worst, with comprehension unchanged, and the best font differed by person (Wallace et al., 2022; 352 participants, 16 fonts) |
+| One main action on a page, and it is the only filled shape | Users find the main control faster when it stands out. The figure in the first plan (33% faster) comes from Google's test of its own Material 3 Expressive, so it supports the principle and not this look |
+| The look is checked with students by a questionnaire | VisAWI measures four facets: simplicity, diversity, colourfulness, craftsmanship (Moshagen and Thielsch, 2010) |
 
-### Apps to study before mockups
+No study shows that a newspaper look helps students learn. It is a design decision, and the student test checks whether people can use it and like it.
+
+### Apps to study
 
 | App | Study it for |
 |---|---|
@@ -25,44 +41,51 @@ Five findings and four open-source apps set the direction; nothing here rests on
 | KOReader | The full range of reading controls |
 | Saber | Stylus conventions on tablets, including dark mode for handwritten pages |
 
-The figures above come from each source's own summary; the sizes and ratios in the sections below are common platform and typographic conventions, to be confirmed in the student test.
-
 ## Layout
 
-Every screen sits on a 4 dp spacing unit and adapts by width class, with the reading column held to a fixed character count.
+Columns, rules and white space make the structure. There are no cards and no boxes around content.
 
-**Spacing.** All gaps and padding are multiples of 4 dp. The steps in use are 4, 8, 12, 16, 24, 32 and 48 dp; no other values.
+- **One lead.** The first due card is the lead headline of Today, much larger than the others, with the one filled button under it. The rest stand in a column beside it, or below it on phones.
+- **Rules have ranks.** A heavy rule starts a part of the page. A hairline divides items and columns. A green rule marks what is chosen or has just changed.
+- **Spacing** is a multiple of 4.
+- **One left edge** on every screen, shared by titles, text and lists.
 
-### Screen width classes
+### Width classes
 
-| Width | Typical device | Panes | Side margin |
+| Width | Typical device | Columns | Page margin |
 |---|---|---|---|
-| Under 600 dp | Phone | One; extras open as a bottom sheet | 16 dp |
-| 600 to 839 dp | Small tablet, phone landscape | One, with a side sheet | 24 dp |
-| 840 dp and over | Tablet | Two side by side | 24 dp |
+| Under 600 | Phone | One. Results open in a sheet from the bottom | 20 |
+| 600 to 839 | Tablet held upright | Today has two columns; other pages have one. Results open in a sheet | 32 |
+| 840 and over | Tablet on its side, desktop window | Two: what is opened stands beside its list. Results stand beside the text | 32 |
+
+The window decides, not the device.
 
 ### Reading column
 
-- Latin scripts: 55 to 75 characters per line. Chinese, Japanese, Korean: 25 to 40 characters.
-- In the side-by-side bilingual view, each column takes half the width and may drop to 40 characters for Latin text.
-- Aligned paragraphs start on the same line. The shorter one is followed by empty space, never stretched.
-- The column is centered when the window is wider than its maximum.
+- Latin text has 66 characters in a line by default, at most 75. Chinese has at most about 40 characters. Phones have no minimum.
+- Original and translation stand side by side only while each column keeps at least 20 characters of Chinese. Otherwise the translation stands under its paragraph.
+- Aligned paragraphs start on the same line. The shorter one is followed by empty space and is never stretched.
+- Latin text is left-aligned and never justified. Chinese text is justified, and the first line of a paragraph is indented by two characters.
+- AI output and related material stand beside the text on wide windows and in a sheet on narrow ones, never over the passage they speak about.
 
-### Alignment rules
-
-- Text is left-aligned for left-to-right scripts and never justified.
-- Every screen has one left edge that titles, body text and list items share.
-- Margin notes, AI output and related-material lists sit in the second pane on tablets and in a sheet on phones, never over the text.
-
-**Touch.** Every tappable element is at least 48 by 48 dp, including anchor markers inside running text.
+**Touch.** Controls take a touch at least 48 high. A source number inside running text is smaller to the eye, but its touch area is nearly as large, and every source also has a full row in the list under the text.
 
 ## Typography
 
-The interface uses the device's system font at Material's standard sizes; the reading surface uses a font the student picks from a short, openly licensed list per script.
+Headlines are set in a serif, text and controls in a sans. The serif carries the newspaper; the sans keeps the interface plain.
 
-**Interface text.** System default font and the Material 3 type scale, unchanged. No custom display typeface.
+| | Latin | Chinese |
+|---|---|---|
+| Headlines | Source Serif 4 | Noto Serif SC |
+| Text and interface | Source Sans 3 | Noto Sans SC |
+
+- The size of a headline shows its rank. The lead headline is about twice the size of a headline in a list.
+- No text is smaller than 14. The app's own text is 16 or more. Text that matters is never small and grey.
+- Emphasis is weight. Chinese is never slanted, and no label is set in capitals.
 
 ### Reading fonts offered
+
+The reading page has its own fonts, and the student picks them.
 
 | Script | Options | Default |
 |---|---|---|
@@ -71,117 +94,116 @@ The interface uses the device's system font at Material's standard sizes; the re
 | Other scripts | The Noto family for that script | Noto Sans |
 | Formulas and data | Roboto Mono | Roboto Mono |
 
-All are published under open font licenses; confirm each license file before bundling.
+All are published under open font licences; confirm each licence file before bundling.
 
 ### Reading text settings
 
 | Setting | Default | Range |
 |---|---|---|
-| Size | 17 sp | 12 to 28 sp |
+| Size | 17 | 12 to 28 |
 | Line height, Latin | 1.5 | 1.2 to 2.0 |
-| Line height, Chinese, Japanese, Korean | 1.7 | 1.4 to 2.2 |
-| Paragraph gap | 0.75 of a line | 0.5 to 1.5 |
-| Column width | Middle of the allowed range | Narrow, medium, wide |
+| Line height, Chinese, Japanese, Korean | 1.7 | 1.5 to 2.0 |
+| Space between paragraphs | 1.1 of the text size | 0.5 to 2.0 |
+| Width of the text | Medium | Narrow, medium, wide |
 
-- The two sides of the bilingual view have separate font and size settings, since scripts differ in apparent size.
-- Settings are saved per language and synced between phone and tablet.
-- All sizes use scalable units, so the device's accessibility text size applies on top.
+- The prototype lets the student set the size, both fonts and the width. The line heights and the paragraph space are fixed at their defaults there.
+- The reading size may go under 14, because the student sets it.
+- On Android all sizes scale with the device's text size.
 
-**Find your font.** A one-minute test in settings shows three short passages in different fonts, times the reading of each, and suggests the fastest. The student can accept it or keep their own choice.
+**Compare two fonts.** A comparison in settings shows short passages in two fonts and times them. It suggests a change only when one font is clearly faster and no less well understood. The student can keep their own choice.
 
-**Emphasis in content.** Bold for terms on first definition; no italics for Chinese, Japanese or Korean text; no all-capitals labels.
+## Colour
 
-## Color
+Paper, ink, two weights of rule and one green. No information depends on colour alone.
 
-The frame takes its colors from the device, the reading surface uses three fixed presets, and no information depends on color alone.
+- **The green marks three things:** the current section or choice, the main action, and progress or a change of state. It is never decoration.
+- **Light and dark** are the same page: black on white, and off-white on near-black with a lighter green.
+- **No colours from the wallpaper.** The first plan took the frame's colours from the device. That is gone, because the palette is now part of the identity.
+- **Errors and cautions** have colours of their own and are always in words too. Red is for errors and destructive actions. A low mastery state is not an error and is never red.
 
-### App frame
+### Reading pages
 
-- On Android 12 and later, navigation, buttons and sheets use the device's dynamic color scheme, in light and dark.
-- On older devices, or when the student switches dynamic color off, the app uses Material's baseline scheme unchanged.
-- The app defines no brand colors of its own.
-
-### Reading surface presets
-
-| Preset | Background | Text | Use |
+| Page | Paper | Ink | Use |
 |---|---|---|---|
-| Light | #FFFFFF | #1A1A1A | Default by day |
+| Light | #FFFFFF | #151716 | Default by day |
 | Sepia | #F4ECD8 | #5B4636 | Long sessions |
-| Dark | #121212 | #E0E0E0 | Follows the device's dark setting |
+| Green | #D3EBCF | #1F2E22 | Comfort |
+| Dark | #121413 | #E4E7E3 | Default when the app is dark |
 
-These are starting values, to be checked with a contrast tool before they are fixed. The reading surface does not pick up the device's dynamic color.
-
-**Highlighters.** Four fixed colors (yellow, green, blue, pink), each with a light, sepia and dark variant so highlighted text stays readable in every preset. The student can name what each color means.
+**Highlighters.** Four fixed colours (yellow, green, blue, pink), each with a version for every page, so highlighted text stays readable. The student can name what each colour means.
 
 ### Rules
 
-- Body text meets a contrast ratio of at least 4.5 to 1 against its background in every preset; large text and icons at least 3 to 1.
-- A color is never the only signal. Every state also has an icon and a text label.
-- Charts use a color set that stays distinguishable for common forms of color blindness, plus direct labels on each series.
-- Red is reserved for errors and destructive actions. A low mastery state is not an error and is not shown in red.
+- Text has a contrast of at least 4.5 to 1 against its background on every page. Marks and the edges of controls have at least 3 to 1.
+- Every state also has a shape and a label.
+- Charts, when they come, use colours that stay apart for common forms of colour blindness, with a label on each series. They need a set of their own, because the app has only one accent.
 
 ## Markers for meaning
 
-Four kinds of marker recur across the whole app, and each looks and behaves the same wherever it appears.
+Markers look and behave the same wherever they appear.
 
 ### Origin of content
 
 | Origin | Marker |
 |---|---|
 | Written by the student | No marker; this is the plain default |
-| Generated by AI | An outlined container with a small "AI" text label and the model's name on tap |
-| AI output corrected by the student | The same container with an "Edited" label; the original stays viewable |
+| Generated by AI | A part of the page between two rules that starts with a small box: "AI" and the job it did. The box opens the model, task, date and passages sent |
+| AI output corrected by the student | The same, with "Edited by you" in a dashed box; the original stays viewable |
 
-The AI marker is a text label, not a sparkle or robot icon.
+The AI marker is words in a box, not a sparkle or a robot.
 
 ### Mastery state
 
-| State | Icon | Label |
+| State | Glyph | Label |
 |---|---|---|
-| New | Empty circle | New |
-| Confused | Question mark in a circle | Confused |
-| Practicing | Half-filled circle | Practicing |
-| Explained | Single check | Explained |
-| Retained | Double check | Retained |
+| New | Dashed ring | New |
+| Confused | Question mark in a ring | Confused |
+| Practising | Ring with its lower half filled | Practising |
+| Explained | Disc with a check | Explained |
+| Retained | Disc with a double check | Retained |
 
-**Source link.** One style of numbered chip, used in answers, cards, charts and drafts. Tapping it opens the source at the anchor and briefly outlines the passage.
+**Source link.** One style of numbered square, used in answers, hints, cards and drafts. It opens the source at the passage and draws a green rule under it.
 
-**Caution labels.** A small warning icon with a short phrase, used for three cases only: "Read from image, verify", "Lower confidence", and "No evidence found".
+**Caution labels.** A small warning triangle with a short phrase, for three cases only: "Read from image, verify", "Lower confidence", and "No evidence found".
 
-**Placement.** Markers sit at the start of the item they describe, in the same position on every screen.
+**Placement.** The AI marker and a claim's status stand at the start of what they describe. A card's state stands under its headline.
 
 ## Components
 
-Every control is a standard Material 3 Expressive component with default shape and size, so the build needs no custom widgets.
+The prototype draws its own few controls from the tokens, because the standard ones bring rounded shapes, fills and shadows with them.
 
-| Need | Phone | Tablet |
+| Need | Phone | Tablet on its side |
 |---|---|---|
-| Main navigation: Library, Review, Projects, Settings | Navigation bar | Navigation rail |
-| Library to source | Full-screen navigation | List and detail panes |
-| Actions on selected text | Floating toolbar above the selection | The same |
-| Results of a selection action | Bottom sheet | Second pane |
-| Capture | Floating action button | Button in the top bar |
-| Help ladder levels | Segmented buttons | The same |
-| Source links | Chips | The same |
-| Cards and glossary entries | List items that expand in place | The same |
-| Reading settings | Bottom sheet with sliders | Side sheet |
+| Main navigation: Today, Library, Projects | Three words at the bottom | Three words in the masthead |
+| Add, Settings | Words in the masthead | The same |
+| List to item | A new page | The item beside its list |
+| Actions on selected text | A bar of words at the selection | The same |
+| Results of such an action | Sheet from the bottom | Beside the text |
+| Help | One level at a time in a sheet; in the reader, a numbered list | A dialog; in the reader, beside the text |
+| A choice of a few | Words, the chosen one on a green rule | The same |
+| Reading settings | Sheet | Beside the text |
 
-**Where expressive emphasis is allowed.** One primary action per screen gets the larger, filled treatment: Capture in the library, Start teach-back on a card, Run claim check in a draft. Everything else uses the quieter outlined or text styles.
+A tablet held upright has the masthead of the tablet and the sheets of the phone.
 
-**Density.** Lists in the library and glossary use the compact list height; the reader and review screens use the default.
+**Emphasis.** One filled button on a page: Start review on Today, Submit on a card, Run claim check in a draft. A second action has an outline. A quiet one is an underlined word.
+
+**On Android** these have to be built in Compose or set on standard components without their shapes and colours. The first plan's promise that the build needs no custom widgets no longer holds.
 
 ## Motion, icons and imagery
 
-Motion is limited to showing where something came from, and imagery to standard icons.
-
 ### Motion
 
-- Components keep Material's default transitions; no custom animation is designed in this phase.
-- One app-specific rule: opening a source link moves the view to the anchor and outlines the passage for about one second.
-- Nothing animates on the reading surface while the student is reading. Model responses appear in the pane or sheet, not over the text.
-- The device's "remove animations" setting switches all movement to simple fades.
+Three fixed motions, and nothing else moves:
 
-**Icons.** Material Symbols only, in one weight and one style (outlined) throughout.
+1. **Position.** An item that changes place travels along its column.
+2. **Level.** What is opened unfolds from the control that opened it, and folds back.
+3. **State.** A rule is drawn under what changed.
+
+- Opening a source goes to the passage and draws the rule under it.
+- Nothing moves on the reading page while the student is reading. Model output appears beside the text or in a sheet, not over the passage.
+- With the device's "remove animations" setting there is no movement, only short fades.
+
+**Icons.** A control is a word. Icons (Material Symbols, sharp, one weight) stand only where they add something. The mastery glyphs are drawn.
 
 ### Imagery
 
@@ -189,38 +211,22 @@ Motion is limited to showing where something came from, and imagery to standard 
 - Empty screens show one sentence and one button for the first action.
 - The student's own content (page thumbnails, photos, handwriting, charts) is the only imagery in the app.
 
-## Choosing the final look
+## Testing the look
 
-Two variants of three screens are built and scored by students; the higher score wins, and a tie goes to the plainer one.
+The comparison of two variants is dropped: the owner has chosen the direction. The student test now checks that one version.
 
-### The two variants
+- Five to eight students from the target discipline, one at a time.
+- Each does four short tasks, always in the same order: show the translation of a paragraph and mark a passage as confusing and ask for a hint, twice, on different passages.
+- Then they fill in the short VisAWI questionnaire and a difficulty rating, and say what they would change and whether anything looks made by an AI tool.
+- The moderator notes issues with a severity.
 
-| | Variant A | Variant B |
-|---|---|---|
-| Components | Material 3 at default emphasis | Material 3 Expressive, with larger primary actions and grouped containers |
-| Density | Compact | Default |
-| Reading surface | Identical in both | Identical in both |
-
-Screens mocked up in each variant, on phone and tablet:
-
-1. Bilingual reader with a selection action open.
-2. Card review with the help ladder.
-3. Library by course.
-
-### The test
-
-- Five to eight students from the target discipline.
-- Each does two tasks per variant: find and translate a marked paragraph, then mark a passage as confusing and request a hint.
-- After each variant they fill in the short VisAWI questionnaire and say what they would change.
-- Each also runs the font test, which checks that the test itself is understood.
-- Order of variants alternates between students.
-
-**Decision rule.** The variant with the higher mean VisAWI score is adopted. If the means differ by less than half a point on the seven-point scale, Variant A is adopted. Task errors common to both variants become layout fixes.
+**What the result is for.** Severe issues and failed tasks become fixes. A mean VisAWI score above 4.5 on the seven-point scale suggests the look is received well, but with five to eight people the number is rough.
 
 ## Next steps
 
-- [ ] Try Read You, Readest and Saber and note three things to copy and three to avoid.
+- [x] Build and compare visual directions, and choose one (19 December 2026).
+- [x] Put the chosen look into the web prototype.
 - [ ] Confirm the language pair, which fixes the reading font list.
-- [ ] Mock up the three screens in both variants.
 - [ ] Recruit students and run the test.
-- [ ] Record the result and freeze the look.
+- [ ] Bring the look to the Android app.
+- [ ] Choose the colours of the app icon, which are still those of the earlier look.

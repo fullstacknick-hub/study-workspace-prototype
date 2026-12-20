@@ -205,7 +205,9 @@
     regions: REGIONS,
     // The default set is Singapore. The ids never change with the region, so cards and sources still link.
     // aiRule: what the student says the course allows; null until they set it.
-    courses: ['econ', 'stat', 'writ'].map((id) => Object.assign({ id }, REGIONS.sg.courses[id], { language: 'en', aiRule: null })),
+    // short: the name for tight places, such as the facts under a card.
+    courses: [['econ', 'Economics'], ['stat', 'Statistics'], ['writ', 'Academic writing']]
+      .map(([id, short]) => Object.assign({ id, short }, REGIONS.sg.courses[id], { language: 'en', aiRule: null })),
 
     // firstPage: the printed number of the first page; lastPage: the last page read.
     // aspect: width / height. outline: headings that exist as passages, so every row can be opened.
@@ -468,8 +470,6 @@
     deviceState: { tablet: { sourceId: 's-ch5', page: 113, date: '2026-12-16' } },
     // Notes the student writes on a passage (reader > More > Add note).
     notes: [],
-    // Requests made offline wait here and run when the connection returns.
-    offlineQueue: [],
 
     // Mastery states: new, confused, practicing, explained, retained.
     // history is the mastery-event log: every change has a visible reason. reason is the English

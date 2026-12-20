@@ -1,123 +1,78 @@
 /*
- * The test harness around the app: device frames and tester controls.
- * Deliberately plain and grey so it is never mistaken for the app itself.
+ * The test harness around the app: device frames, the toolbar and the student test panel.
+ * Plain and grey, so it is never mistaken for the app itself. Nothing is smaller than 14 px.
  */
-html, body { height: 100%; margin: 0; overflow: clip; }
 body {
-  background: #d9d9d9; color: #1b1b1b;
-  font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
-  display: flex; flex-direction: column; overflow: hidden;
+  --h-page: #d9d9d9; --h-bg: #f5f5f5; --h-field: #ffffff; --h-ink: #1b1b1b; --h-line: #8a8a8a; --h-rule: #c4c4c4;
+  --h-focus: #0a63c9; --h-err: #a3241b;
+  color-scheme: light;
 }
-body.h-dark { background: #262626; color: #e6e6e6; }
+body.h-dark {
+  --h-page: #262626; --h-bg: #1a1a1a; --h-field: #2a2a2a; --h-ink: #e8e8e8; --h-line: #7d7d7d; --h-rule: #444444;
+  --h-focus: #6aa8ff; --h-err: #f2a79c;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; overflow: clip; }
+body { display: flex; flex-direction: column; background: var(--h-page); color: var(--h-ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
 
-.hbar {
-  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
-  padding: 6px 12px; background: #f3f3f3; border-bottom: 1px solid #c4c4c4;
-}
-.h-dark .hbar { background: #1c1c1c; border-color: #3a3a3a; }
-.hbar .name { font-weight: 600; margin-right: 8px; white-space: nowrap; }
-.hbar .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+/* ---------- Toolbar ---------- */
+.hbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 6px 12px; background: var(--h-bg); border-bottom: 1px solid var(--h-rule); }
+.hbar .name { font-weight: 600; white-space: nowrap; }
+.hbar .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .hbar .grp > button { white-space: nowrap; }
-@media (max-width: 700px) {
-  .hbar { gap: 4px 10px; padding: 4px 8px; }
-  .hbar .name, .hbar .grp > span { display: none; }
-  .hbar button { height: 26px; padding: 0 8px; }
-}
-.hbar .grp > span { color: #666; margin-right: 2px; }
-.h-dark .hbar .grp > span { color: #9a9a9a; }
-.hbar button {
-  font: inherit; height: 28px; padding: 0 10px; border: 1px solid #b9b9b9; background: #fff; color: inherit;
-  border-radius: 4px; cursor: pointer;
-}
-.h-dark .hbar button { background: #2b2b2b; border-color: #4a4a4a; }
-.hbar button[aria-pressed="true"] { background: #1b1b1b; color: #fff; border-color: #1b1b1b; }
-.h-dark .hbar button[aria-pressed="true"] { background: #e6e6e6; color: #111; border-color: #e6e6e6; }
-.hbar .sw8 { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
-.hbar .sw8[aria-pressed="true"] { outline: 2px solid #1b1b1b; outline-offset: 1px; }
-.h-dark .hbar .sw8[aria-pressed="true"] { outline-color: #e6e6e6; }
 .hbar .push { margin-left: auto; }
-.hbar :focus-visible { outline: 2px solid #0a63c9; outline-offset: 1px; }
+.hbar .grp:not(.push) { gap: 0; }
+.hbar .grp:not(.push) > span { margin-right: 8px; }
+.hbar .grp:not(.push) > button + button { border-left: 0; }
 
+:is(.hbar, .tpanel) button, .tpanel :is(input:not([type=radio]), select, textarea) {
+  box-sizing: border-box; min-height: 30px; padding: 0 10px; border: 1px solid var(--h-line); border-radius: 0; background: var(--h-field); color: inherit; font: inherit;
+}
+:is(.hbar, .tpanel) button { cursor: pointer; }
+:is(.hbar button[aria-pressed="true"], .tpanel button.go, .tpanel .likert label:has(input:checked)) { background: var(--h-ink); color: var(--h-bg); border-color: var(--h-ink); }
+.hbar button[disabled] { opacity: .5; cursor: default; }
+:is(.hbar, .tpanel) :focus-visible, .tpanel .likert label:has(input:focus-visible) { position: relative; z-index: 1; outline: 2px solid var(--h-focus); outline-offset: 1px; }
+
+/* ---------- Device frames ---------- */
 .stage { flex: 1; position: relative; display: flex; min-height: 0; }
 .viewport { flex: 1; position: relative; display: grid; place-items: center; overflow: hidden; min-width: 0; }
-.frame { position: absolute; left: 50%; top: 50%; transform-origin: center center; }
-
-.device {
-  background: #111; padding: 10px; border-radius: 34px;
-  box-shadow: 0 20px 50px rgb(0 0 0 / .25), inset 0 0 0 1px #333;
-}
-.device.tablet { border-radius: 26px; padding: 14px; }
+.frame { position: absolute; transform-origin: 0 0; }   /* placed and scaled by fit() in app.js */
+.device { padding: 10px; border-radius: 34px; background: #111111; }
+.device.tablet { padding: 14px; border-radius: 26px; }
 .screen { position: relative; overflow: hidden; border-radius: 24px; display: flex; flex-direction: column; }
 .device.tablet .screen { border-radius: 14px; }
-.frame.window { inset: 0; left: 0; top: 0; transform: none; }
-.frame.window .device { padding: 0; border-radius: 0; box-shadow: none; height: 100%; }
-.frame.window .screen { border-radius: 0; width: 100% !important; height: 100% !important; }
+.frame.window { inset: 0; }
+.frame.window .device { padding: 0; border-radius: 0; height: 100%; }
+.frame.window .screen { border-radius: 0; width: 100%; height: 100%; }
 
 /* Android system bars inside the frame */
-.statusbar {
-  flex: none; height: 32px; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 20px 0 24px; font: 500 14px/1 Roboto, "Segoe UI", sans-serif; letter-spacing: .1px;
-}
+.statusbar { flex: none; height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px 0 24px; font: 700 14px/1 "Source Sans 3", "Segoe UI", sans-serif; }
 .statusbar .ic { font-size: 16px; }
 .gesturebar { flex: none; height: 20px; display: grid; place-items: center; }
 .gesturebar i { width: 108px; height: 4px; border-radius: 2px; background: currentColor; opacity: .55; }
 
-/* Tester side panel */
-.tpanel {
-  flex: none; width: 340px; background: #f7f7f7; border-left: 1px solid #c4c4c4; overflow-y: auto; padding: 16px;
-}
-.h-dark .tpanel { background: #1c1c1c; border-color: #3a3a3a; }
-.tpanel h3 { font-size: 15px; margin: 0 0 8px; }
-.tpanel h4 { font-size: 13px; margin: 16px 0 6px; }
-.tpanel p, .tpanel li { margin: 0 0 8px; }
-.tpanel ol { padding-left: 18px; margin: 0 0 8px; }
-.tpanel button { font: inherit; height: 30px; padding: 0 12px; border-radius: 4px; border: 1px solid #b9b9b9; background: #fff; cursor: pointer; color: inherit; }
-.h-dark .tpanel button { background: #2b2b2b; border-color: #4a4a4a; }
-.tpanel button.go { background: #1b1b1b; color: #fff; border-color: #1b1b1b; }
-.h-dark .tpanel button.go { background: #e6e6e6; color: #111; }
-.tpanel .likert { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 4px 0 2px; }
-.tpanel .likert label { display: grid; place-items: center; height: 30px; border: 1px solid #c4c4c4; border-radius: 3px; cursor: pointer; background: #fff; }
-.h-dark .tpanel .likert label { background: #2b2b2b; border-color: #4a4a4a; }
+/* ---------- Student test panel ---------- */
+.tpanel { flex: none; box-sizing: border-box; width: 360px; padding: 16px; overflow-y: auto; background: var(--h-bg); border-left: 1px solid var(--h-rule); }
+.tpanel h3 { margin: 0 0 8px; font-size: 17px; }
+.tpanel h4 { margin: 20px 0 6px; font-size: 14px; }
+.tpanel :is(p, ul, ol) { margin: 0 0 8px; }
+.tpanel :is(ul, ol) { padding-left: 20px; }
+.tpanel .task { font-size: 17px; }
+.tpanel .trow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.tpanel .timer { font-size: 22px; font-variant-numeric: tabular-nums; }
+.tpanel .likert { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.tpanel .likert label { position: relative; display: grid; place-items: center; height: 32px; border: 1px solid var(--h-line); background: var(--h-field); cursor: pointer; }
 .tpanel .likert input { position: absolute; opacity: 0; pointer-events: none; }
-.tpanel .likert input:checked + span { font-weight: 700; }
-.tpanel .likert label:has(input:checked) { background: #1b1b1b; color: #fff; border-color: #1b1b1b; }
-.tpanel .ends { display: flex; justify-content: space-between; color: #666; font-size: 12px; }
-.tpanel textarea { width: 100%; box-sizing: border-box; font: inherit; min-height: 56px; border: 1px solid #b9b9b9; border-radius: 4px; padding: 6px; background: inherit; color: inherit; }
-.tpanel .timer { font: 600 22px/1 Consolas, monospace; }
-.tpanel .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
-.tpanel .done { color: #2a6b2a; }
-.tpanel .note { color: #666; font-size: 12px; }
-.tpanel pre { white-space: pre-wrap; font-size: 11px; background: #fff; border: 1px solid #ddd; padding: 8px; max-height: 200px; overflow: auto; }
-/* Text inputs, selects and radios match the panel buttons (FC-17); without this they
-   fall back to the browser's white Arial controls, also in harness dark. */
-.tpanel input:not([type=radio]), .tpanel select {
-  font: inherit; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #b9b9b9; border-radius: 4px;
-  background: #fff; color: inherit;
-}
-.tpanel .row label:has(> input[type=radio]) { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; cursor: pointer; }
-.tpanel :focus-visible { outline: 2px solid #0a63c9; outline-offset: 1px; }
-.tpanel .likert label:has(input:focus-visible) { outline: 2px solid #0a63c9; outline-offset: 1px; }
-.h-dark { color-scheme: dark; }
-.h-dark .tpanel input:not([type=radio]), .h-dark .tpanel select { background: #2b2b2b; border-color: #4a4a4a; }
-.h-dark .tpanel .note, .h-dark .tpanel .ends { color: #9a9a9a; }
-/* Dark-panel contrast (MF-5): readable export, a selected rating that stands out, legible status */
-.h-dark .tpanel pre { background: #111; border-color: #3a3a3a; color: #e6e6e6; }
-.h-dark .tpanel .likert label:has(input:checked) { background: #e6e6e6; color: #111; border-color: #e6e6e6; }
-.h-dark .tpanel .done { color: #7fc47f; }
-.h-dark .tpanel :focus-visible, .h-dark .tpanel .likert label:has(input:focus-visible) { outline-color: #6aa8ff; }
+.tpanel .ends { display: flex; justify-content: space-between; margin-top: 2px; }
+.tpanel textarea { width: 100%; min-height: 60px; padding: 6px; }
+.tpanel pre { max-height: 240px; margin: 0; padding: 8px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--h-rule); background: var(--h-field); font: 14px/1.4 Consolas, monospace; }
+.tpanel .err { color: var(--h-err); font-weight: 600; }
 
-/* Narrow windows: the panel stays in the layout, never on top of the device (OV-M3), and
-   fit() rescales the frame to the viewport that is left, so every control stays reachable.
-   Beside the device keeps the frame larger (a tall device is limited by height); only very
-   narrow windows put the panel underneath. */
-@media (max-width: 900px) {
-  .tpanel { width: 300px; padding: 12px; }
-}
+/* Narrow windows: the panel stays in the layout, never on top of the device, and fit() rescales
+   the frame to the viewport that is left. Very narrow ones put the panel underneath. */
+@media (max-width: 900px) { .tpanel { width: 300px; } }
+@media (max-width: 700px) { .hbar { gap: 4px 10px; } .hbar .name, .hbar .grp > span { display: none; } }
 @media (max-width: 600px) {
   .stage { flex-direction: column; }
-  .tpanel { width: auto; max-height: 45vh; border-left: 0; border-top: 1px solid #c4c4c4; box-sizing: border-box; }
-  .h-dark .tpanel { border-top-color: #3a3a3a; }
+  .tpanel { width: auto; max-height: 45vh; border-left: 0; border-top: 1px solid var(--h-rule); }
 }
-.tpanel .err { color: #b3261e; font-weight: 600; }
-.h-dark .tpanel .err { color: #f2b8b5; }
-.hbar button[disabled] { opacity: .45; cursor: default; }

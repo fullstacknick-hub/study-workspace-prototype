@@ -83,7 +83,6 @@
   };
   const glyph = (state) => `<svg class="mg" viewBox="0 0 24 24" aria-hidden="true"><use href="#g-${state}"/></svg>`;
   const card = (c) => ({ id: c.id, course: course(c.courseId), text: en(local(c.text)), state: c.state, stateLabel: t('state.' + c.state), glyph: glyph(c.state),
-    todo: t({ explained: 'card.do.check', retained: 'card.do.check', confused: 'card.do.confused', practicing: 'card.do.practicing', new: 'card.do.new' }[c.state]),
     prompt: en(local(c.check && Domain.isCheckDue(c, TODAY) ? c.check.prompt : c.text)), done: S.done.includes(c.id),
     anchors: c.anchors.map((id, i) => ({ n: i + 1, label: esc(anchor(id)) })), answer: S.answers[c.id] || '' });
   const article = (a) => ({ ...a, title: en(a.title), rawTitle: a.title, course: course(a.courseId), date: I18n.date(a.date), dateYear: I18n.dateYear(a.date),

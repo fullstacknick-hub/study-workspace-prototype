@@ -1,46 +1,50 @@
 /*
- * The reading surface. Fixed presets, independent of dynamic color.
- * Values are set from the contrast check in the execution plan.
+ * The reading surface. The student picks the page, so its colours are fixed presets that need not
+ * match the app's light or dark theme. The default pair is the paper and ink of tokens.css.
+ * A preset also answers the app's colour roles, so any component inside .rs takes the page's own
+ * colours. The reader and a card page fill the screen, so the bars around them take the preset too.
  */
-.rs, .rsfade {   /* .rsfade: the fade behind the reader toolbar shares the page preset */
-  --rs-bg: #FFFFFF; --rs-ink: #1A1A1A; --rs-sub: #5E5E5E; --rs-rule: #E3E3E3; --rs-outline: #1A1A1A;
-  --hl-yellow: #FFF07A; --hl-green: #86C98A; --hl-blue: #CCE4FA; --hl-pink: #F09ABB; /* research 02, item 7: text 8.3:1 or better, CVD-separated */
-  --rs-size: 18px; --rs-lh-latin: 1.5; --rs-lh-cjk: 1.7; --rs-gap: 1.1; /* paragraph gap in em, range 0.5-2 (WCAG 1.4.12) */
-  --rs-measure-latin: 66ch; --rs-measure-cjk: 34em;
-  --rs-font-latin: Literata, "Iowan Old Style", Georgia, Cambria, serif;
-  --rs-font-cjk: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
-  background: var(--rs-bg); color: var(--rs-ink);
-  letter-spacing: normal; /* body text is never tracked; only the UI labels inside carry their role's tracking */
+.rs, .screen:has(.main > .rs) {
+  --rs-bg: #ffffff; --rs-ink: #151716; --rs-sub: #3d433f; --rs-rule: #bfc4c0;
+  --rs-line: #6a716c; --rs-mark: #0b5239; --rs-press: #083d2a; --rs-on-mark: #ffffff;
+  --hl-yellow: #FFF07A; --hl-green: #86C98A; --hl-blue: #CCE4FA; --hl-pink: #F09ABB; /* research 02, item 7: text 8:1 or better, CVD-separated */
 }
-/* Rule: inside .rs use only --rs-* colours. The page preset need not match the app theme
-   (dark app, Sepia page), so app roles such as --on-surface-variant or --primary can fall
-   to 1.3:1 on the page (critic, reading presets). */
-.rs .muted, .rs .caution, .rs .caution .ic { color: var(--rs-sub); }
-.rs .linkbtn { color: var(--rs-ink); }
-.rs .tag { color: var(--rs-sub); border-color: var(--rs-sub); background: transparent; }
-.rs :focus-visible { outline-color: var(--rs-outline); }
-:is(.rs, .rsfade).sepia {
-  --rs-bg: #F4ECD8; --rs-ink: #5B4636; --rs-sub: #6E5A48; --rs-rule: #E2D6BC; --rs-outline: #5B4636;
+.rs.sepia, .screen:has(.main > .rs.sepia) {
+  --rs-bg: #F4ECD8; --rs-ink: #5B4636; --rs-sub: #5F4A3A; --rs-rule: #CFC0A2; --rs-line: #806B57;
   --hl-yellow: #F6E08E; --hl-green: #AEC593; --hl-blue: #D5E1EA; --hl-pink: #E3AFBA;
 }
-:is(.rs, .rsfade).green {
-  --rs-bg: #D3EBCF; --rs-ink: #1F2E22; --rs-sub: #3F5442; --rs-rule: #BCD6B8; --rs-outline: #1F2E22;
+.rs.green, .screen:has(.main > .rs.green) {
+  --rs-bg: #D3EBCF; --rs-ink: #1F2E22; --rs-sub: #34473A; --rs-rule: #A6C4A2; --rs-line: #55705A;
   --hl-yellow: #F1E58E; --hl-green: #A9D9A4; --hl-blue: #B9D7E8; --hl-pink: #EFC6CF;
 }
-:is(.rs, .rsfade).dark {
-  --rs-bg: #121212; --rs-ink: #E0E0E0; --rs-sub: #A8A8A8; --rs-rule: #2C2C2C; --rs-outline: #E0E0E0;
+.rs.dark, .screen:has(.main > .rs.dark) {
+  --rs-bg: #121413; --rs-ink: #e4e7e3; --rs-sub: #c6ccc7; --rs-rule: #424844;
+  --rs-line: #8b938d; --rs-mark: #86c9a6; --rs-press: #a3d8bc; --rs-on-mark: #0d1c14;
   --hl-yellow: #6A5E22; --hl-green: #1B4026; --hl-blue: #335A80; --hl-pink: #4E2240;
 }
-.rs.measure-narrow { --rs-measure-latin: 56ch; --rs-measure-cjk: 26em; }
-.rs.measure-wide { --rs-measure-latin: 74ch; --rs-measure-cjk: 40em; }
+.screen:has(.main > .rs) { background: var(--rs-bg); color: var(--rs-ink); }
+.rs {
+  --surface: var(--rs-bg); --on-surface: var(--rs-ink); --on-surface-variant: var(--rs-sub);
+  --outline: var(--rs-line); --outline-variant: var(--rs-rule);
+  --error: #a3241b; --caution: #7a4a00;   /* the light pair of tokens.css, whatever the app's scheme is */
+  --primary: var(--rs-mark); --primary-press: var(--rs-press); --on-primary: var(--rs-on-mark);
+  /* No size, spacing or font here: the student's own are inherited from the page (rsAttrs() in
+     screens.js), and a default on a .rs inside it would undo them. */
+  --rs-measure: 32em;   /* of the student's text size: 66 Latin characters on average, 32 Chinese */
+  background: var(--rs-bg); color: var(--rs-ink);
+}
+.rs.dark { --error: #f2a79c; --caution: #e2b45c; }
+.rs.measure-narrow { --rs-measure: 27em; }
+.rs.measure-wide { --rs-measure: 36em; }
 
-.rs .col { max-width: var(--rs-measure-latin); margin: 0 auto; }
-/* Side by side: two measures and a gutter, so Line width still applies (was max-width:none inline) */
-.rs .col.sbs { max-width: calc(2 * var(--rs-measure-latin) + var(--s8)); }
+.rs .col { max-width: var(--rs-measure); margin: 0 auto; font-size: var(--rs-size); }
+/* Side by side: two columns, each up to a tenth wider than the measure, so they fill a tablet's page,
+   but never wider than Wide, and a gutter. They start at the left margin, so the text stays where it is when the pane opens. */
+.rs .col.sbs { max-width: calc(min(2.2 * var(--rs-measure), 72em) + var(--s8)); margin: 0; }
 .rs .para {
   font-family: var(--rs-font-latin); font-size: var(--rs-size); line-height: var(--rs-lh-latin);
   margin: 0 0 calc(var(--rs-size) * var(--rs-gap));
-  text-align: left; hyphens: manual; position: relative; border-radius: 4px;
+  text-align: left; hyphens: manual; position: relative;
 }
 .rs .para.zh, .rs .zh {
   font-family: var(--rs-font-cjk); line-height: var(--rs-lh-cjk);
@@ -49,29 +53,27 @@
 .rs .zh-size { font-size: var(--rs-size); }   /* hanzi are denser than letters: never smaller than the original */
 .rs .zh .zt { display: block; text-indent: 2em; } /* clreq: 2-character first-line indent for Chinese body text */
 /* Passage headings (class rsh, not .sec, which is the app's section-row layout) */
-.rs h3.rsh { font-family: var(--rs-font-latin); font-size: calc(var(--rs-size) * 1.18); line-height: 1.3; font-weight: 600; margin: var(--s2) 0 var(--s3); }
+.rs h3.rsh { font-family: var(--rs-font-latin); font-size: calc(var(--rs-size) * 1.18); line-height: 1.3; font-weight: 700; margin: var(--s2) 0 var(--s3); }
 
 /* Paragraph pairing in the bilingual view */
 .rs .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s8); }
 .rs .pair > .para { align-self: start; }
 .rs .pair.sel > .para { background: color-mix(in srgb, var(--rs-ink) 6%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rs-ink) 6%, transparent); }
-.rs .inter .zh { color: var(--rs-sub); margin-top: calc(var(--rs-size) * -.25); }
+.rs .inter .zh { margin-top: calc(var(--rs-size) * -.25); }
 .rs .zh .marks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 2px; font-family: var(--font-ui); }
-/* Column heads in side by side: label-medium in the UI face */
-.rs .colhead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s8); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--rs-sub); margin-bottom: var(--s3); }
-.rs .pageblock { font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--rs-sub); display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); }
-.rs .pageblock .btn { color: var(--rs-ink); border-color: var(--rs-rule); }
-.rs .para.selp, .rs .inter:has(.selp) .zh { background: color-mix(in srgb, var(--rs-ink) 6%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rs-ink) 6%, transparent); }
+/* Column heads in side by side */
+.rs .colhead { display: grid; align-items: baseline; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s8); font: var(--type-label-m); margin-bottom: var(--s3); }
+.rs .pageblock { font: var(--type-body-m); display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); }
 .rs .term-locked { text-decoration: underline dotted; text-underline-offset: 4px; }
-.rs .zh .caution { color: var(--rs-sub); display: inline-flex; margin-bottom: 2px; }
+.rs .zh .caution { margin-bottom: 2px; }
 
 /* Highlighters (text stays the preset's ink color) */
-.rs mark { color: inherit; border-radius: 2px; padding: 0 1px; }
+.rs mark { color: inherit; padding: 0 1px; }
 .rs mark.y { background: var(--hl-yellow); }
 .rs mark.g { background: var(--hl-green); }
 .rs mark.b { background: var(--hl-blue); }
 .rs mark.p { background: var(--hl-pink); }
-.rs b.def { font-weight: 650; }
+.rs b.def { font-weight: 700; }
 
 /* Confusion marker sits at the start of the paragraph it describes */
 .rs .pmark { display: inline-flex; vertical-align: -3px; margin-right: 4px; color: var(--rs-sub); }

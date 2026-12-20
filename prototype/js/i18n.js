@@ -33,8 +33,6 @@
     'help.full': ['Full explanation', '完整解答'], // Help ladder level 4. 解答 (an answer worked out), so 讲解 stays the student’s own teach-back.
     'action.dontGet': ['I don’t get this', '没看懂'], // Selection toolbar, first item. First person and colloquial like the English; 3 characters fit the toolbar. Sets the state 没看懂.
     'action.stillDontGet': ['I still don’t get this', '还是没看懂'], // Universal exit on every explanation and answer. Built on the same words.
-    'check.name': ['Check without help', '闭卷自测'], // The unaided check (T6–T8). 闭卷 (closed book) is the word every student knows from exams. Short form 自测 inside sentences. Rejected: 不看提示测试 (long), 独立检测 (stiff).
-    'tb.name': ['Teach-back', '讲解'], // The student explains the card back. Always the student’s act: the model’s help is 解释 or 解答. Rejected: 费曼讲解 (a method name, reads as a slogan), 复述 (repeat word for word).
     'ai.translation': ['AI translation', 'AI 翻译'], // Role label, once per page in Both. From research 03 (AI-4).
     'ai.editedByYou': ['Edited by you', '你已修改'], // Marker on a corrected translation. Research 03 (AI-5): says who edited. Rejected: 已由你修改 (stiff passive).
     'ai.showOriginal': ['Show AI original', '查看 AI 原译'], // Link beside Edited by you. 原译 (the original translation), short and exact.
@@ -62,8 +60,9 @@
     'caution.notInGlossary': ['Term {term} is not in your glossary', '术语{term}不在你的术语表中'], // Detail after Lower confidence on a translated paragraph.
 
     // ## Common controls
-    'common.back': ['Back', '返回'], // Top app bar navigation icon (label for screen readers).
-    'common.close': ['Close', '关闭'], // Dialog and sheet action, close icon.
+    'common.back': ['Back', '返回'], // Top of a page below another page that has no name of its own.
+    'common.backTo': ['Back to {s}', '返回{s}'], // Top of a page opened from Today, Library or Projects. The section’s name follows the word.
+    'common.close': ['Close', '关闭'], // Dialog, sheet and pane action.
     'common.cancel': ['Cancel', '取消'],
     'common.save': ['Save', '保存'],
     'common.ok': ['OK', '知道了'], // Snackbar dismiss. 知道了 is what Chinese apps put on a notice; 确定 reads as confirming an action.
@@ -76,6 +75,7 @@
     'common.you': ['You', '你'], // The student, in member lists and owners.
     'common.result': ['Result', '结果'],
     'common.details': ['Details', '详情'],
+    'common.source': ['Source', '出处'], // Label over one cited passage.
     'common.yourNote': ['Your note: {note}', '你的笔记：{note}'], // Card head, reader margin mark. A note is 笔记 everywhere, never 备注.
     'lang.en': ['English', '英文'], // Answer-language picker and column heads.
     'lang.zh': ['中文', '中文'],
@@ -84,29 +84,25 @@
     'nav.today': ['Today', '今天'], // Destination 1 and its top bar. Not 今日 (more formal) or 我的一天 (a persona-like phrase).
     'nav.library': ['Library', '资料库'], // Destination 2. 资料 is the student’s own material; 图书馆 would mean the university library.
     'nav.projects': ['Projects', '项目'], // Destination 3.
-    'nav.main': ['Main', '主导航'], // Screen-reader name of the bar and the rail.
+    'nav.main': ['Main', '主导航'], // Screen-reader name of the list of sections: in the masthead on tablets, in the bottom bar on phones.
     'nav.settings': ['Settings', '设置'],
-    'nav.capture': ['Add', '添加'], // Phone FAB and rail FAB: opens the ways to bring in a file, a photo or a note. 添加 is what a Chinese FAB says. Rejected: Capture (unusual for importing a file), 采集 (data collection), 捕获 (literal).
-    'nav.closeCapture': ['Close add menu', '关闭添加菜单'],
+    'nav.capture': ['Add', '添加'], // In the masthead: opens the ways to bring in a file, a photo or a note. Rejected: Capture (unusual for importing a file), 采集 (data collection), 捕获 (literal).
     'nav.progress': ['Progress', '进度'],
 
     // ## Today
     'today.emptyCards': ['Cards appear here when you mark a passage you do not understand.', '阅读时把看不懂的段落标为“没看懂”，卡片就会出现在这里。'], // Empty state: status plus the action that fills it, named as the control is named.
+    'today.due': ['Due today', '今天要复习'], // Heading of the front page, beside the number of cards.
     'today.startReview': ['Start review', '开始复习'], // Primary action.
     'today.openLibrary': ['Open Library', '打开资料库'],
-    'today.reviewedToday': ['Reviewed today', '今天已复习'], // Tablet list, a card a check moved out of the queue.
+    'today.reviewedToday': ['Reviewed today', '今天已复习'], // Heading over the cards that today’s review moved out of the queue.
     'today.continue': ['Continue reading', '继续阅读'],
-    'today.upToDate': ['You’re up to date', '都复习完了'], // Tablet detail pane, nothing due. A status, not praise.
+    'today.upToDate': ['You’re up to date', '都复习完了'], // Front page, nothing due. A status, not praise.
 
     // ## Card
     'card.title': ['Card', '卡片'],
     'card.review': ['Review · {i} of {total}', '复习 · 第 {i}/{total} 张'], // Top bar during a review.
-    'card.changeState': ['Change state', '更改状态'], // Opens the override. The dialog’s button says Change (更改), the same verb.
+    'card.changeState': ['Change state', '更改状态'], // Title of the dialog where the student sets the state. Its button says Change (更改), the same verb.
     'card.history': ['History ({n})', '记录（{n}）'],
-    'card.do.check': ['Check without help', '闭卷自测'], // Today row: what to do with the card.
-    'card.do.confused': ['Work through with help', '看提示弄懂'],
-    'card.do.practicing': ['Practise', '练习'],
-    'card.do.new': ['Start', '开始'],
     'card.passageIDontGet': ['Passage I don’t get: {q}', '没看懂的段落：{q}'], // Text of a card made from I don’t get this (the quote stays in the source language).
     'card.savedExplain': ['Explain in your own words: {q}', '用自己的话解释：{q}'], // Text of a card saved from a result.
     'card.savedBreakdown': ['Break down this sentence: {q}', '拆解这句话：{q}'],
@@ -145,7 +141,7 @@
     'check.prompt': ['Explain in two or three sentences: {text}', '用两三句话解释：{text}'],
 
     // ## Card page (review.js)
-    'rv.write': ['Explain it in your own words…', '用自己的话讲讲看……'], // Placeholder of the empty page. Says the one thing to do; the only instruction on the page.
+    'rv.write': ['Explain it in your own words…', '用自己的话讲讲看……'], // Label of the answer field. Says the one thing to do; the only instruction on the page.
     'rv.submit': ['Submit', '提交'],
     'rv.forgot': ['I don’t remember', '想不起来'], // Due check only, in place of the hint. Counts as not passed.
     'rv.follow': ['One more question', '再问一个问题'], // Every key point is there; opens the follow-up.
@@ -208,13 +204,13 @@
     'res.lockThisNote': ['Every later translation in this course uses it', '本课程之后的翻译都用这个译法'],
     'gloss.lock': ['Lock term', '锁定译法'], // What is locked is the translation, not the term. Leads to the snackbar Term locked (译法已锁定): same words through the flow.
     'gloss.unlock': ['Unlock term', '取消锁定'], // Not 解锁: on the banned promo-word list, and 取消 is the platform verb for undoing a setting.
+    'gloss.locked': ['Locked', '已锁定'], // Mark of a term in a list.
     'res.addTermBtn': ['Add term', '添加术语'], // Add to glossary without locking.
     'res.note': ['Note', '笔记'],
     'res.yourNote': ['Your note', '你的笔记'],
     'res.saveNote': ['Save note', '保存笔记'],
     'res.related': ['Related from earlier', '之前学过的相关内容'],
     'res.notes': ['Notes and highlights', '笔记和高亮'],
-    'res.override': ['Change this card’s state', '更改这张卡片的状态'],
     'res.overrideNote': ['Your choice is logged and the card shows “Set by you”. The model is not asked again.', '你的选择会记录下来，卡片上会显示“你已手动设定”。AI 不会重新批改。'],
     'res.cardState': ['Card state', '卡片状态'],
     'res.current': ['Current state', '当前状态'],
@@ -240,8 +236,8 @@
     'task.entry': ['Propose a glossary entry from {anchor}', '根据{anchor}建议一个术语表词条'],
     'task.answer': ['Answer your question from your own sources only', '只根据你自己的资料回答你的问题'],
     'res.regenerate': ['Regenerate', '重新生成'],
-    'sheet.expand': ['Expand sheet', '展开面板'],
-    'sheet.shrink': ['Shrink sheet', '收起面板'],
+    'sheet.expand': ['Expand', '展开'], // Word in a sheet’s head. Makes the sheet taller.
+    'sheet.shrink': ['Shrink', '收起'], // The same word once the sheet is tall.
     'cap.import': ['Import a file', '导入文件'], // Add menu.
     'cap.import.sub': ['PDF, image, text or Markdown', 'PDF、图片、文本或 Markdown'],
     'cap.photo': ['Photograph pages', '拍照导入'],
@@ -280,7 +276,6 @@
     'reader.slideNotTr': ['Slide {n} is not translated yet.', '第 {n} 张幻灯片还没有翻译。'],
     'reader.translatePage': ['Translate page', '翻译这一页'], // Leads to the snackbar Translated page 12 (已翻译第 12 页).
     'reader.translateSlide': ['Translate slide', '翻译这张幻灯片'],
-    'reader.waitingPage': ['Waiting for a connection: you asked for this page on {when}.', '等待联网：你在 {when}提交了这一页的翻译。'],
     'reader.markedConfusing': ['You marked this as confusing', '你把这里标为“没看懂”'],
     'reader.lockedTerm': ['Locked term: {term}', '译法已锁定：{term}'],
     'reader.highlight': ['Highlight: {m}', '高亮：{m}'],
@@ -289,6 +284,7 @@
     'reader.view': ['View', '视图'],
     'reader.askAria': ['Ask about this source', '就这份资料提问'],
     'reader.glossary': ['Glossary', '术语表'],
+    'reader.text': ['Text', '阅读设置'], // Word in the reader’s bar that opens Reading settings. Short in English, so five words fit on a phone.
     'reader.settings': ['Reading settings', '阅读设置'],
     'pane.beside': ['Beside the text', '侧栏'], // Same word as 关闭侧栏 (Close pane).
     'pane.result': ['Result', '结果'], // Supporting-pane tabs.
@@ -305,7 +301,7 @@
     'anchor.source': ['Source {n}', '出处 {n}'], // Numbered source chip (screen readers). 出处 is a cited passage; 资料 is a whole imported source.
     'anchor.sourceAt': ['Source {n}: {anchor}', '出处 {n}：{anchor}'], // Source chip for screen readers: number and passage (signature sheet, d).
     'anchor.unavailable': [', unavailable', '，已不可用'], // Added to a chip whose passage was deleted or whose source was removed.
-    'anchor.opened': ['Opened source {n}: {anchor}', '已打开出处 {n}：{anchor}'], // Announced when a chip opens its passage; the outline is visual only (signature sheet, e).
+    'anchor.opened': ['Opened source {n}: {anchor}', '已打开出处 {n}：{anchor}'], // Announced when a chip opens its passage; the rule is visual only (signature sheet, e).
     'anchor.openedRow': ['Opened {anchor}', '已打开{anchor}'], // The same, from a source row.
     'font.missing': ['Not on this device · KaiTi is used instead', '这台设备没有此字体 · 以楷体代替'],
 
@@ -314,10 +310,14 @@
     'lib.cards': ['Cards', '卡片'],
     'lib.glossary': ['Glossary', '术语表'],
     'lib.search': ['Search your materials', '搜索资料'], // Search field placeholder and label.
+    'lib.course': ['Course', '课程'], // Screen-reader name of the course choice in Library.
+    'lib.sort': ['Order', '排序'], // In front of the two orders of the source list.
+    'lib.byCourse': ['By course', '按课程'],
+    'lib.byRecent': ['Last opened', '最近打开'], // The same words stand before the date in a row.
+    'lib.lastOpened': ['Last opened {date}', '最近打开 {date}'],
     'lib.ask': ['Ask', '提问'], // Turns the query into a cited answer.
     'lib.countSources': [['{n} source', '{n} sources'], '{n} 份资料'],
     'lib.countCards': [['{n} card', '{n} cards'], '{n} 张卡片'],
-    'lib.countConfused': ['{n} confused', '{n} 张没看懂'],
     'lib.countPages': [['{n} page', '{n} pages'], '{n} 页'],
     'lib.countSlides': [['{n} slide', '{n} slides'], '{n} 张幻灯片'],
     'src.readerEn': ['Course reader, English', '课程阅读材料，英文'], // Kind of source under its title (data.js detailKey). Not 读本, which suggests a graded reader.
@@ -327,23 +327,19 @@
     'src.handoutEn': ['Handout, English', '讲义，英文'],
     'lib.newVersion': ['new version', '有新版本'],
     'lib.read': ['Read', '已读完'], // Trailing text of a finished source.
-    'lib.pct': ['{pct}%', '{pct}%'],
-    'lib.all': ['All', '全部'], // Filter chip.
+    'lib.all': ['All', '全部'], // Filter: no filter.
     'lib.filter': ['Filter by state', '按状态筛选'],
     'lib.aiProposed': ['AI-proposed', 'AI 建议'],
     'lib.editedSuffix': [', edited by you', '，你已修改'],
     'lib.countTerms': [['{n} term', '{n} terms'], '{n} 个术语'],
-    'lib.countLocked': ['{n} locked', '{n} 个已锁定'],
     'gloss.lockedDesc': ['Locked: every translation in this course uses it', '已锁定：本课程的翻译都用这个译法'],
     'gloss.notLocked': ['Not locked', '未锁定'],
     'lib.imported': ['imported {date}', '{date}导入'],
+    'lib.contents': ['Contents', '目录'], // Heading over a source’s own headings. Each opens the source at that page.
     'lib.pctRead': ['{pct}% read', '已读 {pct}%'],
-    'lib.cardsFrom': ['Cards from this source ({n})', '来自这份资料的卡片（{n}）'],
-    'lib.termsFrom': ['Terms from this source ({n})', '来自这份资料的术语（{n}）'],
 
     // ## Ask
-    'ask.title': ['Answer', '回答'], // Top bar of the answer screen.
-    'ask.edit': ['Edit the question: {q}', '修改问题：{q}'],
+    'ask.edit': ['Edit the question', '修改问题'], // Goes back to the search with the question in it.
     'ask.scope': ['Search in', '搜索范围'],
     'ask.thisCourse': ['This course', '本课程'],
     'ask.allCourses': ['All courses', '全部课程'],
@@ -369,6 +365,7 @@
     'claim.none': ['No evidence found', '未找到依据'], // Same words as the caution label.
     'claim.own': ['Your own argument', '你自己的观点'],
     'proj.due': ['due {date}', '{date}截止'],
+    'proj.count': [['{n} project', '{n} projects'], '{n} 个项目'], // Beside the page name in the masthead.
     'proj.countMembers': [['{n} member', '{n} members'], '{n} 名成员'],
     'proj.countOpen': [['{n} open question', '{n} open questions'], '{n} 个待解决问题'],
     'proj.optional': ['Projects are optional: use them when you write with a group.', '和小组一起写报告时，可以在这里建项目。'],
@@ -403,10 +400,6 @@
     'set.textSize': ['text size {n}', '字号 {n}'],
     'set.compare': ['Compare two fonts', '比较两种字体'],
     'set.compareSub': ['About 5 minutes; suggests a switch only on a clear difference', '约 5 分钟；只在差别明显时建议更换'],
-    'set.colors': ['App colours', '应用配色'],
-    'set.followDevice': ['Follow device', '跟随设备'],
-    'set.neutral': ['Neutral', '中性色'],
-    'set.colorsNote': ['The reading page never takes device colours.', '阅读页不随设备配色变化。'],
     'set.provider': ['Model provider', '模型服务'], // Wording from research 03 (设置 › 模型服务).
     'set.name': ['Name', '名称'],
     'set.apiStyle': ['API style', 'API 格式'], // The style names Chat, Responses and Anthropic stay in English: they are API names.
@@ -426,11 +419,13 @@
     'set.data': ['Data', '数据'],
     'set.export': ['Export session records', '导出学习记录'],
     'set.exportSub': ['Help levels, attempts, results and state changes, as a file', '提示级别、作答、结果和状态变化，导出为文件'],
-    'set.reset': ['Reset the sample course', '重置示例课程'], // Leads to the snackbar Sample course reset (示例课程已重置).
+    'set.reset': ['Reset the sample course', '重置示例课程'], // Asks first, then shows the snackbar Sample course reset (示例课程已重置).
     'set.resetSub': ['Clears everything you added or changed', '清除你添加和改动的全部内容'], // Says what is lost, because it cannot be undone.
+    'set.resetQ': ['Reset the sample course?', '重置示例课程？'], // Title of the dialog that asks first.
+    'set.resetWarn': ['Every card, note, highlight and answer you added or changed will be cleared. This cannot be undone.', '你添加和改动的卡片、笔记、高亮和答案都会清除，无法恢复。'],
+    'set.resetYes': ['Reset', '重置'],
 
     // ## Reading settings and font comparison
-    'rs.title': ['Reading', '阅读'],
     'rs.page': ['Page', '页面'], // Preset group.
     'rs.auto': ['Auto', '自动'],
     'rs.light': ['Light', '浅色'],
@@ -484,6 +479,7 @@
 
     // ## Errors and empty states
     'err.term': ['Enter the term first.', '请先输入术语。'], // Field errors say what to do, with no apology.
+    'err.termZh': ['Enter the Chinese translation first.', '请先输入中文译法。'],
     'err.note': ['Write a note first.', '请先写下笔记内容。'],
     'err.se': ['Write one step in your own words first.', '请先用自己的话写下一步。'],
     'err.attempt': ['Write a few words: your answer, or where you get stuck.', '写几个字就行：你的答案，或者卡在哪里。'],
@@ -549,10 +545,6 @@
     'test.veryEasy': ['very easy', '非常容易'],
     'test.change': ['What would you change?', '你会改动哪里？'],
     'test.aiLook': ['Did anything on these screens look or read as if an AI tool made it? What?', '这些界面上有没有哪里看起来或读起来像是 AI 工具做的？是哪里？'], // Research 03 section 8. UNVALIDATED DRAFT translation.
-    'test.prefer': ['Which version would you rather use for studying?', '学习时你更愿意用哪个版本？'],
-    'test.first': ['The first one', '第一个'],
-    'test.second': ['The second one', '第二个'],
-    'test.why': ['Why?', '为什么？'],
   };
 
   // US English, used when the language is English and the region is 'us'. Only the keys whose
@@ -560,11 +552,8 @@
   // ['one', 'other'] for a count. Same one-row-per-line format; MICROCOPY.md lists these too.
   const US = {
     'state.practicing': 'Practicing',
-    'card.do.practicing': 'Practice',
     'cap.photo.sub': 'Text is recognized on this device',
     'src.photos': ['{n} photo, recognized text', '{n} photos, recognized text'],
-    'set.colors': 'App colors',
-    'set.colorsNote': 'The reading page never takes device colors.',
     'why.attempt': 'Practicing since {date}: you made a first attempt.',
     'why.tbFailStill': 'Not passed yet: some key points were missing. Still practicing; see what to add.',
     'why.tbFailMoved': 'Not passed yet: some key points were missing. Moved to practicing; see what to add.',

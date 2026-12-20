@@ -1,7 +1,7 @@
 # Execution plan: bilingual study app
 
-Date: 17 December 2026.
-Inputs: the aesthetic plan and the functional specification (both 16 Dec 2026, copied to `docs/source/`), and eight research reports in `docs/research/`:
+Date: 17 December 2026. Amended on 19 December 2026, when the owner chose a new look, Broadsheet. It is in the web prototype. **The Android code still has the earlier Material look.**
+Inputs: the aesthetic plan and the functional specification (both 16 Dec 2026, in `docs/source/`; the aesthetic plan was rewritten on 19 December 2026), and eight research reports in `docs/research/`:
 
 | No. | Report | Area code |
 |---|---|---|
@@ -22,13 +22,13 @@ A verification pass re-checked 59 load-bearing claims against their sources: 39 
 
 ## 1. Answers to the four questions
 
-**1. Is the aesthetic current, appealing and broadly acceptable?**
+**1. Is the aesthetic current, appealing and broadly acceptable?** (The research judged the first plan, which used Material 3 and device colors. That plan was replaced on 19 December 2026; see section 6.)
 - Current: yes for Android. Material 3 Expressive is stable in Compose Material 3 1.5.0 (18 Nov 2026), and Google Play Books already uses the plan's split of device colors in the frame and fixed pages for reading (AE-1, AE-4). It is less current for Chinese phones, whose skins have moved toward iOS-style glass (AE-6).
-- Distinctive: not yet. Stock components and device colors are what every careful Android app looks like. The identity has to come from the parts only this app has: the reading page, the marker system, the mastery glyphs, the numbered source chip and the source-link outline. Section 6 fixes them in a one-page "signature sheet" (AE-9).
-- Broad acceptance: likely, after four fixes. Replace the purple fallback scheme; meet Chinese reading conventions (justified Chinese text with a two-character indent, translation stacked under each paragraph); keep Expressive styling off study screens; and test on a neutral scheme and a non-Pixel phone (AE recommendations 1–4, EV item 6).
+- Distinctive: the first plan was not. Stock components and device colors are what every careful Android app looks like. The new look answers this with a newspaper page of its own, and the parts only this app has keep their place in it: the reading page, the AI marker, the mastery glyphs, the numbered source chip and the rule under an opened source. The signature sheet fixes them (AE-9).
+- Broad acceptance: not tested yet. Three of the research fixes still apply and are in the prototype: no purple, Chinese reading conventions (justified text with a two-character indent, the translation under each paragraph), and quiet study screens. The fourth, a test with students, is section 9.
 
 **2. How to minimize the "AI-generated" look.**
-The plan already avoids most visual tells: no gradients, mascot, sparkle or display font (AI short answer). What remains: the Material baseline purple (#6750A4) that any unthemed screen shows; bare "AI" and "Edited" labels; generic copy; and placeholder sample content. Fixes: a non-purple, non-slate-blue neutral fallback (muted teal, hue 200); role labels such as "AI translation" and "AI hint" with model, task, date and passages on tap; "Edited by you" with "Show AI original"; every string names a thing in the app or gives a number; one real course with uneven numbers and every caution state. The 25-rule checklist in report 03, section 6 is the working standard.
+The plan already avoided most visual tells: no gradients, mascot or sparkle (AI short answer). What remained: the Material baseline purple (#6750A4) that any unthemed screen shows; bare "AI" and "Edited" labels; generic copy; and placeholder sample content. Fixes: a palette of its own (paper, ink and one green) and no cards, rounded boxes or shadows; role labels such as "AI translation" and "AI hint" with model, task, date and passages on tap; "Edited by you" with "Show AI original"; every string names a thing in the app or gives a number; one real course with uneven numbers and every caution state. The 25-rule checklist in report 03, section 6 is the working standard.
 
 **3. Do the features form one self-contained loop?**
 Yes, once six breaks are closed (PL short answer). The loop in one sentence:
@@ -38,51 +38,51 @@ Yes, once six breaks are closed (PL short answer). The loop in one sentence:
 The breaks were: about a dozen outputs that fed nothing; missing data objects; no way into "practicing"; four entry points that skipped the hint-first ladder; no first screen; and a build order that put the loop behind three stages of infrastructure. Section 3 lists the fixes; the prototype implements them.
 
 **4. Are layout, integration and sequencing sound?**
-The layout instincts are right (4 dp grid, AI output beside the text, standard components), but four component choices and the width table were out of date, and two of them change what gets built (LY short answer). Section 5 has the corrected rules. The feature order is broadly sound for learning (LS section 8). The build order is not: it changes to a clickable loop prototype (M0) followed by one thin real slice of the loop (M1), then depth (section 8).
+The layout instincts are right (4 dp grid, AI output beside the text), but four component choices and the width table were out of date, and two of them change what gets built (LY short answer). Section 5 has the corrected rules. The feature order is broadly sound for learning (LS section 8). The build order is not: it changes to a clickable loop prototype (M0) followed by one thin real slice of the loop (M1), then depth (section 8).
 
 ---
 
 ## 2. What has been built: the flow prototype (M0)
 
-**Where:** `prototype/`. Run it with the `prototype` configuration in `.claude/launch.json` (Android Studio's bundled `jwebserver` on `http://127.0.0.1:5173`). It needs no installs and makes no network calls; every model output is canned.
+**Where:** `prototype/`. Run it with the `prototype` configuration in `.claude/launch.json` (Android Studio's bundled `jwebserver` on `http://127.0.0.1:5173`). It needs no installs. Its only network use is loading fonts and icons from Google Fonts; every model output is canned.
 
-**What it is for:** to fix the flows, the information architecture, the sample content and the learning rules before the Android build, and to pilot the student-test procedure. Report 07 recommends that the Android "front-end prototype" be built in Compose with fake data (section 7). This web prototype is the specification that Compose step follows. It is **not** the stimulus for the vote on the final look.
+**What it is for:** to fix the flows, the information architecture, the sample content and the learning rules before the Android build, and the look, and to run the student test of it. Report 07 recommends that the Android "front-end prototype" be built in Compose with fake data (section 7). This web prototype is the specification that the Compose step follows, for the flows and now also for the look.
 
-**What it shows** (checked on 17 Dec 2026 at 412 × 915, 800 × 1280 and 1280 × 800, Variants A and B, light and dark, with no console errors):
+**What it shows** (checked on 19 Dec 2026 at 412 × 915, 800 × 1280 and 1280 × 800, English and Chinese, light and dark: an automatic pass over the screens found no sideways overflow and no script errors, and the main flows were clicked through):
 
 | Part of the loop | Prototype behaviour | Research basis |
 |---|---|---|
-| First screen | "Today": the titles of the cards due, in review order (checks first, then confused, then practice), and one button, Start review. Nothing else. When all are done: "You're up to date" and Continue reading (changed on 19 Dec 2026) | PL 6.1–6.2 |
-| Navigation | Flexible bar on phones; collapsed rail with the Capture FAB on tablets; none in the reader, review, teach-back or settings | LY-6, LY table 3 |
-| Reader | Phone and tablet portrait open on Original; tap a paragraph to reveal its translation below it. Wide screens open on Both, side by side only while each column keeps 20 em, else stacked. Untranslated pages offer "Translate page"; a queued page says it is waiting for a connection | LY-2, LY-8, LY section 4 |
+| First screen | "Today" as a front page: the first card due is the lead headline, with Start review under it; the other due cards follow in review order (checks first, then confused, then practice), each with its state and course. On wide windows a card opens beside this column, with Close to return. When all are done: "You're up to date" and Continue reading (changed on 19 Dec 2026) | PL 6.1–6.2 |
+| Navigation | Three words: at the bottom on phones, in the masthead from 600 dp up. Add and Settings are words in the masthead. None in the reader, a review, settings or the font comparison | LY-6, LY table 3 |
+| Reader | Phone and tablet portrait open on Original; tap a paragraph to reveal its translation below it. Wide screens open on Both, side by side only while each column keeps 20 em, else stacked. Untranslated pages offer "Translate page" | LY-2, LY-8, LY section 4 |
 | Translation layer | "AI translation" label once per page in Both; "Edited by you" with "Show AI original"; caution for formulas and low confidence; locked terms dotted-underlined; Chinese justified with a two-character indent | AI-4, AI-5, LY-15, EV item 6 |
-| Selection | Platform-style text-selection toolbar: I don't get this · Translate · Explain · overflow (glossary, breakdown, ask, calculate, highlight, note, related, copy) | LY-4, LY section 5 |
-| Results | Standard bottom sheet, partial height, no scrim, quote pinned on top (phone; max 640 dp on medium); supporting pane with Result · Related · Notes · Glossary tabs on wide screens; same result view in both | LY-10, LY section 7 |
+| Selection | A bar of words at the selection: I don't get this · Translate · Explain · More (glossary, breakdown, ask, calculate, highlight, note, related, copy) | LY-4, LY section 5 |
+| Results | Standard bottom sheet, partial height, no scrim, quote pinned on top (phone; max 720 dp on medium); supporting pane with Result · Related · Notes · Glossary tabs on wide screens; same result view in both | LY-10, LY section 7 |
 | Universal exits | Save as card · I still don't get this · Attach to… on every explanation and answer | PL-1 |
 | Help ladder | On the card page: a sheet that shows one level at a time, with A little more for the next. In the reader: a vertical list. In both: Hint and Pointer free; One step and Full explanation open only after a written attempt; a self-explanation prompt after level 4; the rule "help never lowers this card's state" shown before use | LS section 3, LY-5 |
 | State machine | T1–T8 and T10 of LS section 7, with the reason for every change shown and logged; expanding intervals 2, 6, 14, 30, 60 days; retained after two unaided checks on different days; reviews logged in FSRS shape | LS section 7 |
-| Card page | One question on a page, in the reader's paper style: write, submit, see the result. The sentences that cover a key point are highlighted in the student's own text, then only the missing points are listed, each with a source number; a contradiction is underlined with the source sentence quoted. One apply-or-why follow-up before "explained". Opening help or a source makes the answer count as practice. English or Chinese, detected from the text. Sources, notes, quiz, state, history and the override are in the ⋯ sheet | LS sections 2 and 6 |
+| Card page | One question on a page, in the reader's paper style: write, submit, see the result. The sentences that cover a key point are highlighted in the student's own text, then only the missing points are listed, each with a source number; a contradiction is underlined with the source sentence quoted. One apply-or-why follow-up before "explained". Opening help or a source makes the answer count as practice. English or Chinese, detected from the text. Sources, notes, quiz, state, history and the override are in "About this card" | LS sections 2 and 6 |
 | Check without help | The same card page with help and sources hidden, a prompt that differs from the practised one, and "I don't remember" in place of the hint | LS T6–T8 |
-| Ask my materials | Cited answer from two passages; "Use general knowledge" off by default; scope chips | PL-4 |
-| Projects | Draft with claim check (status marker at the start of each sentence); "No evidence found" leads to Create open question · Search all my sources · Mark as my own argument; board with resolve-with-evidence | PL-1 |
-| Settings | App colors Follow device / Neutral; provider with API style, base URL, extra headers (`x-opencode-session`), key in protected storage, fast and strong model; never-send per course; session-record export | AE rec. 1, ST section 7 |
+| Ask my materials | Cited answer from two passages; "Use general knowledge" off by default; a choice of scope | PL-4 |
+| Projects | Draft with claim check (status marker at the start of each sentence); "No evidence found" leads to Create open question · Search all my sources · Mark as my own argument; board with a column for each state and resolve-with-evidence | PL-1 |
+| Settings | Reading page, fonts and size; provider with API style, base URL, extra headers (`x-opencode-session`), key in protected storage, fast and strong model; never-send per course; session-record export | ST section 7 |
 | Compare two fonts | Replaces the one-minute test: two fonts, A B B A A B B A, rotated passages, a question after each, suggestion only at 3 of 4 rounds with no fewer correct answers; a run with any passage over 600 words per minute suggests nothing | EV item 3 |
-| Student-test pilot | "Student test" in the harness bar: counterbalanced order × task set, auto-detected tasks, success yes/partial/no, assists, VisAWI-S, difficulty, "what would you change", the AI-look question, preference with reason, severity-rated issues, the pre-written decision rule | EV item 5, AI section 8 |
+| Student test | "Student test" in the harness bar, one version: four tasks in a fixed order, recognized when done and timed, success yes/partial/no, assists, VisAWI-S, difficulty, "what would you change", the AI-look question, severity-rated issues, JSON export. The owner's own data is put aside during a session and restored | EV item 5, AI section 8 |
 
-**Known limits of the prototype:** text selection uses the browser's, not Android's; T9 (check due), T11 (dispute one graded item) and T12 (source changed) are not built (the student can only change the state by hand, which is logged); Today has no place yet for items assigned to you, requests waiting for a connection or version changes; the grader is a keyword stand-in for the model grader; only the elasticity chapter has canned help; the device frames are drawn, not real.
+**Known limits of the prototype:** text selection uses the browser's, not Android's; T9 (check due), T11 (dispute one graded item) and T12 (source changed) are not built (the student can only change the state by hand, which is logged); working without a connection is not simulated; Today has no place yet for items assigned to you, requests waiting for a connection or version changes; the grader is a keyword stand-in for the model grader; only the elasticity chapter has canned help; the device frames are drawn, not real.
 
 ---
 
 ## 3. Product loop and information architecture
 
-**Destinations:** Today (first screen), Library, Projects. Settings sits in the top bar (PL 6.1).
+**Destinations:** Today (first screen), Library, Projects. Settings sits in the masthead (PL 6.1).
 
-**Today's queue order:** checks without help, then confused cards (oldest first), then practice (PL 6.2). The count goes on the Today item's badge. Today lists titles only; version checks and board items, which PL 6.2 also put here, need a place of their own before M2.
+**Today's queue order:** checks without help, then confused cards (oldest first), then practice (PL 6.2). The count stands as text on Today ("4 cards"), not as a badge. Today lists each card's title, state and course; version checks and board items, which PL 6.2 also put here, need a place of their own before M2.
 
 **Where each feature lives:**
-- Library: search bar ("Search or ask your materials"; Ask turns the query into a cited answer), tabs Sources · Cards · Glossary, Capture FAB (FAB menu on phones, rail FAB on tablets).
-- Reader: selection toolbar; page toolbar with Original | Both, Ask, Glossary, Aa, overflow (Related, Notes, Find).
-- Card: opened from Today or Library; one question per page (ask, result, follow-up); hints in a sheet; sources, notes, quiz, state with its reason, history and change state in the ⋯ sheet.
+- Library: search bar ("Search or ask your materials"; Ask turns the query into a cited answer), tabs Sources · Cards · Glossary, a course filter, and the order by course or by last opened. On wide windows a source or a term opens beside the list. Add is in the masthead.
+- Reader: selection toolbar; bar at the foot of the page with Original | Both, Ask, Glossary, Text, More (Related, Notes, Find).
+- Card: opened from Today or Library; one question per page (ask, result, follow-up); hints in a sheet; sources, notes, quiz, state with its reason, history and change state in "About this card".
 - Progress: opened from Library › Cards.
 - Projects: Draft · Board · Members (a project library tab follows in M3).
 
@@ -118,26 +118,26 @@ The prototype's `prototype/js/domain.js` is the reference implementation, writte
 
 | Breakpoint | Width | Typical device | Panes | Navigation | Results open in |
 |---|---|---|---|---|---|
-| Compact | < 600 | Phone portrait | 1 | Flexible navigation bar | Standard bottom sheet |
-| Medium | 600–839 | Tablet portrait (~800) | 1 | Collapsed rail | Standard bottom sheet, ≤ 640 dp |
-| Expanded | 840–1199 | Small tablet landscape; phone landscape (compact height) | 2 | Collapsed rail | Supporting pane, 360 dp |
-| Large | 1200–1599 | 11-inch tablet landscape | 2 | Collapsed rail | Supporting pane, 412 dp |
-| Extra-large | ≥ 1600 | Desktop windowing | 2–3 | Expanded rail | Supporting pane; third region allowed |
+| Compact | < 600 | Phone portrait | 1 | Bar of three words at the bottom | Standard bottom sheet |
+| Medium | 600–839 | Tablet portrait (~800) | 1 | Masthead | Standard bottom sheet, ≤ 720 dp |
+| Expanded | 840–1199 | Small tablet landscape; phone landscape (compact height) | 2 | Masthead | Supporting pane, 400 dp |
+| Large | 1200–1599 | 11-inch tablet landscape | 2 | Masthead | Supporting pane, 440 dp |
+| Extra-large | ≥ 1600 | Desktop windowing | 2–3 | Masthead | Supporting pane, 440 dp; third region allowed |
 
-Decide by window size, never by device type (LY-1).
+Decide by window size, never by device type (LY-1). The navigation and the widths are those of the prototype; the Android code still has the navigation bar and rail.
 
 **Reading column:** cap at about 75 Latin or 40 Chinese characters; no minimum on phones (about 40–50 Latin or 20 Chinese characters is expected there). Side by side only while each column is at least 20 em; otherwise stack. Latin left-aligned and never justified; Chinese with a two-character first-line indent, justified where the renderer can do it, with a setting to turn justification off (EV item 6). Compose's `TextAlign.Justify` only stretches word spaces, and Android 15's inter-character justification exists only in the platform `TextView`, so justified Chinese means an `AndroidView` text view on API 35+ with its own selection path. Treat it as a *should*: test one Chinese paragraph in the Compose prototype first, and accept ragged-right Chinese in v1 if the second selection path costs too much (critic, gap 2). Paragraph gap in em: default 1.1, range 0.5–2 (EV item 9). Chinese line height 1.5–2.0, default 1.7.
 
 **Second pane priority (LY section 7):** the student's latest request wins; unfinished output holds the pane; Related is the resting occupant and never opens the pane by itself; Notes and Glossary are tabs; reading settings borrow the pane on wide screens; the pane is closable.
 
-**Components (material3 1.5.0, adaptive 1.3.0):** `NavigationSuiteScaffold` (ShortNavigationBar / WideNavigationRail); `ListDetailPaneScaffold`; `SupportingPaneScaffold`; text-selection toolbar via `appendTextContextMenuComponents`; `HorizontalFloatingToolbar` for page actions; `BottomSheetScaffold` for results; connected `ButtonGroup` for Original | Both and for answer language; expressive `ListItem` for the help ladder, cards and glossary; `FloatingActionButtonMenu`; `SplitButton` for Translate page and Export; `FlexibleBottomAppBar` for the docked primary action. Not used: segmented buttons, navigation drawer, baseline bar and rail, side sheets below 1600 dp, `MaterialShapes`, `LoadingIndicator` and wavy progress (use `CircularProgressIndicator` inside buttons and a plain `LinearProgressIndicator` on study screens).
+**Components on Android (material3 1.5.0, adaptive 1.3.0).** This list was written for the earlier look. The behavior each component was chosen for still holds (panes, sheets, adding to the selection toolbar); its shape, color and motion have to follow the signature sheet, so some will become custom. The prototype draws its own controls from `prototype/css/components.css`. The list: `NavigationSuiteScaffold` (ShortNavigationBar / WideNavigationRail); `ListDetailPaneScaffold`; `SupportingPaneScaffold`; text-selection toolbar via `appendTextContextMenuComponents`; `HorizontalFloatingToolbar` for page actions; `BottomSheetScaffold` for results; connected `ButtonGroup` for Original | Both and for answer language; expressive `ListItem` for the help ladder, cards and glossary; `FloatingActionButtonMenu`; `SplitButton` for Translate page and Export; `FlexibleBottomAppBar` for the docked primary action. Not used: segmented buttons, navigation drawer, baseline bar and rail, side sheets below 1600 dp, `MaterialShapes`, `LoadingIndicator` and wavy progress (use `CircularProgressIndicator` inside buttons and a plain `LinearProgressIndicator` on study screens).
 
 Component caveats found by the verification pass:
 - Bottom sheets (`BottomSheetScaffold`, `SheetState`) still carry `@ExperimentalMaterial3Api` in 1.5.0. Accept the opt-in, pin the version, and wrap the sheet in one app composable. `sheetPeekHeight` gives the partial height without a custom sheet.
 - Compose Material 3 has no side-sheet composable at all; the supporting pane covers that role.
 - Compose reports the Large and Extra-large width classes only when `supportLargeAndXLargeWidth` is enabled; without it a 1280 dp tablet reads as Expanded.
 - App items appended to the text-selection toolbar always come after the built-in ones, and the filter API can only remove items. To lead with "I don't get this · Translate", filter out the built-in and PROCESS_TEXT items (installed translators would otherwise crowd the bar), then append the study actions followed by the app's own Copy, or supply `LocalTextContextMenuToolbarProvider`. Verify on a device.
-- `MaterialExpressiveTheme` has no density parameter, so Variant A's compact density is set per component (for example `ListItem` content padding).
+- `MaterialExpressiveTheme` has no density parameter, so density is set per component (for example `ListItem` content padding).
 - Model output is never streamed token by token: the app checks each structured output before showing it. Progress is shown per validated unit ("Translating page 12: 4 of 9 paragraphs").
 
 **Touch targets:** buttons, chips and list items at least 48 dp. Source numbers inside running text keep the line height (WCAG 2.5.8 inline exception), accept taps within about 12 dp, and every paragraph's sources also appear in a 48 dp list (EV item 8, LY-11).
@@ -146,12 +146,14 @@ Component caveats found by the verification pass:
 
 ## 6. Look and identity
 
-1. **Fallback scheme, and the default.** Generate one fixed light and dark scheme with Material Color Utilities `SchemeNeutral` from a muted-teal seed (hue about 195–200). Offer "App colors: Neutral / Follow device", with **Neutral as the default**: on HyperOS 4 (Android 17) the system reports no wallpaper seed and apps receive the default blue-purple palette, which is close to the AI-template look (critic, gap 1). ColorOS appears to fill the palette from the wallpaper; vivo and Honor are still unknown, so check one of each on a borrowed phone. This settles a disagreement: AE proposed blue-grey, AI warned that slate blue is the AI-template default, and ST's step 1 still says "baseline scheme otherwise" (now corrected in section 7); teal satisfies all three concerns. The prototype's "Off" swatch shows it.
-2. **Red** is reserved on the reading surface, charts and fixed markers only; under dynamic color the frame may be reddish (AE-3).
-3. **Signature sheet** (one page, written before the Compose build): reading-page defaults; AI and "Edited by you" marker (outline, corner, label style); mastery glyph series with FILL steps; numbered source chip; source-link outline (1.1 s, reading-ink color, reduced-motion fallback). Everything else stays stock.
-4. **Expressive styling** only on navigation and the one primary action per screen (Variant B); none on the reading or review surfaces.
-5. **Reading presets:** Light #FFFFFF / #1A1A1A (17.4:1), Sepia #F4ECD8 / #5B4636 (7.5:1), Dark #121212 / #E0E0E0 (14.2:1), all verified (EV item 7). Optional Green #D3EBCF / #1F2E22. Highlighters per preset as computed in EV item 7 (now in `prototype/css/reading.css`), each with a student-given name shown on selection; color is never the only signal. Protect presets from forced dark modes (AE-11).
-6. **App icon:** from the app's own glyphs (the half-filled mastery circle or a numbered source chip), adaptive with a monochrome layer.
+The look is **Broadsheet**: a newspaper page made of paper, ink, rules and columns. The owner chose it on 19 December 2026 from three clickable samples (`prototype/directions/`). `docs/source/aesthetic-plan.md` says why, `docs/SIGNATURE_SHEET.md` has the values. It replaces the Material 3 look with a teal scheme, device colors and two variants. **Only the web prototype has it. The Android code still has the old Material look:** `MaterialExpressiveTheme`, the teal scheme, "Follow device", navigation bar and rail, rounded shapes.
+
+1. **Palette.** Paper, ink, two gray rules and one bottle green (#0B5239, in the dark #86C9A6). The green marks the current section, the main action, and progress or a change of state. No device or wallpaper colors, and no setting for them.
+2. **Red** is for errors and destructive actions, everywhere. A low mastery state is never red.
+3. **Signature sheet** (`docs/SIGNATURE_SHEET.md`, drawn live by `prototype/signature.html`): colors, rules and type; the reading page; the AI and "Edited by you" marker; the mastery glyphs; the numbered source chip; the rule under an opened source; the three motions; contrast.
+4. **Emphasis and motion.** One filled button on a page. No cards, rounded corners, shadows, ripple or floating button. Three fixed motions (position, level, state), all in `prototype/css/motion.css`; nothing moves while the student reads; reduced motion leaves only short fades.
+5. **Reading presets:** Light #FFFFFF / #151716 (18.0:1), Sepia #F4ECD8 / #5B4636 (7.5:1), Green #D3EBCF / #1F2E22 (11.2:1), Dark #121413 / #E4E7E3 (14.8:1). Light and Dark are the paper and ink of the app. Highlighters per preset as computed in EV item 7 (`prototype/css/reading.css`), each with a student-given name; color is never the only signal. Protect presets from forced dark modes (AE-11).
+6. **App icon:** the half-filled Practising glyph, adaptive with a monochrome layer. Its files still have the teal of the earlier look; the new colors are not decided.
 7. **Copy:** sentence case; controls named by their action and kept through the flow ("Lock term" leads to "Term locked"); progress text names the work; no persona, praise, typewriter streaming or model-written headings; a bilingual microcopy list fixes the Chinese for I don't get this, Hint, Pointer, One step, Full explanation (AE rec. 13; AI rules 15–24).
 
 ---
@@ -160,9 +162,9 @@ Component caveats found by the verification pass:
 
 The owner's three steps map onto report 07's plan:
 
-**Step 1, front-end prototype in Compose (next):** a new Android Studio project in Kotlin with Compose BOM 2026.12.00, material3 1.5.0, adaptive 1.3.0, Navigation 3 1.2.2; compileSdk and targetSdk 37; minSdk 28 provisional. `ui/` composables take plain state and callbacks (no `Context`, which keeps a Compose Multiplatform web build possible later); `data/` holds repository interfaces with `Fake*` implementations returning the canned outputs from `prototype/js/data.js`; `domain/` ports `prototype/js/domain.js`. Previews at all screen sizes, light and dark, dynamic colors and font scales. Add a tablet AVD and a resizable AVD to the existing phone AVD. Everything needed is already installed. Theme: `MaterialExpressiveTheme` with the teal `SchemeNeutral` by default and `dynamicLight/DarkColorScheme` only when the student picks "Follow device" (this replaces report 07's "baseline scheme otherwise"). Generate the color tokens once with Material Color Utilities into `Color.kt`; the web prototype's CSS only mirrors them.
+**Step 1, front-end prototype in Compose (started, in the earlier look):** an Android Studio project in Kotlin with Compose BOM 2026.12.00, material3 1.5.0, adaptive 1.3.0, Navigation 3 1.2.2; compileSdk and targetSdk 37; minSdk 28 provisional. `ui/` composables take plain state and callbacks (no `Context`, which keeps a Compose Multiplatform web build possible later); `data/` holds repository interfaces with `Fake*` implementations returning the canned outputs from `prototype/js/data.js`; `domain/` ports `prototype/js/domain.js`. Previews at all screen sizes, light and dark, and font scales. Add a tablet AVD and a resizable AVD to the existing phone AVD. Everything needed is already installed. Theme: the code has `MaterialExpressiveTheme` with a teal scheme in `Color.kt` and a "Follow device" setting. These belong to the earlier look and have to be replaced. The source of the new values is `prototype/css/tokens.css`, `reading.css` and `motion.css`, and `Color.kt`, `Type.kt` and the shapes take them from there.
 
-**The web prototype after step 1:** it stays as the flow specification and the pilot of the test procedure. It gets fixes, not new features; the Compose build is the prototype of record and the stimulus for the look test (critic, contradiction 1).
+**The web prototype and Android:** since 19 December 2026 the web prototype is ahead of the Android app. It has the new look, and it is where changes are tried first; Compose follows. It is the flow specification, the reference for the look and the version the student test uses. This reverses the earlier rule that it gets fixes only and that the Compose build is the prototype of record.
 
 **Step 2, on-device back end, stage by stage:** replace one fake at a time, keeping the app runnable:
 
@@ -184,11 +186,11 @@ The owner's three steps map onto report 07's plan:
 
 **Privacy notice:** bundled ML Kit still opens a telemetry connection through Play services when they are present, so "files stay on this phone" needs that footnote.
 
-**If users are in mainland China:** bundled ML Kit artifacts only, bundled fonts, no Firebase; dynamic color on HyperOS, ColorOS, OriginOS and MagicOS must be checked on real devices; HarmonyOS 5+ devices cannot install the app (ST section 6).
+**If users are in mainland China:** bundled ML Kit artifacts only, bundled fonts (the web prototype, too, needs its fonts stored locally), no Firebase; HarmonyOS 5+ devices cannot install the app (ST section 6).
 
 **Reuse and licenses (OS):** decide the app's own license before copying any code. Reuse: androidx.pdf, Room, androidx.ink, ML Kit, PaddleOCR, java-fsrs, EvalEx, Vico, KaTeX, mikepenz markdown renderer, openai-java or openai-kotlin. Study only (GPL or AGPL): Read You, Readest, KOReader, Saber, AnkiDroid, Read Frog, kiss-translator. Do not use: FSRS-Kotlin (no license), mXparser (paid for commercial use), exp4j (archived June 2026). OATutor's hint and scaffold "pathway" JSON is a ready data model for the help ladder. java-fsrs (FSRS-6, no optimizer) is the only official JVM port; an Apache-2.0 third-party Kotlin port (`ru.lorddarthart.fsrs`, FSRS-5) also exists.
 
-**Fonts:** each bundled CJK family is about 17–25 MiB (Noto Sans SC 17, Noto Serif SC 24, LXGW WenKai 25). LXGW WenKai has no bold weight, so defined terms in WenKai use Medium or Noto Sans SC bold; keep WenKai as an on-demand download.
+**Fonts:** the new look needs two Chinese families for the interface itself, Noto Sans SC and, for headlines, Noto Serif SC. A subset or a download will be needed. Each bundled CJK family is about 17–25 MiB (Noto Sans SC 17, Noto Serif SC 24, LXGW WenKai 25). LXGW WenKai has no bold weight, so defined terms in WenKai use Medium or Noto Sans SC bold; keep WenKai as an on-demand download.
 
 **Sample chapter licence:** the candidate OpenStax *Principles of Economics 3e* section 5.1 is CC BY-NC-SA 4.0 and its page forbids use in LLM training without permission. It suits a non-commercial competition build with attribution and with the precomputed translations shared under the same licence, if the chosen provider does not train on inputs. It does not suit a commercial release.
 
@@ -198,7 +200,7 @@ The owner's three steps map onto report 07's plan:
 
 | Milestone | Contents | Done when | Status |
 |---|---|---|---|
-| **M0 Flow prototype** | Section 2 | The whole loop is clickable in about two minutes on phone and tablet | Done (web); to be rebuilt in Compose as step 1 |
+| **M0 Flow prototype** | Section 2 | The whole loop is clickable in about two minutes on phone and tablet | Done (web), in the new look; the Compose rebuild (step 1) has started, in the earlier look |
 | **M1 Core slice** (real data, one device, one model) | Spike first: PDF page text to paragraphs on the real chapter and slides (section 7); text-PDF import and share sheet; passages with anchors; keyword search; reader with per-paragraph translation; "I don't get this" → card; one answer engine with help modes; Pointer by keyword retrieval with chips that open the anchor; teach-back graded against stored key points; check scheduler with a demo interval; Today queue; mastery-event log; override; provider setup with test connection; cache; evaluation set of 10–15 cases each for hint, one step, cited answer, grade teach-back, translate; bundled sample chapter with precomputed outputs | Import a chapter, mark a passage, get a hint whose chip opens the passage, pass a teach-back, see the check arrive and pass it with help off, and see why each state changed | Must |
 | **M2 Reading depth** | Aligned bilingual view; glossary locking applied to later translations; stored corrections; annotations; Ask my materials; practice questions wired to practicing; Progress view; OCR; camera capture | A locked term visibly changes a later translation; a practice answer moves a card | Should |
 | **M3 Thin group extension** | Projects with shared sources and cards; claim check with stored results; open questions resolved with evidence; board; bundle export and import with add-only merge; Markdown export | The revised acceptance path below | Should |
@@ -210,16 +212,18 @@ If the deadline is short (under about six weeks part time, PL's estimate), ship 
 
 ---
 
-## 9. Student test of the look (replaces "Choosing the final look")
+## 9. Student test of the look
 
-1. **Stimulus:** the Compose build on Android phones, on the fixed neutral scheme, including at least one non-Pixel phone. The web prototype only pilots the procedure.
-2. **Design:** within subjects, fully counterbalanced: variant order (A then B, B then A) crossed with two equivalent task sets (different paragraphs and cards). Four sequences × 2 people = 8 participants.
-3. **Per task:** success (yes, partial, no), time, errors and assists, with success criteria written before the sessions. Add LY's layout task: open the translation of a paragraph and return to the original.
-4. **After each variant:** VisAWI-S (4 items, 1–7, "this site" adapted to "this app", Chinese translation back-translated; an unvalidated version, acceptable for an internal test); one difficulty rating; "What would you change?"; "Did anything on these screens look or read as if an AI tool made it? What?".
-5. **At the end:** forced-choice preference with a reason; a severity-rated issue list merged across participants.
-6. **Decision rule, written before the sessions:** adopt B only if it has no more severe issues than A, task success is no worse, and at least 7 of 8 participants prefer it or rate it higher on VisAWI-S. Otherwise A. Report each variant's VisAWI-S mean against 4.5. This is a decision heuristic: with 5–8 people the 95% uncertainty of a mean difference is roughly ±0.7 to ±1.5 points, so a 0.5-point rule cannot separate the variants (EV item 5).
+The owner chose the look, so the test no longer compares two variants and no longer decides between them. It is a single-version test: it finds what does not work and how the look is received.
 
-The harness in `prototype/js/test.js` implements steps 2–6 and exports JSON. The font comparison stays out of the student test and out of the first run; it lives in Settings. The "default to A" rule is a risk heuristic only; it is not justified by Reinecke and Gajos, whose data support personalisation rather than maximal plainness (EV item 1).
+1. **What is tested:** the web prototype. When the Compose build has the look, repeat the test on Android phones, at least one of them not a Pixel.
+2. **Design:** one participant at a time, 5 to 8 people, one version. Four short tasks, always in the same order: show the translation of a paragraph, mark a passage as confusing and ask for a hint, and the same two again on other passages. The second pair shows what was learnt.
+3. **Per task:** success (yes, partial with help, no), time, assists. A task ends by itself when it is done.
+4. **After the tasks:** VisAWI-S (4 items, 1–7, "this site" adapted to "this app"; an unvalidated version, and the Chinese text is a first draft that still needs back-translation, acceptable for an internal test); one difficulty rating; "What would you change?"; "Did anything on these screens look or read as if an AI tool made it? What?".
+5. **Throughout:** a list of issues, each with a severity from 1 to 4, merged across participants.
+6. **What the result is for:** severe issues and failed tasks become fixes. Report the VisAWI-S mean against 4.5. With 5–8 people its 95% uncertainty is roughly ±0.7 to ±1.5 points, so it is a hint and not a pass mark (EV item 5).
+
+The harness in `prototype/js/test.js` implements steps 2–5 and exports JSON. Results of the earlier two-variant test stay in the export and are not counted. The font comparison stays out of the student test; it lives in Settings.
 
 ---
 
@@ -231,25 +235,27 @@ Session records include: card id, event (T1–T12), state before and after, high
 
 ## 11. Corrections to the source documents
 
+The aesthetic plan was rewritten on 19 December 2026 and now includes the corrections that still apply. The rows on its colors, components, icons and the choice of the look give the new decision.
+
 | Document and section | Change | Basis |
 |---|---|---|
-| Aesthetic plan: Color > App frame | "Material's baseline scheme unchanged" → fixed neutral scheme from a muted-teal seed; "App colors: Follow device / Neutral" | AE-3, AI-1 |
-| Aesthetic plan: red rule | Applies to reading surface, charts and fixed markers; the frame may be red under dynamic color | AE-3 |
+| Aesthetic plan: Color > App frame | Device colors and "Material's baseline scheme unchanged" → a fixed palette of paper, ink and one green (replaces the teal scheme of 17 December) | Owner's choice, 19 Dec 2026; AE-9, AI-1 |
+| Aesthetic plan: red rule | Holds everywhere, because no color comes from the device any more | Section 6 |
 | Aesthetic plan: Layout > alignment | Latin never justified; Chinese justified with a 2-character indent, with a setting to turn it off | EV item 6, AE-7 |
 | Aesthetic plan: Reading column | 75 Latin / 40 CJK as maximums only; no minimum on phones | EV item 6, LY-7 |
 | Aesthetic plan: paragraph gap | In em: default 1.1, range 0.5–2; CJK line height 1.5–2.0 | EV item 9 |
 | Aesthetic plan: 48 dp targets | Inline markers use the WCAG inline exception plus a 48 dp sources list and 12 dp tap tolerance | EV item 8 |
 | Aesthetic plan: research citations | Wallace et al.: each person read 5 of 16 fonts; Seckler et al.: "diversity", structure = symmetry and complexity; M3 Expressive: cite Bentley et al., CHI 2026 (48 participants, 33% faster fixation, 20% faster tasks), not "Google Research", and keep the "46 studies, up to 4×" marketing figure separate | EV items 2–4 |
 | Aesthetic plan: Find your font | One-minute three-font test → "Compare two fonts" (section 2), Latin only until tested with Chinese readers, or drop it from v1 | EV item 3 |
-| Aesthetic plan: Choosing the final look | Section 9 of this plan | EV item 5 |
-| Aesthetic plan: Components | Section 5 table: selection toolbar, connected button group, flexible bar and collapsed rail, no side sheets | LY-4 to LY-6 |
-| Aesthetic plan: Icons | Allow the FILL axis for selected navigation items and the mastery series | AE-10 |
+| Aesthetic plan: Choosing the final look | The owner chose one of three directions; a single-version student test follows (section 9) | Owner's choice, 19 Dec 2026; EV item 5 |
+| Aesthetic plan: Components | Standard Material components → controls of the look (words, rules, one filled button); behavior by width as in section 5 | Owner's choice, 19 Dec 2026; LY-4 to LY-6 |
+| Aesthetic plan: Icons | A control is a word; a few icons from Material Symbols Sharp, one weight; the mastery glyphs are drawn | Section 6, AE-10 |
 | Aesthetic plan: AI marker | Role labels; "Edited by you" with "Show AI original"; model, task, date and passages on tap | AI-4, AI-5 |
 | Spec: screen width classes | Section 5 table; decide by window, not device | LY-1 |
 | Spec: phone reading | Tap reveals the translation below the paragraph; the original stays | LY-8 |
 | Spec: tablet reading | Side by side only while each column ≥ 20 em | LY-2 |
 | Spec: mastery states and F2.1–F2.7 | T1–T12, retained after two unaided checks, help rule, closed-book teach-back with follow-up | LS section 7 |
-| Spec: navigation | Today, Library, Projects; Settings in the top bar | PL 6.1 |
+| Spec: navigation | Today, Library, Projects; Settings in the masthead | PL 6.1 |
 | Spec: shared data model | Section 3 additions | PL-2 |
 | Spec: provider settings | API style, extra headers, models URL per provider; OpenCode Go not the only provider | ST section 7 |
 | Spec: build stages | M0–M4 (section 8) and the revised acceptance path | PL section 8 |
@@ -259,11 +265,11 @@ Session records include: card id, event (T1–T12), state before and after, high
 ## 12. Risks
 
 1. **Reach:** Android only; no HarmonyOS 5+ users and no iPhone testers; about 40% of new phones sold in China cannot run the app (AE verdicts, ST section 10).
-2. **Dynamic color on Chinese skins** is unverified and may produce odd frames; the neutral fallback and the "Neutral" setting cover it.
+2. **Two looks at once:** the web prototype and the Android app differ until Compose follows. Every change made only in the web prototype widens the gap. The risk of device colors on Chinese skins goes away with the earlier look.
 3. **Grader reliability:** small models grading free explanations are only moderately reliable and lean toward a student's suggested answer. Mitigations: per-key-point requests, code-verified quotes, logged override, measured error rates before the gate matters.
 4. **Provider terms and reachability:** OpenCode Go's coding-agent terms; reachability of foreign providers from mainland China.
 5. **Pre-stable libraries:** androidx.pdf (beta), Room 3 (new major), Navigation 3 (new). Pin versions and spike each one before stage 2.
-6. **APK size** if three CJK font families are bundled (about 17–25 MiB each).
+6. **APK size:** headlines in Noto Serif SC make a second Chinese family necessary in the interface, and LXGW WenKai is a third (about 17–25 MiB each). Subset them or load them on demand.
 7. **Team learning curve** with Kotlin, Compose and coroutines.
 8. **PDF paragraphs:** turning `androidx.pdf` page text into passages is custom, load-bearing work (section 7).
 9. **Store release in China:** an app that calls a hosted model counts as a generative-AI service provider (content review, labelling, data security, filing with the local Cyberspace Administration, model name and filing number shown). Not needed for a sideloaded competition APK.
@@ -282,3 +288,4 @@ Session records include: card id, event (T1–T12), state before and after, high
 8. Can a sample chapter with precomputed outputs be bundled (copyright)?
 9. Minimum Android version (API 28 provisional).
 10. Per-member mastery in projects in v1, or later?
+11. The colors of the app icon: keep the teal of the files, or green and paper to match the new look?

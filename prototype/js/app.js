@@ -4,10 +4,10 @@
  * to Screens.act. Settings and data persist in localStorage.
  *
  * The screen is a skeleton built once per device: status bar, #appbody (the route),
- * #overlay (sheets, dialogs, menus, selection toolbar), #snackhost, #ghosts (owned by
- * motion.js) and the gesture bar. render() replaces only #appbody and #overlay,
- * renderOverlay() only #overlay, and the snackbar has its own host, so showing a
- * snack never rebuilds a sheet under the user's cursor.
+ * #overlay (sheets, dialogs, menus, selection toolbar), #snackhost, #ghosts (pages and sheets
+ * that are leaving, owned by motion.js) and the gesture bar. render() replaces only #appbody
+ * and #overlay, renderOverlay() only #overlay, and the snackbar has its own host, so showing
+ * a snack never rebuilds a sheet under the user's cursor.
  */
 (function () {
   const DEVICES = {
@@ -16,21 +16,9 @@
     tablet: { w: 1280, h: 800, label: 'Tablet landscape' },
     window: { w: 0, h: 0, label: 'This window' },
   };
-  // Simulated wallpaper colors (seed hues, tonal-spot chromas). "Off" is the app's own
-  // fallback: a low-chroma muted-teal neutral scheme instead of Material's purple
-  // baseline (research AE-3) or a slate blue, which reads as AI-template default
-  // (research 03). It is also the fixed scheme for the student test.
-  const TONAL = { pc: 36, sc: 16, tc: 24, nc: 6, nvc: 8 };
-  const SEEDS = [
-    { id: 'off', name: 'Device colors off: app default (neutral muted teal)', h: 200, pc: 18, sc: 9, tc: 16, nc: 3, nvc: 4 },
-    { id: 'moss', name: 'Wallpaper: moss', h: 135, ...TONAL },
-    { id: 'harbor', name: 'Wallpaper: harbor', h: 245, ...TONAL },
-    { id: 'clay', name: 'Wallpaper: clay', h: 50, ...TONAL },
-    { id: 'rose', name: 'Wallpaper: rose (frame turns reddish; red is not reserved in the frame)', h: 15, ...TONAL },
-  ];
   // v6: the card page keeps its answers in data.review, and the sample cards carry key points that
-  // older saved data lacks. Only the harness settings (device, variant, theme, wallpaper, reading,
-  // language) carry over from v5; the sample data starts again.
+  // older saved data lacks. Only the harness settings (device, theme, reading, language) carry
+  // over from v5; the sample data starts again.
   const STORE = 'studyproto.v6';
   const OLD_STORE = 'studyproto.v5';
   const MOTION_KEY = 'studyproto.motion';
@@ -40,15 +28,13 @@
       const v = JSON.parse(localStorage.getItem(STORE));
       if (v) return v;
       const o = JSON.parse(localStorage.getItem(OLD_STORE)) || {};
-      return { dev: o.dev, variant: o.variant, theme: o.theme, seed: o.seed, reading: o.reading, lang: o.lang };
+      return { dev: o.dev, theme: o.theme, reading: o.reading, lang: o.lang };
     } catch { return {}; }
   })();
 
   const S = window.S = {
     dev: saved.dev || 'phone',
-    variant: saved.variant || 'a',
     theme: saved.theme || 'light',
-    seed: saved.seed || 'off',
     lang: saved.lang === 'zh' ? 'zh' : 'en', // UI language (chrome only; course content keeps its own)
     reading: Object.assign({
       preset: 'auto',           // auto = light by day, dark when the system is dark
@@ -64,11 +50,18 @@
     events: [],                 // interaction log for the student test
   };
 
+  // A student test runs on sample data that is never saved: what is stored stays the owner's
+  // (test.js), also when the page is reloaded in the middle.
+  let held = false;
   const persist = () => {
+    if (held) return;
     try {
-      localStorage.setItem(STORE, JSON.stringify({ dev: S.dev, variant: S.variant, theme: S.theme, seed: S.seed, lang: S.lang, reading: S.reading, data: S.data, route: S.route }));
+      localStorage.setItem(STORE, JSON.stringify({ dev: S.dev, theme: S.theme, lang: S.lang, reading: S.reading, data: S.data, route: S.route }));
     } catch { /* storage full or blocked: prototype keeps working in memory */ }
   };
+  // While typing: no render, so the words are saved a moment after the last key.
+  let persisting = 0;
+  const persistSoon = () => { clearTimeout(persisting); persisting = setTimeout(persist, 400); };
 
   // ---------- layout helpers ----------
   const $ = (id) => document.getElementById(id);
@@ -81,7 +74,7 @@
     }
     return { w: DEVICES[S.dev].w, h: DEVICES[S.dev].h };
   }
-  // Material window size classes (dp == CSS px here)
+  // Android window size classes (dp == CSS px here)
   function widthClass(w) {
     if (w < 600) return 'compact';
     if (w < 840) return 'medium';
@@ -94,7 +87,7 @@
     const frame = $('frame'), dev = $('device');
     if (S.dev === 'window') {
       frame.className = 'frame window';
-      frame.style.transform = '';
+      frame.style.transform = frame.style.left = frame.style.top = '';
       screenEl.style.width = screenEl.style.height = '';
       return;
     }
@@ -106,21 +99,21 @@
     const vp = $('viewport').getBoundingClientRect();
     const pad = S.dev === 'phone' ? 20 : 28;
     const k = Math.min((vp.width - 32) / (d.w + pad), (vp.height - 32) / (d.h + pad), 1);
-    frame.style.transform = `translate(-50%, -50%) scale(${k})`;
+    // Centred on whole pixels: between two, every hairline would be drawn as two grey ones.
+    const at = (start, room, len) => Math.round(start + (room - len * k) / 2) - start + 'px';
+    frame.style.left = at(vp.left, vp.width, d.w + pad);
+    frame.style.top = at(vp.top, vp.height, d.h + pad);
+    frame.style.transform = `scale(${k})`;
   }
 
   function applyScheme() {
-    const seed = SEEDS.find((s) => s.id === S.seed) || SEEDS[0];
-    ['h', 'pc', 'sc', 'tc', 'nc', 'nvc'].forEach((k) => screenEl.style.setProperty('--' + k, seed[k]));
     screenEl.classList.toggle('scheme-dark', S.theme === 'dark');
     screenEl.classList.toggle('scheme-light', S.theme !== 'dark');
-    screenEl.classList.toggle('va', S.variant === 'a');
-    screenEl.classList.toggle('vb', S.variant === 'b');
     document.body.classList.toggle('h-dark', S.theme === 'dark');
   }
   // UI language: i18n.js words every string from it; the app root carries lang="zh-CN" and
-  // the .ui-zh class (Chinese UI font stack, no Latin tracking; tokens.css). Reading-surface
-  // typography is set per passage in reading.css and does not change.
+  // the .ui-zh class (Chinese type, tokens.css). Reading-surface typography is set per passage
+  // in reading.css and does not change.
   function applyLang() {
     I18n.set(S.lang);
     screenEl.lang = S.lang === 'zh' ? 'zh-CN' : 'en';
@@ -129,9 +122,7 @@
 
   function harnessButtons() {
     document.querySelectorAll('[data-dev]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dev === S.dev)));
-    document.querySelectorAll('[data-var]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.var === S.variant)));
     document.querySelectorAll('[data-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
-    document.querySelectorAll('[data-seed]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seed === S.seed)));
     document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
     document.querySelectorAll('[data-motion]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.motion === MotionPref.pref)));
     // Only while a page that waits for an answer is open (review.js, samples.js).
@@ -141,8 +132,8 @@
   // ---------- motion preference ----------
   // Full by default: the simulated phone has its own animation setting, and this PC's
   // reduced-motion setting would otherwise hide every animation from design review.
-  // 'reduced', or 'system' while the OS asks for it, puts .rm on #screen; all reduced
-  // behaviour (CSS and motion.js) hangs on that class, never on the media query.
+  // 'reduced', or 'system' while the OS asks for it, puts .rm on #screen; the tokens in motion.css
+  // and motion.js follow that class, never the media query.
   const PREFS = ['full', 'reduced', 'system'];
   const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const MotionPref = window.MotionPref = {
@@ -192,25 +183,21 @@
     if (el) el.scrollTop = top;
   });
 
-  // Width class and bottom-bar state on #screen, so #overlay and #snackhost can use them.
+  // Width class on #screen, so #overlay and #snackhost can use it.
   const WCS = ['compact', 'medium', 'expanded', 'large', 'xlarge'];
-  const HAS = { nav: '.navbar', rail: '.rail', fab: '.fab', docked: '.docked', readerbar: '.readerbar' };
-  function stamp() {
-    WCS.forEach((c) => screenEl.classList.toggle('wc-' + c, S.wc === c));
-    const body = $('appbody');
-    Object.entries(HAS).forEach(([k, sel]) => screenEl.classList.toggle('has-' + k, !!(body && body.querySelector(sel))));
-  }
+  const stamp = () => WCS.forEach((c) => screenEl.classList.toggle('wc-' + c, S.wc === c));
 
   // ---------- focus manager ----------
   // Renders replace the focused node, so focus is saved by id (with the text selection)
   // or by its data-* signature, and put back afterwards. A newly opened dialog, menu or
-  // sheet gets focus on its first item; when it closes, focus returns to its opener.
+  // sheet, and the reader's side pane, gets focus on its first item; when it closes, focus returns
+  // to its opener.
   const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
   const LAYERS = [ // topmost first
     ['dialog', '#overlay .dialog'],
     ['menu', '#overlay .menu'],
-    ['fabmenu', '#appbody .fabmenu'],
     ['sheet', '#overlay .sheet'],
+    ['pane', '#appbody .pane2'],
   ];
   // Input modality: focus that a tap or click moves programmatically gets .no-ring, because
   // Android shows no focus indicator for touch. The next key press shows rings again.
@@ -253,8 +240,8 @@
       this.savedIn = null;
       for (const [k] of LAYERS) if (this.open[k] && a && this.open[k].contains(a)) { this.savedIn = k; break; }
     },
-    first(k, el) {
-      const scope = (k === 'sheet' && el.querySelector('.sbody')) || el;
+    first(el) {
+      const scope = el.querySelector('.sbody, .pbody') || el;
       return scope.querySelector('[role="menuitem"], [role="radio"][aria-checked="true"]') || scope.querySelector(FOCUSABLE) || el.querySelector(FOCUSABLE);
     },
     // useNext=false: a snackbar render must not use up a focus target meant for the next render.
@@ -263,12 +250,14 @@
       if (useNext) this.next = null;
       if (!this.open || this.outside()) return;
       const now = this.layers();
-      let target = null;
+      let target = null, named = false;
       for (const [k] of LAYERS) {
-        if (now[k] && !this.open[k]) { this.openers[k] = this.saved || this.lastAct; target = this.first(k, now[k]); break; }
+        if (now[k] && !this.open[k]) { this.openers[k] = this.saved || this.lastAct; target = this.first(now[k]); break; }
       }
       // A step that names where focus goes next (a revealed result, the next level)
-      if (!target && next) target = next.map((s) => screenEl.querySelector(s)).find(Boolean) || null;
+      if (!target && next) { target = next.map((s) => screenEl.querySelector(s)).find(Boolean) || null; named = !!target; }
+      // Sent into the pane from outside it: that control is the one to come back to.
+      if (named && now.pane && now.pane.contains(target) && this.savedIn !== 'pane') this.openers.pane = this.saved || this.lastAct;
       const closedIn = this.savedIn && !now[this.savedIn];
       if (!target && closedIn && this.openers[this.savedIn]) { target = this.find(this.openers[this.savedIn]); delete this.openers[this.savedIn]; }
       if (!target && !closedIn) target = this.find(this.saved);
@@ -280,67 +269,48 @@
       // The control that was used is gone and nothing replaces it: focus the screen's title
       // (or the top layer), never <body>, so keyboard and switch users keep their place.
       if (!target && this.wasIn && !screenEl.contains(document.activeElement)) {
-        const top = LAYERS.map(([k]) => now[k]).find(Boolean);
-        target = (top && this.first('sheet', top)) || screenEl.querySelector('#appbody .main > .tab .title, #appbody .tab .title');
+        // The pane is not modal: focus stays in it only if it was there.
+        const top = LAYERS.filter(([k]) => k !== 'pane' || this.savedIn === k).map(([k]) => now[k]).find(Boolean);
+        // The masthead's name stands before the title of a page below a section, so the title comes first.
+        target = (top && this.first(top)) || screenEl.querySelector('#appbody .phead .title[tabindex]') || screenEl.querySelector('#appbody .name');
       }
       this.open = null;
       if (!target || document.activeElement === target) return;
       focusEl(target);
+      // What a step just opened may lie below the fold of its sheet or page.
+      if (named) target.scrollIntoView({ block: 'nearest' });
       const r = this.saved && this.saved.range;
       if (r && this.saved.sel === '#' + CSS.escape(target.id || '')) { try { target.setSelectionRange(r[0], r[1]); } catch { /* not a text control */ } }
     },
   };
 
   // ---------- snackbar ----------
-  // Placed 8 dp above the highest visible bottom obstacle. Offsets come from the layout
-  // (offsetTop), not from rects, so a sheet that is still sliding in is measured where it ends.
+  // A strip across the page, on top of the highest visible bar or sheet at the bottom. Under a
+  // dialog the page's bars do not count: low on the screen the strip is clear of the dialog.
+  // Offsets come from the layout (offsetTop), not from rects, which the frame's scale changes.
   const visible = (el) => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetHeight > 0; };
-  function offsetIn(el) {
-    let x = 0, y = 0, e = el;
-    while (e && e !== screenEl) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
-    if (e !== screenEl) { // fixed or detached: fall back to the rendered rect
-      const sr = screenEl.getBoundingClientRect(), r = el.getBoundingClientRect(), k = sr.width / screenEl.offsetWidth || 1;
-      return { x: (r.left - sr.left) / k, y: (r.top - sr.top) / k };
-    }
-    return { x, y };
+  function topIn(el) {
+    let y = 0, e = el;
+    while (e && e !== screenEl) { y += e.offsetTop; e = e.offsetParent; }
+    return y;
   }
-  // opts.glide = false: place without motion (harness changes and screen rebuilds never animate)
-  function placeSnack(opts = {}) {
+  function placeSnack() {
     const sn = screenEl.querySelector('#snackhost .snack');
     if (!sn) return;
     const H = screenEl.clientHeight;
-    let top = H - 8; // nothing below: 16 dp from the screen edge
-    screenEl.querySelectorAll('.navbar, .docked, .readerbar:not(.away), .fab, .fabmenu, .gesturebar, #overlay .sheet').forEach((el) => {
-      if (el.closest('#ghosts') || !visible(el)) return;
-      // opts.sheetDy: how far a resizing sheet's top will still move (its max-height transition
-      // has only just started)
-      if (opts.sheetDy != null && el.matches('#overlay .sheet')) { top = Math.min(top, offsetIn(el).y + opts.sheetDy); return; }
-      // the FAB menu box is padded so its pills' shadows are not clipped: measure its first item
-      top = Math.min(top, offsetIn(el).y + (el.classList.contains('fabmenu') ? parseFloat(getComputedStyle(el).paddingTop) || 0 : 0));
+    let top = H;
+    screenEl.querySelectorAll(screenEl.querySelector('#overlay .dialog') ? '.gesturebar' : '.navbar, .rvfoot, .readerbar:not(.away), .gesturebar, #overlay .sheet').forEach((el) => {
+      if (!el.closest('#ghosts') && visible(el)) top = Math.min(top, topIn(el));
     });
-    // A snack that was already placed glides to its new place when an obstacle opens or
-    // closes under it (FAB menu, sheet, reader toolbar); a new one just takes its place.
-    // Motion.glide plays translateY(dy) -> none and does nothing under reduced motion.
-    const b = Math.max(16, Math.round(H - top + 8));
-    const oldB = parseFloat(getComputedStyle(sn).bottom);
-    sn.style.setProperty('--snack-b', b + 'px');
-    if (opts.glide !== false && sn._b != null && Math.abs(b - oldB) > 0.5 && window.Motion && Motion.glide) Motion.glide(sn, b - oldB);
-    sn._b = b;
-    // Compact: 16 dp side margins. Wider: start at the content margin past the rail.
-    const rail = screenEl.querySelector('#appbody .rail');
-    const left = S.wc === 'compact' ? 16 : (rail && visible(rail) ? offsetIn(rail).x + rail.offsetWidth : 0) + 24;
-    sn.style.setProperty('--snack-l', Math.round(left) + 'px');
+    sn.style.setProperty('--snack-b', H - top + 'px');
   }
   let snackSeq = 0;
   function renderSnack() {
     const host = $('snackhost');
     if (!host) return;
-    const ctx = { layer: 'snack', nav: null, root: screenEl };
     Focus.save();
-    motion('before', ctx);
     host.innerHTML = S.snack ? Screens.snack(S.snack) : '';
     placeSnack();
-    motion('after', ctx);
     Focus.restore(false);
   }
 
@@ -357,8 +327,11 @@
   }
 
   // ---------- render ----------
-  let renders = 0, firstRender = true;
-  // opts.nav: 'forward' | 'back' | 'through' | null; opts.harness: a harness change, no motion.
+  let renders = 0;
+  // opts.nav: 'forward' | 'back' | 'through' (another section) | null; opts.harness: a harness
+  // change, no motion. The motion engine unfolds a page or a sheet from ctx.from, the control that
+  // was used, and folds a page back into ctx.to, the control that once opened it.
+  const opener = () => Focus.lastAct && Focus.lastAct.sel;
   function render(opts = {}) {
     renders += 1;
     applyLang();
@@ -373,20 +346,21 @@
     const scrolls = opts.scrolls || (nav === 'forward' || nav === 'through' ? keepScroll($('overlay') || screenEl) : keepScroll(screenEl));
     Focus.save();
     const fresh = skeleton();
-    const ctx = { layer: 'app', nav, root: screenEl, harness: !!opts.harness || fresh, first: firstRender };
+    // A new screen has no scroll position to keep: the reader goes back to its place in the text.
+    if (fresh && S.route.at) S.ui.viewAnchor = S.route.at;
+    const ctx = { layer: 'app', nav, root: screenEl, harness: !!opts.harness || fresh, from: opener(), to: opts.focus && opts.focus[0] };
     motion('before', ctx);
     $('appbody').innerHTML = Screens.render(S);
     $('overlay').innerHTML = Screens.overlay(S);
     restoreScroll(screenEl, scrolls);
     Screens.after && Screens.after(S, screenEl);
     stamp();
-    placeSnack({ glide: !ctx.harness && !ctx.first });
+    placeSnack();
     motion('after', ctx);
     applyInert();
     harnessButtons();
     if (opts.focus) Focus.next = Focus.next || opts.focus;
     Focus.restore();
-    firstRender = false;
     persist();
   }
   // Re-render only the overlay layer (keeps text selection and scroll in the reader)
@@ -394,14 +368,14 @@
     const o = $('overlay');
     if (!o) return;
     renders += 1;
-    const ctx = { layer: 'overlay', nav: null, root: screenEl };
+    const ctx = { layer: 'overlay', nav: null, root: screenEl, from: opener() };
     const scrolls = keepScroll(o);
     Focus.save();
     motion('before', ctx);
     o.innerHTML = Screens.overlay(S);
     restoreScroll(o, scrolls);
     // Second pass: floating toolbars and menus are placed from their measured size, before
-    // Motion.after reads the final geometry (render() does this inside Screens.after).
+    // Motion.after reads where they ended up (render() does this inside Screens.after).
     Screens.place && Screens.place(S, screenEl);
     placeSnack();
     motion('after', ctx);
@@ -414,7 +388,8 @@
   // destination a route belongs to (Screens.destOf: an open project belongs to Projects).
   let navState = {};
   const App = window.App = {
-    S, render, renderOverlay, persist, placeSnack,
+    S, render, renderOverlay, persist, persistSoon, placeSnack,
+    holdSaves(on) { held = on; },
     // The screen being left remembers its scroll positions and the control that left it, so
     // Back returns to the same place in the list with focus on that control (as Android does).
     go(name, params = {}) {
@@ -425,26 +400,26 @@
       render({ nav: 'forward' });
     },
     back() {
-      const r = S.history.pop() || { name: 'today' };
+      const r = Screens.backTo();
+      S.history.pop();
       const { _scroll: scrolls, _focus: focus } = r;
       delete r._scroll; delete r._focus;
       S.route = r;
       S.ui = {};
       render({ nav: 'back', scrolls: scrolls || null, focus: focus ? [focus] : null });
     },
-    // Top-level destinations (navigation bar, rail) keep their state, as Android's multiple
+    // The three sections (masthead, bottom bar) keep their state, as Android's multiple
     // back stacks do: switching away saves the route, scroll positions and back stack of the
     // destination being left (an open project included); switching back restores them.
     switchTo(name) {
       const body = $('appbody');
       const here = Screens.destOf(S.route);
       if (here === name) {
-        // Reselecting the destination on its root screen scrolls it to the top (M3), with no
-        // route transition; an open Capture menu closes.
+        // Choosing the section again on its own page goes to the top of the page.
         if (S.route.name === name) {
-          if (S.ui.fabmenu) { S.ui.fabmenu = false; render(); }
-          const sc = body && body.querySelector('.main .scroll, .main .rs');
-          if (sc) sc.scrollTo({ top: 0, behavior: MotionPref.reduced() ? 'auto' : 'smooth' });
+          if (body.querySelector('[data-act="close-pane"]')) { Screens.act['close-pane'](); return; }
+          const sc = body && body.querySelector('.main .scroll');
+          if (sc) sc.scrollTop = 0;
           return;
         }
         // From a screen inside it (an open project, Progress): up to its root, as Back does,
@@ -483,7 +458,7 @@
       renderSnack();
     },
     log(type, detail = {}) {
-      const e = Object.assign({ t: Date.now(), type, variant: S.variant, dev: S.dev, lang: S.lang, motion: MotionPref.pref, reducedMotion: MotionPref.reduced() }, detail);
+      const e = Object.assign({ t: Date.now(), type, dev: S.dev, lang: S.lang, motion: MotionPref.pref, reducedMotion: MotionPref.reduced() }, detail);
       S.events.push(e);
       window.dispatchEvent(new CustomEvent('proto:event', { detail: e }));
     },
@@ -498,16 +473,20 @@
       motion('reset', {});
       render({ harness: true });
     },
-    widthClass,
   };
 
+  let turned = null; // the control whose click rendered the page last
   screenEl.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-act]');
     if (!el || !screenEl.contains(el)) return;
     const fn = Screens.act[el.dataset.act];
     if (!fn) return;
     ev.preventDefault();
-    Focus.lastAct = Focus.sig(el);
+    const sig = Focus.sig(el);
+    // The second click of a double click was meant for the control the first one used, not for what
+    // the page shows there now.
+    if (ev.detail > 1 && turned && sig.sel !== turned) return;
+    Focus.lastAct = sig;
     // Using any control outside an open menu or selection toolbar closes it (OV-M4).
     let dismissed = false;
     if (S.ui.menu && !el.closest('.menu')) { S.ui.menu = null; dismissed = true; }
@@ -515,6 +494,7 @@
     const n = renders;
     fn(el, S, ev);
     if (dismissed && renders === n) renderOverlay();
+    turned = renders === n ? null : sig.sel;
   });
   // Enter in a form (Library search) runs the form's data-submit action; nothing navigates.
   screenEl.addEventListener('submit', (ev) => {
@@ -557,29 +537,22 @@
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Escape' || ev.defaultPrevented) return;
     if (ev.target && ev.target.closest && ev.target.closest('#hbar, #tpanel')) return;
-    const u = S.ui;
+    const u = S.ui, has = (sel) => !!screenEl.querySelector(sel);
     if (u.dialog) { u.dialog = null; renderOverlay(); }
     else if (u.menu || u.sel) { u.menu = null; u.sel = null; renderOverlay(); }
-    else if (u.result) { u.result = null; u.sheetFull = false; render(); }
-    else if (u.fabmenu) { u.fabmenu = false; render(); }
+    else if (u.result && has('#overlay :is(.sheet, .dialog)')) Screens.act.close();
+    else if (has('#appbody .pane2')) Screens.act.pane({ dataset: {} });
+    else if (has('[data-act="close-pane"]')) Screens.act['close-pane']();
     else return;
     ev.preventDefault();
   });
 
   // ---------- harness wiring ----------
-  const seedsEl = $('seeds');
-  seedsEl.insertAdjacentHTML('beforeend', SEEDS.map((s) =>
-    s.id === 'off'
-      ? `<button data-seed="off" id="seed-off" title="${UI.esc(s.name)}">Off</button>`
-      : `<button class="sw8" data-seed="${s.id}" id="seed-${s.id}" title="${UI.esc(s.name)}" aria-label="${UI.esc(s.name)}" style="background: lch(60% 40 ${s.h})"></button>`
-  ).join(''));
   $('hbar').addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
     if (b.dataset.dev) { S.dev = b.dataset.dev; S.ui = {}; render({ harness: true }); }
-    else if (b.dataset.var) { S.variant = b.dataset.var; render({ harness: true }); App.log('variant', { to: S.variant }); }
     else if (b.dataset.theme) { S.theme = b.dataset.theme; render({ harness: true }); }
-    else if (b.dataset.seed) { S.seed = b.dataset.seed; render({ harness: true }); }
     // A language switch is a harness change: no motion, and the open snack is reworded too.
     else if (b.dataset.lang) { S.lang = b.dataset.lang; render({ harness: true }); renderSnack(); App.log('ui-language', { to: S.lang }); }
     else if (b.dataset.motion) { MotionPref.set(b.dataset.motion); }
