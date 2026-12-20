@@ -1,6 +1,7 @@
 /*
- * The saved data: a fresh copy of the sample course, the day it is on, ids for new records, and the
- * migration of data saved by an older version. Plain functions with no DOM access, like domain.js.
+ * The saved data: a fresh copy of the sample course, the day it is on, ids for new records, the
+ * migration of data saved by an older version, and where the data of each person is kept. Plain
+ * functions with no DOM access, like domain.js; the storage is passed in.
  */
 (function () {
   const START = '2026-12-17'; // the sample course's first day
@@ -74,5 +75,60 @@
   }
   const fresh = (shipped) => Object.assign(clone(shipped), { version: STEPS.length, given: idsOf(shipped) });
 
-  window.Store = { today, newId, placeOf, migrate, fresh };
+  // Whether the student has done anything on it: what nobody touched is not worth taking along.
+  const touched = (data, shipped) => JSON.stringify(data) !== JSON.stringify(fresh(shipped));
+
+  // ---------- where it is kept ----------
+  // JSON in a storage that can be blocked, full or damaged: a read then gives null, and a write says
+  // whether it was kept. storage is a function, because where storage is blocked even naming
+  // localStorage throws. Text that cannot be read, or is not what the caller expects (fits), is moved to a
+  // key of its own, so nothing writes over it. Without room for that its own key is not written any more.
+  const disk = (storage) => {
+    const locked = new Set();
+    const attempt = (fn) => { try { return fn(storage()); } catch { return false; } };
+    const write = (key, text) => !locked.has(key) && attempt((s) => { s.setItem(key, text); return true; });
+    return {
+      open: () => attempt((s) => !!s),
+      has: (key) => attempt((s) => s.getItem(key) !== null),
+      read(key, fits = () => true) {
+        const text = attempt((s) => s.getItem(key)) || null;
+        try { const value = JSON.parse(text); if (value === null || fits(value)) return value; } catch { /* damaged */ }
+        const aside = `${key}.broken-${Date.now()}`;
+        if (write(aside, text)) { this.remove(key); console.warn('The saved data could not be read. It is kept in localStorage as ' + aside); } else locked.add(key);
+        return null;
+      },
+      write: (key, value) => write(key, JSON.stringify(value)),
+      remove: (key) => attempt((s) => { s.removeItem(key); return true; }),
+    };
+  };
+  // A storage that ends with the page: for a student test, whose data is not kept, and for the checks.
+  function memory() {
+    const rows = new Map();
+    return { getItem: (k) => (rows.has(k) ? rows.get(k) : null), setItem: (k, v) => { rows.set(k, String(v)); }, removeItem: (k) => { rows.delete(k); } };
+  }
+
+  // KEY holds what belongs to the device (language, theme, reading settings). The learning data of each
+  // person, with the page that was open, is under KEY.<user id>. Before there were accounts it stood in
+  // KEY itself: that is the guest's, until it is saved under the guest's own key.
+  const KEY = 'studyproto.v6', GUEST = 'guest';
+  const keyOf = (id) => `${KEY}.${id}`;
+  function open(from, id, shipped) {
+    const { data, route } = from.read(keyOf(id)) || (id === GUEST && from.read(KEY)) || {};
+    return { data: data ? migrate(data, shipped) : fresh(shipped), route };
+  }
+  const save = (to, id, { data, route }) => to.write(keyOf(id), { data, route });
+  // Until the guest has a key of their own, KEY can hold the only copy of their data: it stays there.
+  function saveSettings(to, settings) {
+    const { data, route } = (!to.has(keyOf(GUEST)) && to.read(KEY)) || {};
+    return to.write(KEY, data ? { ...settings, data, route } : settings);
+  }
+  // Whether a record of the one is not in the other: only a reset removes any.
+  const lost = (before, after) => lists(before).some((k) => before[k].some((x) => x.id && !after[k].some((y) => y.id === x.id)));
+  // Nothing is removed before it stands in its new place.
+  function move(on, from, to) {
+    const all = on.read(keyOf(from));
+    return !!all && on.write(keyOf(to), all) && on.remove(keyOf(from));
+  }
+
+  window.Store = { today, newId, placeOf, migrate, fresh, touched, disk, memory, KEY, GUEST, keyOf, open, save, saveSettings, lost, move };
 })();

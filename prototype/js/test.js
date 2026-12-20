@@ -14,9 +14,10 @@
  *    AI-look question (research 03);
  *  - issues can be noted at any time, each with a severity. What is typed or chosen and not saved yet
  *    stays while the panel is redrawn or shows another part.
- * Results stay in this browser and export as JSON. A session runs on sample data that is not saved:
- * the owner's own data, reading settings and motion setting stay stored as they were, and come back
- * at the end or with a reload.
+ * Results stay in this browser and export as JSON. A session runs as a guest, on sample data that is
+ * not saved. The participant can even register: that account ends with the session. The owner's
+ * account, data, reading settings and motion setting stay stored as they were, and come back at the
+ * end or with a reload.
  */
 if (typeof window === 'undefined') require('../tools/check').main(process.argv.slice(2));
 else (function () {
@@ -58,7 +59,8 @@ else (function () {
     const S = App.S, MP = window.MotionPref;
     App.persist();
     App.holdSaves(true);
-    T = { owner: { reading: S.reading, data: S.data, route: S.route, motion: MP.pref }, phase: 'tasks', task: 0, assists: 0, saved: false, form: {} };
+    T = { owner: { user: S.user, reading: S.reading, data: S.data, route: S.route, motion: MP.pref }, phase: 'tasks', task: 0, assists: 0, saved: false, form: {} };
+    S.user = Auth.GUEST;
     MP.set('system', false); // participants get their own system's motion setting
     S.reading = Object.assign({}, S.reading, { preset: 'auto', view: null });
     App.resetData();
@@ -72,7 +74,7 @@ else (function () {
   function restore(owner) {
     window.MotionPref.set(owner.motion, false);
     App.resetData();
-    Object.assign(App.S, { reading: owner.reading, data: owner.data, route: owner.route });
+    Object.assign(App.S, { user: owner.user, reading: owner.reading, data: owner.data, route: owner.route });
     App.holdSaves(false);
     App.render({ harness: true });
   }
@@ -162,7 +164,7 @@ else (function () {
       <p>Today in the app:<br><b id="d-today">${dayLine()}</b></p>
       <div class="trow"><button class="go" id="d-next">Advance one day</button><button id="d-first">Back to 17 December</button></div>
       <h4>Sample data</h4>
-      <p>Deletes everything done in the app in this browser and starts the sample course again. Test results are kept.</p>
+      <p>Deletes everything the person signed in, or the guest, has done in the app and starts the sample course again. Accounts, the data of the others and test results are kept.</p>
       <div class="trow"><button id="d-reset">Reset sample data</button></div>`);
 
   // ---------- the panel ----------
@@ -185,7 +187,7 @@ else (function () {
   }
   function studentPart(p) {
     if (!T) {
-      p.innerHTML = `<p>Four short tasks, then a questionnaire. The session uses the sample data; your own data comes back at the end.</p>
+      p.innerHTML = `<p>Four short tasks, then a questionnaire. The session runs as a guest on the sample data; your own account and data come back at the end.</p>
         <div class="trow"><label>Participant no. <input id="t-pid" size="4" inputmode="numeric" value="${all().length + 1}"></label>
         <button class="go" id="t-start">Start</button></div>
         <h4>Saved results</h4>${summary()}
@@ -237,7 +239,7 @@ else (function () {
     'c-run': runChecks,
     'd-next': () => App.setDay(App.S.data.dayOffset + 1),
     'd-first': () => App.setDay(0),
-    'd-reset': () => { if (confirm('Delete everything done in the app in this browser and start the sample course again?')) App.resetData(); },
+    'd-reset': () => { if (confirm('Delete everything this person has done in the app and start the sample course again?')) App.resetData(); },
     't-start': () => start(document.getElementById('t-pid').value),
     't-assist': (b) => { T.assists += 1; b.textContent = `Assisted (${T.assists})`; },
     't-giveup': () => finishTask('no'),

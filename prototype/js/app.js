@@ -16,31 +16,14 @@
     tablet: { w: 1280, h: 800, label: 'Tablet landscape' },
     window: { w: 0, h: 0, label: 'This window' },
   };
-  // v6: the card page keeps its answers in data.review, and the sample cards carry key points that
-  // older saved data lacks. Only the harness settings (device, theme, reading, language) carry
-  // over from v5; the sample data starts again. Changes since v6 are migrated (store.js).
-  const STORE = 'studyproto.v6';
-  const OLD_STORE = 'studyproto.v5';
   const MOTION_KEY = 'studyproto.motion';
 
-  const saved = (() => {
-    try {
-      const v = JSON.parse(localStorage.getItem(STORE));
-      if (v) return v;
-    } catch { setAside(); return {}; }
-    try {
-      const o = JSON.parse(localStorage.getItem(OLD_STORE)) || {};
-      return { dev: o.dev, theme: o.theme, reading: o.reading, lang: o.lang };
-    } catch { return {}; }
-  })();
-  // Saved text that cannot be read is copied to a key of its own before the first render writes over it.
-  function setAside() {
-    try {
-      const key = `${STORE}.broken-${Date.now()}`;
-      localStorage.setItem(key, localStorage.getItem(STORE));
-      console.warn('The saved data could not be read. It is kept in localStorage as ' + key);
-    } catch { /* blocked storage: there is nothing to keep */ }
-  }
+  // Where everything is saved (store.js). During a student test disk is a storage that is not kept.
+  const device = Store.disk(() => localStorage), onDevice = Auth.repo;
+  let disk = device;
+  const firstStart = !disk.has(Store.KEY);
+  // What belongs to the device, whoever uses it. From v5 only these settings carry over.
+  const saved = disk.read(Store.KEY) || disk.read('studyproto.v5') || {};
 
   const S = window.S = {
     dev: saved.dev || 'phone',
@@ -52,23 +35,22 @@
       fontLatin: 'Literata', fontCjk: 'Noto Sans SC',
       view: null,               // null = by width: Original on phones, Both on wide screens
     }, saved.reading || {}),
-    data: saved.data ? Store.migrate(saved.data, APP_DATA) : Store.fresh(APP_DATA),
-    route: saved.route || { name: 'today' },
+    user: null, data: null, route: null, // who uses the app, their learning data and their page: see the last lines
     history: [],
     ui: {},                     // transient: selection, sheet, dialog, pane, form values
     snack: null,                // the snackbar lives outside S.ui so a route change cannot orphan it
     events: [],                 // interaction log for the student test
   };
 
-  // A student test runs on sample data that is never saved: what is stored stays the owner's
-  // (test.js), also when the page is reloaded in the middle.
-  let held = false;
-  const persist = () => {
-    if (held) return;
-    try {
-      localStorage.setItem(STORE, JSON.stringify({ dev: S.dev, theme: S.theme, lang: S.lang, reading: S.reading, data: S.data, route: S.route }));
-    } catch { /* storage full or blocked: prototype keeps working in memory */ }
-  };
+  // Says whether the learning data is saved. With the storage full or blocked the prototype goes on in
+  // memory: then S.data is the only copy of the newest work, and nothing may take its place.
+  let kept = true;
+  function persist() {
+    const done = Store.save(disk, S.user.id, S);
+    if (disk === device) kept = done;
+    Store.saveSettings(disk, { dev: S.dev, theme: S.theme, lang: S.lang, reading: S.reading });
+    return done;
+  }
   // While typing: no render, so the words are saved a moment after the last key.
   let persisting = 0;
   const persistSoon = () => { clearTimeout(persisting); persisting = setTimeout(persist, 400); };
@@ -136,7 +118,7 @@
     document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
     document.querySelectorAll('[data-motion]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.motion === MotionPref.pref)));
     // Only while a page that waits for an answer is open (review.js, samples.js).
-    if (window.Review) $('fill-example').disabled = !Review.example();
+    if (window.Review && S.route) $('fill-example').disabled = !Review.example();
   }
 
   // ---------- motion preference ----------
@@ -192,6 +174,11 @@
     const el = scope.querySelector(`[data-keep-scroll="${CSS.escape(k)}"]`);
     if (el) el.scrollTop = top;
   });
+
+  // What is typed into a password field is nowhere but in the field: never in S, never in the markup.
+  // A render of the same page carries it over by hand.
+  const keepSecrets = () => [...screenEl.querySelectorAll('#appbody input[data-secret]')].map((el) => [el.id, el.value]);
+  const restoreSecrets = (list) => list.forEach(([id, value]) => { const el = $(id); if (el) el.value = value; });
 
   // Width class on #screen, so #overlay and #snackhost can use it.
   const WCS = ['compact', 'medium', 'expanded', 'large', 'xlarge'];
@@ -354,6 +341,7 @@
     // A new screen starts at the top; any other render keeps every keyed scroll position.
     // Back and a return to a destination bring the positions saved when the screen was left.
     const scrolls = opts.scrolls || (nav === 'forward' || nav === 'through' ? keepScroll($('overlay') || screenEl) : keepScroll(screenEl));
+    const secrets = nav ? [] : keepSecrets();
     Focus.save();
     const fresh = skeleton();
     // A new screen has no scroll position to keep: the reader goes back to its place in the text.
@@ -363,6 +351,7 @@
     $('appbody').innerHTML = Screens.render(S);
     $('overlay').innerHTML = Screens.overlay(S);
     restoreScroll(screenEl, scrolls);
+    restoreSecrets(secrets);
     Screens.after && Screens.after(S, screenEl);
     stamp();
     placeSnack();
@@ -397,9 +386,57 @@
   // Saved state per top-level destination (route, scroll positions, back stack), keyed by the
   // destination a route belongs to (Screens.destOf: an open project belongs to Projects).
   let navState = {};
+  // Other data than before: a page at its start, with no transient state left over (menus, form values,
+  // snack, and anything motion.js remembers about the previous values).
+  function restart(name) {
+    const used = Focus.lastAct && Focus.lastAct.sel;
+    S.route = { name }; S.history = []; S.ui = {}; S.todayOrder = null; navState = {};
+    clearTimeout(App._st); S.snack = null;
+    const host = $('snackhost'); if (host) host.innerHTML = '';
+    Focus.openers = {}; Focus.lastAct = null;
+    motion('reset', {});
+    render({ harness: true });
+    turned = used;
+  }
+  // Another tab of this browser saved something. What it saved is newer than what this tab holds, so it
+  // comes in here before this tab saves again; the page stays. When somebody signed in or out there, or the
+  // guest's work moved to an account, this tab starts again as whoever uses the app now. It saves nothing
+  // until then, and waits a moment so that the other tab has written everything.
+  let missed = false; // during a student test: for later
+  const startAgain = () => { App.holdSaves(true); setTimeout(() => location.reload(), 300); };
+  async function follow() {
+    missed = disk !== device;
+    if (missed || !kept || !S.user) return;
+    if (!disk.has(Store.keyOf(S.user.id))) { startAgain(); return; }
+    const { data } = Store.open(disk, S.user.id, APP_DATA), old = S.data;
+    if (JSON.stringify(data) !== JSON.stringify(old)) {
+      S.data = data;
+      if (data.dayOffset !== old.dayOffset || Store.lost(old, data)) restart('today'); else render({ harness: true });
+    }
+    const now = await onDevice.current();
+    if (disk === device && now.ok && now.user.id !== S.user.id) startAgain();
+  }
+  window.addEventListener('storage', (ev) => { if ([null, Auth.KEY, S.user && Store.keyOf(S.user.id)].includes(ev.key)) follow(); });
   const App = window.App = {
     S, render, renderOverlay, persist, persistSoon, placeSnack,
-    holdSaves(on) { held = on; },
+    // While on, everything is saved, accounts included, into a storage that nobody keeps: what is on
+    // the device stays as it is, also when the page is reloaded in the middle.
+    holdSaves(on) {
+      const storage = Store.memory();
+      disk = on ? Store.disk(() => storage) : device;
+      Auth.repo = on ? Auth.local({ storage: () => storage, crypto: window.crypto }) : onDevice;
+      if (!on && missed) follow();
+    },
+    // Another person uses the app: their data takes the place of what is open. So ask persist() first,
+    // before the session changes, and do not go on when it says no. take: what the one before did moves to
+    // this person. False when there was no room for that; then it is still where it was.
+    enter(user, { take = false, page = 'today' } = {}) {
+      persist();
+      const moved = !take || Store.move(disk, S.user.id, user.id);
+      if (user.id !== S.user.id) { const { data } = Store.open(disk, user.id, APP_DATA); Object.assign(S, { user, data }); }
+      restart(page);
+      return moved;
+    },
     // The screen being left remembers its scroll positions and the control that left it, so
     // Back returns to the same place in the list with focus on that control (as Android does).
     go(name, params = {}) {
@@ -483,17 +520,7 @@
       if (Screens.destOf(S.route) === 'today') S.route = { name: 'today' };
       render({ harness: true });
     },
-    // Back to the sample data with no transient state left over (menus, form values,
-    // snack, and anything motion.js remembers about the previous values).
-    resetData() {
-      S.data = Store.fresh(APP_DATA);
-      S.route = { name: 'today' }; S.history = []; S.ui = {}; S.todayOrder = null; navState = {};
-      clearTimeout(App._st); S.snack = null;
-      const host = $('snackhost'); if (host) host.innerHTML = '';
-      Focus.openers = {}; Focus.lastAct = null;
-      motion('reset', {});
-      render({ harness: true });
-    },
+    resetData() { S.data = Store.fresh(APP_DATA); restart('today'); },
   };
 
   let turned = null; // the control whose click rendered the page last
@@ -569,19 +596,29 @@
   });
 
   // ---------- harness wiring ----------
-  $('hbar').addEventListener('click', (ev) => {
+  function onBar(ev) {
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.dev) { S.dev = b.dataset.dev; S.ui = {}; render({ harness: true }); }
+    if (b.dataset.dev) { S.dev = b.dataset.dev; const { form, ferr, failed } = S.ui; S.ui = { form, ferr, failed }; render({ harness: true }); }
     else if (b.dataset.theme) { S.theme = b.dataset.theme; render({ harness: true }); }
     // A language switch is a harness change: no motion, and the open snack is reworded too.
     else if (b.dataset.lang) { S.lang = b.dataset.lang; render({ harness: true }); renderSnack(); App.log('ui-language', { to: S.lang }); }
     else if (b.dataset.motion) { MotionPref.set(b.dataset.motion); }
     else if (b.id === 'fill-example') Review.fill();
-  });
-  window.addEventListener('resize', () => { if (S.dev === 'window') render({ harness: true }); else fit(); });
+  }
 
-  applyMotion();
-  render({ harness: true });
-  TestPanel.init(App);
+  // The app starts as whoever used it last, or as the guest when that cannot be found out. Nobody has to
+  // sign in: the first page offers it on a new device, and again after signing out. The bar works from the
+  // first page on.
+  (async () => {
+    const now = await Auth.repo.current(), user = now.ok ? now.user : Auth.GUEST;
+    const { data, route } = Store.open(disk, user.id, APP_DATA);
+    Object.assign(S, { user, data, route: route || { name: firstStart && user.guest ? 'welcome' : 'today' } });
+    applyMotion();
+    render({ harness: true });
+    if (!now.ok) App.snack(now.error);
+    $('hbar').addEventListener('click', onBar);
+    window.addEventListener('resize', () => { if (S.dev === 'window') render({ harness: true }); else fit(); });
+    TestPanel.init(App);
+  })();
 })();

@@ -312,6 +312,142 @@
     same(new Set(Array.from({ length: 5000 }, () => Store.newId('c'))).size, 5000, 'different ids');
   });
 
+  // ---------- accounts (auth.js, store.js) ----------
+  const ANN = { name: ' Ann ', email: 'Ann@Example.org', password: 'correct horse' };
+  // A device of its own for one check. Few rounds of hashing keep it fast; the real number has its own check.
+  function accounts(more) {
+    if (!crypto.subtle) skip('This page has no WebCrypto: open it on localhost or over https.');
+    const disk = Store.memory(), options = Object.assign({ storage: () => disk, crypto, iterations: 1000 }, more);
+    return { disk, repo: Auth.local(options), again: () => Auth.local(options), text: () => disk.getItem(Auth.KEY) || '' };
+  }
+  const refused = async (promise, error, field) => { const r = await promise; same([r.ok, r.error, r.field], [false, error, field], error); };
+  const who = async (repo) => (await repo.current()).user;
+  add('accounts', 'Create an account, sign out, sign in: the session survives a reload, and the guest is who is left', async () => {
+    const { repo, again } = accounts();
+    same(await who(repo), Auth.GUEST, 'a new device');
+    const { ok: done, user } = await repo.register(ANN);
+    same([done, user.name, user.email, Object.keys(user)], [true, 'Ann', 'ann@example.org', ['id', 'name', 'email']], 'the new user');
+    same(await who(again()), user, 'after a reload');
+    same((await repo.logout()).user, Auth.GUEST, 'signed out');
+    same(await who(again()), Auth.GUEST, 'after a reload, signed out');
+    same((await repo.login({ email: ' ＡＮＮ@example.org ', password: ANN.password })).user, user, 'signed in, the email typed differently');
+    same([(await repo.guest()).user, await who(repo)], [Auth.GUEST, Auth.GUEST], 'looking around as a guest');
+  });
+  add('accounts', 'An email has one account, whatever its capitals, also when two pages register at the same moment', async () => {
+    const { repo, again, text } = accounts();
+    const both = await Promise.all([repo.register(ANN), again().register({ ...ANN, name: 'Other' })]);
+    same(both.filter((r) => r.ok).length, 1, 'accounts made at the same moment');
+    await refused(repo.register({ ...ANN, email: 'ANN@EXAMPLE.ORG' }), 'acc.errTaken', 'email');
+    same(JSON.parse(text()).users.length, 1, 'accounts on the device');
+  });
+  add('accounts', 'A wrong password and an unknown email get the same answer, and nobody is signed in', async () => {
+    const { repo } = accounts();
+    await repo.register(ANN); await repo.logout();
+    await refused(repo.login({ email: ANN.email, password: ANN.password.toUpperCase() }), 'acc.errWrong', 'password');
+    await refused(repo.login({ email: 'nobody@example.org', password: ANN.password }), 'acc.errWrong', 'password');
+    same(await who(repo), Auth.GUEST);
+  });
+  add('accounts', 'What is wrong with a form is named for each field; a password needs 8 characters and nothing more', async () => {
+    const { repo, text } = accounts(), { faults } = repo;
+    same(faults({ name: ' ', email: 'ann@', password: '1234567' }, true), { name: 'acc.errName', email: 'acc.errEmail', password: 'acc.errShort' }, 'a new account');
+    same(faults({ name: '林', email: 'a@b.cn', password: '一二三四五六七八' }, true), {}, 'eight characters');
+    same(faults({ email: 'a@b.cn', password: '' }, false), { password: 'acc.errPassword' }, 'signing in');
+    same(faults({ email: 'a@b.cn', password: 'short' }, false), {}, 'signing in does not tell the rule');
+    await refused(repo.register({ ...ANN, password: 'short' }), 'acc.errShort', 'password');
+    same(text(), '', 'what was stored');
+  });
+  add('accounts', 'A password is stored only as a salted PBKDF2 hash with at least 310,000 rounds', async () => {
+    const { repo, text } = accounts({ iterations: undefined });
+    await repo.register(ANN);
+    await repo.register({ ...ANN, email: 'bo@example.org' });
+    const { users: [a, b] } = JSON.parse(text()), hidden = [ANN.password, encodeURIComponent(ANN.password), [...new TextEncoder().encode(ANN.password)].map((x) => x.toString(16)).join('')];
+    same(Object.keys(a), ['id', 'name', 'email', 'salt', 'iterations', 'createdAt', 'hash'], 'what is kept');
+    ok(a.iterations >= 310000 && a.salt.length === 32 && a.hash.length === 64, `${a.iterations} rounds, ${a.salt.length / 2} bytes of salt, ${a.hash.length / 2} of hash`);
+    ok(a.salt !== b.salt && a.hash !== b.hash, 'the same password of two people gives two hashes');
+    hidden.forEach((x) => ok(!text().toLowerCase().includes(x.toLowerCase()), 'the password can be read in the storage'));
+  });
+  add('accounts', 'Without WebCrypto or storage there are no accounts, never a plain password; the guest goes on', async () => {
+    const disk = Store.memory(), rows = [];
+    disk.setItem = (...row) => rows.push(row);
+    for (const [options, why] of [[{ storage: () => disk, crypto: {} }, 'acc.noCrypto'], [{ storage: () => disk, crypto: undefined }, 'acc.noCrypto'], [{ storage: () => { throw new Error('blocked'); }, crypto: { subtle: {} } }, 'acc.noStorage']]) {
+      const repo = Auth.local(options);
+      same(repo.unavailable(), why);
+      await refused(repo.register(ANN), why); await refused(repo.login(ANN), why);
+      same([await who(repo), (await repo.guest()).ok], [Auth.GUEST, true], 'the guest');
+    }
+    same(rows, [], 'what was stored');
+  });
+  add('accounts', 'An account that could not be saved is not announced', async () => {
+    const full = Store.memory(); full.setItem = () => { throw new Error('full'); };
+    await refused(accounts({ storage: () => full }).repo.register(ANN), 'acc.errSave');
+  });
+  add('accounts', 'When the form is not ready any more, nothing comes of it: no account and no session', async () => {
+    const { repo, text } = accounts(), no = () => false;
+    await refused(repo.register(ANN, no), 'acc.errSave'); same(text(), '', 'what was stored');
+    await repo.register(ANN); await repo.logout(); const before = text();
+    await refused(repo.login(ANN, no), 'acc.errSave'); same(text(), before, 'what was stored after signing in');
+  });
+  add('accounts', 'Damaged accounts stop nobody: the guest goes on, an incomplete record is passed over and kept', async () => {
+    const { disk, repo, text } = accounts(), { warn } = console;
+    console.warn = () => {};
+    try {
+      for (const bad of ['{"users":null}', '{"users":{}}', '5', '[]', '{"users":[null],"session":"u-1"}', '{"users":[{"id":"u-1","email":"ann@example.org"}],"session":"u-1"}']) {
+        disk.setItem(Auth.KEY, bad);
+        same(await who(repo), Auth.GUEST, bad); await refused(repo.login(ANN), 'acc.errWrong', 'password');
+      }
+    } finally { console.warn = warn; }
+    same((await repo.register(ANN)).ok, true, 'a new account beside it');
+    same(JSON.parse(text()).users.map((u) => u.id === 'u-1'), [true, false], 'the records');
+  });
+  add('accounts', 'Everybody has learning data of their own; a new account starts with the sample course', () => {
+    const disk = Store.disk(((m) => () => m)(Store.memory())), open = (id) => Store.open(disk, id, APP_DATA);
+    const of = (id, note) => { const { data } = open(id); data.cards[0].note = note; Store.save(disk, id, { data, route: { name: 'library' } }); };
+    ok(!Store.touched(open('u-1').data, APP_DATA), 'a new account has the sample course as it is');
+    of('guest', 'Guest'); of('u-1', 'Ann'); of('u-2', 'Bo');
+    same(['guest', 'u-1', 'u-2', 'u-3'].map((id) => open(id).data.cards[0].note), ['Guest', 'Ann', 'Bo', APP_DATA.cards[0].note], 'notes');
+    same([open('u-1').route, open('u-3').route], [{ name: 'library' }, undefined], 'the page that was open');
+    ok(Store.touched(open('guest').data, APP_DATA), 'the guest has done something');
+  });
+  add('accounts', 'What the guest did is moved to the new account, not copied; without room it stays with the guest', () => {
+    const storage = Store.memory(), disk = Store.disk(() => storage), note = (id) => Store.open(disk, id, APP_DATA).data.cards[0].note;
+    const { data } = Store.open(disk, 'guest', APP_DATA);
+    data.cards[0].note = 'Mine';
+    Store.save(disk, 'guest', { data });
+    const put = storage.setItem;
+    storage.setItem = () => { throw new Error('full'); };
+    same([Store.move(disk, 'guest', 'u-1'), note('guest'), note('u-1')], [false, 'Mine', APP_DATA.cards[0].note], 'no room');
+    storage.setItem = put;
+    same([Store.move(disk, 'guest', 'u-1'), note('guest'), note('u-1')], [true, APP_DATA.cards[0].note, 'Mine'], 'moved');
+  });
+  add('accounts', 'Data saved before there were accounts is the guest’s, and nobody else’s', () => {
+    const disk = Store.disk(((m) => () => m)(Store.memory()));
+    disk.write(Store.KEY, { dev: 'phone', data: oldData(), route: { name: 'projects' } });
+    const first = Store.open(disk, 'guest', APP_DATA), other = Store.open(disk, 'u-1', APP_DATA);
+    same([first.data.cards[0].note, first.route.name, other.data.cards[0].note], ['Mine', 'projects', APP_DATA.cards[0].note]);
+    first.data.cards[0].note = 'Newer';
+    Store.save(disk, 'guest', first);
+    same(Store.open(disk, 'guest', APP_DATA).data.cards[0].note, 'Newer', 'after it has a key of its own');
+  });
+  add('accounts', 'Data from before there were accounts stays in its old place until the guest has a place of their own', () => {
+    const disk = Store.disk(((m) => () => m)(Store.memory())), note = () => Store.open(disk, 'guest', APP_DATA).data.cards[0].note;
+    disk.write(Store.KEY, { lang: 'en', data: oldData(), route: { name: 'projects' } });
+    Store.save(disk, 'u-1', Store.open(disk, 'u-1', APP_DATA)); Store.saveSettings(disk, { lang: 'zh' });
+    same([note(), disk.read(Store.KEY).lang], ['Mine', 'zh'], 'somebody else is saved first');
+    Store.save(disk, 'guest', Store.open(disk, 'guest', APP_DATA)); Store.saveSettings(disk, { lang: 'zh' });
+    same([note(), disk.read(Store.KEY)], ['Mine', { lang: 'zh' }], 'the guest is saved');
+  });
+  add('accounts', 'Saved text that cannot be read is set aside, not written over', () => {
+    const storage = Store.memory(), kept = [], { warn } = console;
+    storage.setItem('k', '{"half');
+    const put = storage.setItem; storage.setItem = (k, v) => { kept.push([k.replace(/\d+$/, ''), v]); put(k, v); };
+    console.warn = () => {};
+    try { same([Store.disk(() => storage).read('k'), storage.getItem('k'), kept], [null, null, [['k.broken-', '{"half']]]); } finally { console.warn = warn; }
+    // No room for a copy: the text stays, and nothing is written there.
+    storage.setItem = (k, v) => { if (k.includes('broken')) throw new Error('full'); put(k, v); }; put('k', '{"half');
+    const disk = Store.disk(() => storage);
+    same([disk.read('k'), disk.write('k', 'new'), storage.getItem('k')], [null, false, '{"half'], 'without room for a copy');
+  });
+
   // ---------- words (i18n.js, MICROCOPY.md, content-zh.js) ----------
   // Keys the code puts together at run time, by their start. A new t('some.' + x) needs a row here.
   const CAPTURE = ['import', 'photo', 'note', 'problem', 'camera'];
@@ -324,6 +460,7 @@
     'caution.': () => ['image', 'low', 'none'], 'rs.': () => ['auto', 'light', 'sepia', 'green', 'dark', 'narrow', 'medium', 'wide'],
     'claim.': () => ['supported', 'partly', 'none', 'own'], 'board.': () => ['open', 'checking', 'resolved'],
     'set.': () => ['fast', 'strong', 'fastSub', 'strongSub'], 'test.': () => ['v1', 'v2', 'v3', 'v4'],
+    'acc.': () => ['forgot', 'verify'].flatMap((k) => [k, k + 'Text']),
     'cap.': () => CAPTURE.map((k) => k + '.sub'), 'snack.': () => CAPTURE.map((k) => 'cap.' + k),
   };
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');

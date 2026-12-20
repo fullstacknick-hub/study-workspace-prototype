@@ -18,7 +18,9 @@ The app is a study workspace for university students on Android phones and table
 4. **Built for small models.** Each model request does one narrow job. Arithmetic, charts, search and file comparison are done by code.
 5. **Local-first.** Materials live on the device. Only the passages needed for a request go to the model provider, using the student's own API key.
 
-**Not in version 1.** Live co-editing, lecture audio recording, video, and any account system or server run by the team.
+**Not in version 1.** Live co-editing, lecture audio recording, video, and any server run by the team.
+
+*[Amended]* Version 1 has accounts, but only simulated ones. They exist on one device, so that several people can use it without mixing their work. There is no server behind them: no email is sent, an address cannot be verified, a forgotten password cannot be recovered, and nothing syncs. The app says so wherever somebody creates an account or signs in. Nobody needs an account: the app can be used as a guest, with the same features.
 
 ## Shared data model
 
@@ -36,6 +38,8 @@ All four functions read and write the same eight objects, which is what makes th
 | Session record | The log of one feedback session | Card, help levels used, result, date |
 
 *[Amended]* A glossary entry also belongs to a course: the one of the source it was taken from.
+
+*[Amended]* **Account.** A ninth object, kept apart from the eight: id, name, email, salted hash of the password with the number of rounds, date created. The password itself is never stored and never appears in logs, exports or addresses. Each account has its own set of the eight objects, and the guest has one too. When somebody creates an account, what they did as a guest moves to it, unless they choose to leave it with the guest. Language, theme and reading settings belong to the device.
 
 **Mastery states.** Every concept and question card is in one of five states: new, confused, practicing, explained, retained.
 
@@ -178,6 +182,7 @@ Both devices run the same app with the same features; the phone leads on capture
 - Each device records the last source, position and open task. The other device offers to continue from there.
 - Conflicts follow the same rule as project bundles: keep both versions and ask.
 - The sync method is an open decision, listed at the end.
+- *[Amended]* Signing in does not sync. An account of version 1 is known only on the device where it was created, and the same email on two devices is two accounts.
 
 ## Model layer
 

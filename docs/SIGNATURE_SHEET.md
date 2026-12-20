@@ -52,7 +52,7 @@ Contrast against the paper, computed from the CSS:
 
 **There is no grey for text.** The role for supporting text (`on-surface-variant`) is gone. What a student needs to know is in ink, at 16 px or more; a fact that only some need stands on the detail page; anything else is left out. The decision for every former grey text is in `docs/stages/stage-1.md`. `node prototype/js/test.js` fails when the CSS gives text a colour that is not ink or one of the colours with a meaning.
 
-A control that cannot be used yet keeps its word in ink. It has no fill, and its edge is dashed, like the edge of a source that is gone.
+A control that cannot be used yet keeps its word in ink. It has no fill, and its edge is dashed, like the edge of a source that is gone. A row that leads to something the app does not have, such as password recovery, keeps its words and ends in a dashed box, "Not available" (不可用). It can be chosen and then tells why.
 
 ### Rules
 
@@ -90,7 +90,7 @@ Line height: headlines 1.18 in English and 1.3 in Chinese, the name of a page 1.
 - A control is at least 48 px high; the filter words over Library's list are 44 px. The main button is 52 px, filled green, and there is one on a page. A second action has a 1 px outline. A quiet action is an underlined word.
 - A control is a word. An icon (Material Symbols Sharp, one weight) stands only where it adds something: the search field, the three caution phrases, a note in the margin, right and wrong in a practice question, and the arrow and cross beside Back and Close.
 - What is selected has a green rule and, in a row of words, weight 700. It never has a tinted box. The app has two tints, both of ink: the paragraph the student selected side by side with its translation (section (a)), and text selected with the finger or mouse (22%).
-- A sheet or dialog is paper with a heavy rule on top. A menu is paper with a hairline in ink. The scrim is plain.
+- A sheet or dialog is paper with a heavy rule on top. A sheet offers to expand, except a short one that asks or explains one thing: it shows all it has. A menu is paper with a hairline in ink. The scrim is plain.
 - Keyboard focus: a 3 px green ring, 2 px outside the control, or just inside it in a menu and on the selection toolbar.
 - One loss asks first: Reset the sample course opens a dialog, and its button is filled in the `error` colour.
 

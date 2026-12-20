@@ -60,6 +60,22 @@ const VIEWS = [
   ['project, board', { name: 'project', projectId: 'pr1', tab: 'board' }],
   ['project, members', { name: 'project', projectId: 'pr1', tab: 'members' }],
   ['settings', { name: 'settings' }],
+  ['settings, signed in', { name: 'settings' }, { data: (S) => { S.user = { id: 'u-1', name: I18n.lang === 'zh' ? '林一' : 'Robin', email: 'robin@example.org' }; } }],
+  ['settings, a long name and address', { name: 'settings' }, { data: (S) => { S.user = { id: 'u-1', name: 'R'.repeat(40), email: 'r'.repeat(60) + '@' + 'example'.repeat(6) + '.org' }; }, then: (S) => App.snack('snack.signedIn', { name: S.user.name }) }],
+  ['settings, no accounts here', { name: 'settings' }, { data: () => { Auth.repo = Auth.local({ storage: () => localStorage, crypto: {} }); } }],
+  ['settings, storage is blocked', { name: 'settings' }, { data: () => { Auth.repo = Auth.local({ storage: () => null, crypto }); } }],
+  ['welcome', { name: 'welcome' }],
+  ['welcome, the guest has data', { name: 'welcome' }, { data: (S) => { S.data.dayOffset = 1; } }],
+  ['welcome, no accounts here', { name: 'welcome' }, { data: () => { Auth.repo = Auth.local({ storage: () => localStorage, crypto: {} }); } }],
+  ['sign in', { name: 'signin' }],
+  ['sign in, the guest has data', { name: 'signin' }, { data: (S) => { S.data.dayOffset = 1; } }],
+  ['sign in, no accounts here', { name: 'signin' }, { data: () => { Auth.repo = Auth.local({ storage: () => null, crypto }); } }],
+  ['sign in, at work', { name: 'signin' }, { data: () => { Auth.repo = { ...Auth.repo, login: () => new Promise(() => {}) }; }, then: () => { document.getElementById('in-email').value = 'a@example.org'; document.getElementById('in-password').value = 'x'; document.querySelector('[data-act="sign-in"]').click(); } }],
+  ['sign in, not saved', { name: 'signin' }, { data: (S) => { S.ui.failed = 'acc.errSave'; } }],
+  ['create account', { name: 'signup' }],
+  ['create account, every field wrong', { name: 'signup' }, { data: (S) => { S.data.dayOffset = 1; }, then: () => document.querySelector('[data-act="sign-up"]').click() }],
+  ['sheet: no password recovery', { name: 'signin' }, { then: sheet({ kind: 'acc-forgot' }) }],
+  ['sheet: no email verification', { name: 'settings' }, { then: sheet({ kind: 'acc-verify' }) }],
   ['fonts', { name: 'fonttest' }],
   ['fonts, a passage', { name: 'fonttest' }, { then: () => document.querySelector('[data-act="ft-start"]').click() }],
   ['fonts, a question', { name: 'fonttest' }, { then: () => { document.querySelector('[data-act="ft-start"]').click(); document.querySelector('[data-act="ft-done"]').click(); } }],
@@ -97,6 +113,7 @@ const OVER_TEXT = /^(reader|reader, both.*|result: (confused|translation|explana
 
 // Sent into the page: fresh sample data, the view, and no motion left running.
 async function show(route, reading, data, then) {
+  App.holdSaves(false); S.user = Auth.GUEST; // the accounts of the device again, if the last view had others
   App.closeSnack(); App.resetData();
   S.route = route;
   Object.assign(S.reading, { size: 17, view: null, preset: 'auto', fontLatin: 'Literata', fontCjk: 'Noto Sans SC' }, reading);
@@ -138,7 +155,7 @@ async function run({ only = '', shots = '', each }) {
     await page.size(1500, 1480);
     await E(() => { App.holdSaves(true); localStorage.clear(); }); // held, so nothing is written back while the page closes
     await page.reload();
-    await E(() => document.fonts.ready.then(() => 1));
+    await E(() => { App.resetData(); return document.fonts.ready.then(() => 1); }); // past the first page of a new device
     page.dialogs.length = 0;
   }
   const press = (...data) => E((list) => list.forEach(([k, v]) => document.querySelector(`#hbar [data-${k}="${v}"]`).click()), data);
@@ -159,7 +176,7 @@ async function run({ only = '', shots = '', each }) {
     return `${views.length} views`;
   }
 
-  const J = { SIZES, check, ensure, equal, errors, setUp, open, picture, scan: () => E(`(${scan})()`), get page() { return page; }, E };
+  const J = { site: site.url, SIZES, check, ensure, equal, errors, setUp, open, picture, scan: () => E(`(${scan})()`), get page() { return page; }, tab: () => chrome.page({ background: true }), E };
   try {
     page = await chrome.page({ width: 1500, height: 1480 });
     await page.goto(site.url);

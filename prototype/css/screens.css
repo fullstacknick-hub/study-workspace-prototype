@@ -35,7 +35,7 @@
    stands in the narrow column beside an open page. */
 .listing { container: listing / inline-size; margin: 0 var(--m); }
 :is(.listpane, .detailpane) .listing { margin-inline: 0; }
-.group { border-top: 2px solid var(--on-surface); }
+:is(.group, .formside) { border-top: 2px solid var(--on-surface); }
 .group:last-child { border-bottom: var(--heavy) solid var(--on-surface); }
 .hang { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s3); padding: var(--s3) 0 var(--s2); }
 .hang h2 { font: var(--type-title-s); font-weight: 900; }
@@ -127,10 +127,29 @@
 
 /* ---------- Settings ---------- */
 .setrow { display: flex; align-items: center; gap: var(--s4); width: 100%; min-height: 56px; padding: var(--s3) 0; }
-.setrow .body { flex: 1; display: grid; gap: 2px; }
+.setrow .body { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
 .group .setrow:not(:first-child) { border-top: var(--hairline) solid var(--outline-variant); }
 .form { max-width: 640px; padding: var(--s4) 0 var(--s5); }
-.settext { max-width: 42em; padding: var(--s4) 0; }
+.settext { max-width: 42em; padding: var(--s4) 0; text-wrap: balance; }
+
+/* ---------- Account ---------- */
+/* The first page stands like Today's, with the name's rule over it */
+.front.welcome { padding-top: var(--s4); }
+.welcome .lead p { max-width: 32em; margin: var(--s3) 0; font: var(--type-body-l); text-wrap: balance; }
+.welcome .head + .btn { margin-top: var(--s4); }
+.welcome .row[aria-disabled] { cursor: default; }
+/* The form is the story, the account's notice stands behind the column rule, close to the fields. Both
+   hang from the rule under the title, as the parts of Settings do. */
+.formside { margin-top: 0; padding-top: var(--s5); }
+.formside > .settext { padding-top: 0; }
+@container listing (min-width: 1000px) { .split.formside { grid-template-columns: 664px minmax(0, 1fr); } }
+.split .form { padding-top: 0; }
+.form .take { margin-top: var(--s4); border-block: var(--hairline) solid var(--outline-variant); }
+.rows .setrow { max-width: 640px; border-top: var(--hairline) solid var(--outline-variant); }
+.rows .setrow:last-child { border-bottom: var(--hairline) solid var(--outline-variant); }
+.formside > aside > p { max-width: 32em; padding-top: var(--s3); text-wrap: balance; }
+.failed { margin-top: var(--s4); }
+.group .setrow + .exits { margin-top: var(--s2); }
 
 /* ---------- Reader ---------- */
 .readpage { flex: 1; display: flex; flex-direction: column; min-height: 0; }

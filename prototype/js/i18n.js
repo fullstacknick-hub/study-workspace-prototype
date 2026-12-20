@@ -399,7 +399,7 @@
     'set.baseUrl': ['Base URL', '接口地址'],
     'set.headers': ['Extra headers', '自定义请求头'],
     'set.key': ['API key', 'API 密钥'],
-    'set.keyNote': ['Stored in this device’s protected key storage', '保存在这台设备受保护的密钥存储中'],
+    'set.keyNote': ['Kept only while this page is open, and not saved.', '只在这一页打开时有效，不会保存。'],
     'set.test': ['Test connection', '测试连接'],
     'set.fast': ['Fast model', '快速模型'],
     'set.fastSub': ['Hints, translation, term extraction', '提示、翻译、术语提取'],
@@ -417,6 +417,54 @@
     'set.resetQ': ['Reset the sample course?', '重置示例课程？'], // Title of the dialog that asks first.
     'set.resetWarn': ['Every card, note, highlight and answer you added or changed will be cleared. This cannot be undone.', '你添加和改动的卡片、笔记、高亮和答案都会清除，无法恢复。'],
     'set.resetYes': ['Reset', '重置'],
+
+    // ## Account
+    'acc.title': ['Account', '账号'], // Section of Settings. 账号, never 帐号 or 账户.
+    'acc.about': ['About accounts', '关于账号'], // Beside both forms, over the demo notice.
+    'acc.demo': ['Accounts here are demo accounts. They exist only on this device: no server, no email, and nothing syncs to your other devices.', '这里的账号是演示账号，只存在这台设备上：没有服务器，不发邮件，也不会同步到你的其他设备。'], // The demo notice (the exception in rule 7). In Settings, on the first page and beside both forms.
+    'acc.lead': ['Look around first, no account needed', '不用注册，先看看'], // Headline of the first page on a new device, also shown after Sign out.
+    'acc.leadText': ['You start with the sample course. If you create an account later, you can take what you did with you.', '从示例课程开始。以后注册，可以把学过的内容带过去。'],
+    'acc.leadGuest': ['You go on where the guest left off. If you create an account later, you can take what you did with you.', '接着访客期间的内容往下学。以后注册，可以把学过的内容带过去。'], // Instead of acc.leadText when the guest has done something.
+    'acc.look': ['Look around', '先看看'], // The main button of the first page: go on as a guest. The owner’s words.
+    'acc.signUp': ['Create account', '注册'], // One name in the link, the title and the button. The result is Account created (已注册).
+    'acc.signUpText': ['Keep what you learn apart from other people on this device.', '在这台设备上，你的学习内容和别人的分开。'],
+    'acc.signIn': ['Sign in', '登录'],
+    'acc.signInText': ['If you already created an account on this device.', '已经在这台设备上注册过。'],
+    'acc.haveOne': ['I have an account: sign in', '已有账号，去登录'], // Under Create account.
+    'acc.needOne': ['No account yet: create one', '还没有账号，去注册'], // Under Sign in.
+    'acc.signOut': ['Sign out', '退出登录'],
+    'acc.signOutSub': ['What you did stays on this device. Sign in to see it again.', '学习内容留在这台设备上，再次登录就能看到。'],
+    'acc.guest': ['Guest', '访客'], // Whoever uses the app without signing in.
+    'acc.guestSub': ['You are not signed in. What you do is kept on this device, under the guest.', '你没有登录。学习内容记在访客名下，保存在这台设备上。'],
+    'acc.guestGo': ['Go on as a guest', '以访客身份继续'], // Where accounts cannot work.
+    'acc.guestStays': ['What you did as a guest stays with the guest. You see it again after you sign out.', '访客期间的学习内容留在访客名下，退出登录后还能看到。'], // Beside Sign in, only when the guest has done something.
+    'acc.name': ['Name', '名字'], // The person’s name. set.name is the name of a service.
+    'acc.email': ['Email', '邮箱'],
+    'acc.password': ['Password', '密码'],
+    'acc.passwordHint': ['At least 8 characters. Do not use a password you use elsewhere.', '至少 8 个字符。不要用你在别处用的密码。'],
+    'acc.show': ['Show', '显示'], // Beside the password.
+    'acc.hide': ['Hide', '隐藏'],
+    'acc.showLabel': ['Show password', '显示密码'], // What a screen reader says for the button Show.
+    'acc.hideLabel': ['Hide password', '隐藏密码'], // What a screen reader says for the button Hide.
+    'acc.take': ['Take along what I did as a guest', '把访客期间的学习内容带过去'], // On at first. Only when the guest has done something.
+    'acc.takeSub': ['It moves to the new account, and the guest starts again from the sample course. Otherwise it stays with the guest.', '内容会移到新账号，访客重新从示例课程开始。不勾选就留在访客名下。'], // Says that it is moved, not copied.
+    'acc.signingUp': ['Creating the account…', '正在注册……'], // The button while the password is being hashed.
+    'acc.signingIn': ['Signing in…', '正在登录……'],
+    'acc.na': ['Not available', '不可用'], // In a dashed box at the end of a row. Choosing the row tells why.
+    'acc.forgot': ['Forgot password?', '忘记密码？'],
+    'acc.forgotText': ['A demo account has no password recovery: there is no server to send an email. The password itself is not stored, so nobody can look it up. You can create another account with another email, or go on as a guest. What you did in the old account stays on this device.', '演示账号不能找回密码：没有服务器，发不了邮件。这台设备也没有存下密码本身，谁都查不到。你可以换一个邮箱重新注册，或者以访客身份继续。原账号的学习内容仍留在这台设备上。'],
+    'acc.verify': ['Verify email', '验证邮箱'],
+    'acc.verifyText': ['A demo account sends no email, so the address cannot be verified. It is used only to sign in on this device.', '演示账号不发邮件，所以没法验证邮箱。邮箱只用来在这台设备上登录。'],
+    'acc.noCrypto': ['Creating an account and signing in need an encrypted connection (https) or the address localhost. Without it a password cannot be protected. You can go on as a guest.', '注册和登录需要加密连接（https），或者用 localhost 打开，否则没法保护密码。你可以先以访客身份继续。'], // The page was opened over plain http, where the browser has no encryption.
+    'acc.noStorage': ['This browser blocks storage, so an account cannot be kept. You can go on as a guest, but what you do is gone when you close the page.', '这个浏览器禁用了存储，没法保存账号。你可以先以访客身份继续，但关闭页面后内容不会保留。'],
+    'acc.errName': ['Enter a name.', '请填写名字。'],
+    'acc.errEmail': ['Enter a full email address.', '请填写完整的邮箱地址。'],
+    'acc.errShort': ['The password is too short.', '密码太短。'],
+    'acc.errPassword': ['Enter the password.', '请填写密码。'],
+    'acc.errTaken': ['This email already has an account on this device. Sign in instead.', '这个邮箱已在这台设备上注册过，请直接登录。'],
+    'acc.errWrong': ['The email or the password is wrong.', '邮箱或密码不对。'], // The same for both, so nobody learns which emails have an account.
+    'acc.errSave': ['The browser could not save this. Its storage may be full.', '浏览器没能保存，可能是存储空间满了。'],
+    'acc.errOther': ['That did not work. Try again.', '没有成功，请再试一次。'], // Something nobody expected.
 
     // ## Reading settings and font comparison
     'rs.page': ['Page', '页面'], // Preset group.
@@ -505,6 +553,12 @@
     'snack.markedOwn': ['Marked as your own argument, also in the export.', '已标为你自己的观点，导出时也会注明。'],
     'snack.resolved': ['Resolved with evidence: {anchor}.', '已附上依据，标为已解决：{anchor}。'],
     'snack.reset': ['Sample course reset.', '示例课程已重置。'],
+    'snack.signedUp': ['Account created.', '已注册并登录。'],
+    'snack.signedUpTook': ['Account created, with what you did as a guest.', '已注册，访客期间的内容也带过来了。'],
+    'snack.notTaken': ['Account created. No room to move your work: the guest keeps it.', '已注册。空间不够，学习内容仍留在访客名下。'], // The storage is full.
+    'snack.signedIn': ['Signed in as {name}.', '已登录：{name}。'],
+    'snack.signedOut': ['Signed out. What you did stays on this device.', '已退出登录，内容留在这台设备上。'],
+    'snack.notSignedOut': ['Not signed out: your latest work could not be saved. The browser’s storage may be full.', '没有退出：最近的学习内容没能保存，可能是浏览器的存储空间满了。'], // The work is only in the open page. Somebody else’s must not take its place.
     'snack.fontSet': ['Reading font set to {f}.', '阅读字体已改为 {f}。'],
     'snack.generalOn': ['On: answers can include facts that are not in your sources.', '已开启：回答可能包含你资料里没有的内容。'],
     'snack.generalOff': ['Answers use only your sources.', '只根据你的资料回答。'],

@@ -1,6 +1,6 @@
 # Execution plan: bilingual study app
 
-Date: 17 December 2026. Amended on 19 December 2026, when the owner chose a new look, Broadsheet. It is in the web prototype. **The Android code still has the earlier Material look.** Amended again on 20 December 2026 after stage 1 of the second round (`docs/stages/stage-1.md`): type rule, checks, saved data and two learning rules.
+Date: 17 December 2026. Amended on 19 December 2026, when the owner chose a new look, Broadsheet. It is in the web prototype. **The Android code still has the earlier Material look.** Amended again on 20 December 2026 after stage 1 of the second round (`docs/stages/stage-1.md`): type rule, checks, saved data and two learning rules; and after stage 2 (`docs/stages/stage-2.md`): accounts, simulated on the device.
 Inputs: the aesthetic plan and the functional specification (both 16 Dec 2026, in `docs/source/`; the aesthetic plan was rewritten on 19 December 2026), and eight research reports in `docs/research/`:
 
 | No. | Report | Area code |
@@ -53,6 +53,7 @@ The layout instincts are right (4 dp grid, AI output beside the text), but four 
 | Part of the loop | Prototype behaviour | Research basis |
 |---|---|---|
 | First screen | "Today" as a front page: the first card due is the lead headline, with Start review under it; the other due cards follow in review order (checks first, then confused, then practice), each with its state and course. On wide windows a card opens beside this column, with Close to return. When all are done: "You're up to date" and Continue reading (changed on 19 Dec 2026) | PL 6.1–6.2 |
+| Accounts | Create account, Sign in, Sign out, and "Look around" (先看看) as a guest. A new device offers these on a first page, which comes again after signing out; otherwise they are in Settings. Nobody has to sign in. Accounts are simulated on the device and the app says so; "Forgot password?" and "Verify email" are there, marked "Not available", and tell why. Only a salted PBKDF2 hash of the password is kept. Each person has their own learning data; a new account takes along what was done as a guest, unless the student says no. The pages know accounts only through `Auth.repo` (`prototype/js/auth.js`), the one place where a server would come in | Owner, 19 Dec 2026 |
 | Navigation | Three words: at the bottom on phones, in the masthead from 600 dp up. Add and Settings are words in the masthead. None in the reader, a review, settings or the font comparison | LY-6, LY table 3 |
 | Reader | Phone and tablet portrait open on Original; tap a paragraph to reveal its translation below it. Wide screens open on Both, side by side only while each column keeps 20 em, else stacked. Untranslated pages offer "Translate page" | LY-2, LY-8, LY section 4 |
 | Translation layer | "AI translation" label once per page in Both; "Edited by you" with "Show AI original"; caution for formulas and low confidence; locked terms dotted-underlined; Chinese justified with a two-character indent | AI-4, AI-5, LY-15, EV item 6 |
@@ -65,13 +66,13 @@ The layout instincts are right (4 dp grid, AI output beside the text), but four 
 | Check without help | The same card page with help and sources hidden, a prompt that differs from the practised one, and "I don't remember" in place of the hint | LS T6–T8 |
 | Ask my materials | Cited answer from two passages; "Use general knowledge" off by default; a choice of scope | PL-4 |
 | Projects | Draft with claim check (status marker at the start of each sentence); "No evidence found" leads to Create open question · Search all my sources · Mark as my own argument; board with a column for each state and resolve-with-evidence | PL-1 |
-| Settings | Reading page, fonts and size; provider with API style, base URL, extra headers (`x-opencode-session`), key in protected storage, fast and strong model; never-send per course; session-record export | ST section 7 |
+| Settings | Reading page, fonts and size; provider with API style, base URL, extra headers (`x-opencode-session`), key (only typed here, the prototype does not save it), fast and strong model; never-send per course; session-record export | ST section 7 |
 | Compare two fonts | Replaces the one-minute test: two fonts, A B B A A B B A, rotated passages, a question after each, suggestion only at 3 of 4 rounds with no fewer correct answers; a run with any passage over 600 words per minute suggests nothing | EV item 3 |
-| Student test | "Test panel" in the harness bar, part "Student test", one version: four tasks in a fixed order, recognized when done and timed, success yes/partial/no, assists, VisAWI-S, difficulty, "what would you change", the AI-look question, severity-rated issues, JSON export. The owner's own data is put aside during a session and restored | EV item 5, AI section 8 |
+| Student test | "Test panel" in the harness bar, part "Student test", one version: four tasks in a fixed order, recognized when done and timed, success yes/partial/no, assists, VisAWI-S, difficulty, "what would you change", the AI-look question, severity-rated issues, JSON export. A session runs as a guest; the owner's account and data are put aside and restored | EV item 5, AI section 8 |
 | Checks and demo controls | The other two parts of the test panel. Checks: the logic checks, with their results. Demo controls: advance the sample course by a day, go back to 17 December, reset the sample data. The course's "today" is 17 December 2026 plus the days advanced, so a later check can be shown without waiting | Owner, 19 Dec 2026 |
-| Saved data | Everything is kept in this browser. When a new version adds fields or sample content, saved data gets them at load; nothing the student has is removed or replaced. Every submitted answer is kept as a record, and unfinished words move on to the next day | Owner, 19 Dec 2026 |
+| Saved data | Everything is kept in this browser, apart for each account and for the guest. Language, theme and reading settings belong to the device. When a new version adds fields or sample content, saved data gets them at load; nothing the student has is removed or replaced. Every submitted answer is kept as a record, and unfinished words move on to the next day | Owner, 19 Dec 2026 |
 
-**Known limits of the prototype:** text selection uses the browser's, not Android's; T9 (check due), T11 (dispute one graded item) and T12 (source changed) are not built (the student can only change the state by hand, which is logged); working without a connection is not simulated; Today has no place yet for items assigned to you, requests waiting for a connection or version changes; the grader is a keyword stand-in for the model grader; help, explanations and translations are prepared texts: every sample source has them, but a question the student types always gets the same answer; the device frames are drawn, not real.
+**Known limits of the prototype:** accounts protect nothing from a person who can open the browser's developer tools, because the learning data itself is not encrypted, so they separate the work of people who share a device and no more; they need a page from `localhost` or over https; text selection uses the browser's, not Android's; T9 (check due), T11 (dispute one graded item) and T12 (source changed) are not built (the student can only change the state by hand, which is logged); working without a connection is not simulated; Today has no place yet for items assigned to you, requests waiting for a connection or version changes; the grader is a keyword stand-in for the model grader; help, explanations and translations are prepared texts: every sample source has them, but a question the student types always gets the same answer; the device frames are drawn, not real.
 
 ---
 
@@ -94,7 +95,7 @@ The layout instincts are right (4 dp grid, AI output beside the text), but four 
 3. Ask, Explain and the reader's "Ask a question" reuse the one answer engine; questions from a reading selection start at the hint level.
 4. "No evidence found" in a claim check leads to an open question, a search of all sources, or "my own argument"; an open question is resolved by attaching evidence, which also attaches to the card.
 
-**Data model additions (PL-2):** Translation (with correction and edited-by-student flag), Annotation (color meaning per student), Practice item, Key point (stored and editable per card), Check prompt, Mastery event (the log behind every visible reason), Claim result, Open question, Device state, Offline request queue, Session record. Topic, prerequisite link, ink page, per-member mastery, and calculation or chart cards wait for later milestones.
+**Data model additions (PL-2):** Account (since 20 December 2026, simulated; every other object belongs to one account or to the guest), Translation (with correction and edited-by-student flag), Annotation (color meaning per student), Practice item, Key point (stored and editable per card), Check prompt, Mastery event (the log behind every visible reason), Claim result, Open question, Device state, Offline request queue, Session record. Topic, prerequisite link, ink page, per-member mastery, and calculation or chart cards wait for later milestones.
 
 ---
 
@@ -261,6 +262,7 @@ The specification was amended on 20 December 2026, with the changes marked, wher
 | Spec: mastery states and F2.1–F2.7 | T1–T12, retained after two unaided checks, help rule, closed-book teach-back with follow-up | LS section 7 |
 | Spec: navigation | Today, Library, Projects; Settings in the masthead | PL 6.1 |
 | Spec: shared data model | Section 3 additions | PL-2 |
+| Spec: "Not in version 1", shared data model, continuity between devices | Still no server of the team. Accounts exist, simulated on one device; signing in does not sync | Owner, 19 Dec 2026 |
 | Spec: provider settings | API style, extra headers, models URL per provider; OpenCode Go not the only provider | ST section 7 |
 | Spec: build stages | M0–M4 (section 8) and the revised acceptance path | PL section 8 |
 

@@ -156,7 +156,9 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 :is(.btn.text, .linkbtn):hover { text-decoration-thickness: 2px; }
 :is(.word, .btn.outlined, .btn.text, .linkbtn, .chip, .cg .cb, .tabs .tb, .nav button, .row, .li, .setrow, .mi, .fa):is(button, label):active { color: var(--primary); }
 /* Not available yet: the word stays in ink, and the edge is dashed, as on a source that is gone. */
-.btn[disabled] { pointer-events: none; background: transparent; color: var(--on-surface); outline: var(--hairline) dashed var(--outline); outline-offset: -1px; }
+.btn[disabled] { pointer-events: none; }
+.btn:is([disabled], [aria-disabled="true"], [aria-disabled="true"]:hover) { border-color: transparent; background: transparent; color: var(--on-surface); }
+.btn:is([disabled], [aria-disabled="true"]):not(:focus-visible) { outline: var(--hairline) dashed var(--outline); outline-offset: -1px; }
 /* The button that confirms a loss */
 .btn.danger { padding: 0 var(--s8); background: var(--error); color: var(--surface); font-weight: 700; }
 
@@ -204,7 +206,7 @@ span.chip { min-height: 32px; gap: var(--s2); font: var(--type-label-m); }
 /* Who wrote it: model output carries its role in a box, tappable for the details */
 .origin { display: inline-flex; align-items: center; gap: var(--s1); flex-wrap: wrap; }
 .tag { position: relative; display: inline-flex; align-items: center; min-height: 30px; padding: 0 var(--s2); border: var(--hairline) solid var(--outline); font: var(--type-label-m); white-space: nowrap; }
-.tag.edited { border-style: dashed; }
+.tag:is(.edited, .na) { border-style: dashed; }
 .tag.role::after { content: ''; position: absolute; inset: -10px -4px; }
 .linkbtn { position: relative; font: var(--type-label-m); padding: 4px 2px; }
 .linkbtn::after { content: ''; position: absolute; inset: -10px -4px; }
@@ -287,10 +289,14 @@ span.chip { min-height: 32px; gap: var(--s2); font: var(--type-label-m); }
 /* Supporting text and errors sit under the field, never in the placeholder (FC-10) */
 .tf .support { padding-top: var(--s1); font: var(--type-body-s); }
 .tf.error :is(input, textarea) { border: 2px solid var(--error); }
-.tf.error :is(label, .support) { color: var(--error); }
+.tf.error :is(label, .support:not(.hint)), .failed { color: var(--error); }
+/* A field with a word that belongs to it: show or hide a password */
+.tf .inrow { display: flex; gap: var(--s4); }
+.tf .inrow input { flex: 1; }
 
 /* A ballot box at the end of a row, which is its label: on is the box filled green with a tick */
 .sw { appearance: none; position: relative; width: 28px; height: 28px; margin: 10px 0 10px 10px; border: var(--hairline) solid var(--outline); cursor: pointer; flex: none; }
+.sw:disabled { border-style: dashed; cursor: default; }
 .sw:checked { background: var(--primary); border-color: var(--primary); }
 .sw:checked::after { content: ""; position: absolute; inset: 0; background: var(--on-primary); clip-path: polygon(17% 52%, 26% 43%, 42% 59%, 74% 26%, 83% 35%, 42% 77%); }
 
@@ -370,7 +376,7 @@ span.chip { min-height: 32px; gap: var(--s2); font: var(--type-label-m); }
   display: flex; align-items: center; gap: var(--s6); min-height: 56px;
   background: var(--surface); border-top: var(--heavy) solid var(--on-surface); font: var(--type-label-l);
 }
-.snack .stx { flex: 1; padding-block: var(--s3); }
+.snack .stx { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-block: var(--s3); }
 /* Over a scrim it is a piece of paper of its own, on a sheet it is as wide as the sheet, and it is
    never under a dialog. */
 .screen:has(.scrim) .snack { padding-inline: var(--s4); }

@@ -10,6 +10,7 @@
  *   await page.click('[data-act="start"]');       // a real mouse click at the element's centre
  *   await page.eval('document.title');
  *   page.errors;                                  // script errors, console errors, failed local files
+ *   page.logs;                                    // everything the page wrote to the console, as JSON
  *   page.dialogs;                                 // texts of alert() and confirm(), which are always accepted
  *   await page.shot('C:/…/out.png', '#screen');   // the page, or only this element
  *   await chrome.close(); site.close();
@@ -46,7 +47,8 @@ function findBrowser() {
 
 async function launch() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'study-browser-'));
-  const proc = spawn(findBrowser(), ['--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--remote-debugging-pipe', `--user-data-dir=${dir}`, 'about:blank'],
+  // plain.test is this computer under a name that the browser does not trust: a page over plain http.
+  const proc = spawn(findBrowser(), ['--headless=new', '--host-resolver-rules=MAP plain.test 127.0.0.1', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--remote-debugging-pipe', `--user-data-dir=${dir}`, 'about:blank'],
     { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const [, , , out, inp] = proc.stdio, pending = new Map(), pages = new Map();
   let id = 0, buf = Buffer.alloc(0), gone = false;
@@ -67,13 +69,14 @@ async function launch() {
   });
   proc.on('exit', () => { gone = true; for (const p of pending.values()) p.no(new Error('The browser has closed')); pending.clear(); });
 
-  async function page({ width = 1280, height = 800, dark = false, reducedMotion = false } = {}) {
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  // background: the page that is in front stays there, and this one draws nothing: use eval, not click.
+  async function page({ width = 1280, height = 800, dark = false, reducedMotion = false, background = false } = {}) {
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', background });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const cmd = (m, p) => send(m, p, sessionId);
-    const errors = [], dialogs = [], loaded = [];
+    const errors = [], logs = [], dialogs = [], loaded = [];
     const P = {
-      errors, dialogs, cmd, wait,
+      errors, logs, dialogs, cmd, wait,
       size: (w, h) => cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }),
       media: (d, rm) => cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: d ? 'dark' : 'light' }, { name: 'prefers-reduced-motion', value: rm ? 'reduce' : 'no-preference' }] }),
       async goto(url) { const done = new Promise((r) => loaded.push(r)); await cmd('Page.navigate', { url }); await Promise.race([done, wait(15000)]); },
@@ -144,6 +147,7 @@ async function launch() {
       if (method === 'Page.loadEventFired') loaded.splice(0).forEach((r) => r());
       if (method === 'Page.javascriptDialogOpening') { dialogs.push(p.message); cmd('Page.handleJavaScriptDialog', { accept: true }); }
       if (method === 'Runtime.exceptionThrown') errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text);
+      if (method === 'Runtime.consoleAPICalled') logs.push(JSON.stringify(p.args));
       if (method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'warning')) errors.push(p.type + ': ' + p.args.map((a) => a.value ?? a.description).join(' '));
       if (method === 'Network.responseReceived' && p.response.status >= 400 && p.response.url.startsWith('http://127.0.0.1') && !p.response.url.endsWith('favicon.ico')) errors.push(`${p.response.status} ${p.response.url}`);
     });

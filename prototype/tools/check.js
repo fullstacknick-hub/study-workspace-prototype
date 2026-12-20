@@ -12,7 +12,8 @@ const read = async (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 // Loads the scripts of index.html that need no page: all before screens.js, in their order.
 async function load() {
-  const html = await read('index.html'), world = { console };
+  // What a browser has and a bare context lacks; auth.js needs it.
+  const html = await read('index.html'), world = { console, crypto: require('crypto').webcrypto, TextEncoder };
   world.window = world;
   vm.createContext(world);
   for (const [, file] of html.slice(0, html.indexOf('js/screens.js')).matchAll(/<script src="(js\/[^"?]+)/g)) vm.runInContext(await read(file), world, { filename: file });

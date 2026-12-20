@@ -15,6 +15,8 @@ module.exports = async function journeys(J) {
   const look = async (where) => { await rested(); const f = await scan(); ensure(!f.length, `${where}:\n${f.join('\n')}`); };
   const write = async (text, button = 'rv-submit') => { await page.fill('#appbody .rvw', text); await click(button); await page.until('!document.querySelector("#appbody .rvw")'); };
 
+  // What the app exports is put into the list FILES of the page, not downloaded.
+  const catchFiles = () => E(() => { window.FILES = []; URL.createObjectURL = (blob) => { blob.text().then((x) => FILES.push(x)); return 'about:blank#'; }; HTMLAnchorElement.prototype.click = () => {}; });
   // Opens a part of the test panel.
   const part = async (id) => { if (await E(() => document.getElementById('tpanel').hidden)) await page.click('#test-toggle'); await page.click('#p-' + id); };
 
@@ -289,8 +291,7 @@ module.exports = async function journeys(J) {
     await click('resolve'); await click('close-snack'); equal(await open(), o - 1, 'open questions after one was resolved');
     // Settings.
     await click('back'); await click('go', '[data-to="settings"]'); await page.click('#appbody .setrow:has([data-course="stat"])');
-    await E(() => { window.FILES = []; URL.createObjectURL = (blob) => { blob.text().then((x) => FILES.push(x)); return 'about:blank#'; }; HTMLAnchorElement.prototype.click = () => {}; });
-    await click('export-sessions'); await page.until('FILES.length');
+    await catchFiles(); await click('export-sessions'); await page.until('FILES.length');
     ensure(await E(() => JSON.parse(FILES[0]).sessions.some((s) => s.text === 'Because there are other goods')), 'the attempt is not in the exported records');
     await page.reload(); equal(await E(() => S.data.courses[1].neverSend), true, 'a course that is never sent, after a reload');
     await click('reset'); await click('do-reset');
@@ -328,6 +329,7 @@ module.exports = async function journeys(J) {
       d.notes.push({ id: 'n1', passageId: 'p1', text: 'My own note', date: '2026-12-17' });
       d.cards.push({ id: 'c11', courseId: 'econ', type: 'question', text: 'My own question', note: '', anchors: ['p4'], state: 'confused', origin: 'student', due: '2026-12-17', ladderKey: 'line', history: [] });
       d.glossary.push({ id: 'g13', term: 'skewed', translation: '偏态', definition: '', field: 'Economics', anchors: ['p-st6'], locked: true });
+      App.holdSaves(true); localStorage.clear(); // that version knew no guest
       localStorage.setItem('studyproto.v6', JSON.stringify({ dev: 'phone', theme: 'light', lang: 'en', reading: { size: 21 }, data: d, route: { name: 'library', tab: 'glossary' } }));
     });
     await page.reload();
@@ -336,6 +338,200 @@ module.exports = async function journeys(J) {
     ensure(await E(() => document.getElementById('appbody').innerText.includes('My own question')), 'the student’s card is not in the library');
     await click('open-card', '[data-card="c2"]'); equal(await E(() => document.querySelector('#appbody .rvw').value), 'Half an answer', 'the answer that was not finished');
     equal(await E(() => [S.data.notes[0].text, S.data.sessions]), ['My own note', []], 'the note, and a collection that is new');
+  });
+
+  // ---------- accounts ----------
+  // With letters that look different in an address, in JSON and in base64.
+  const ANN = { name: 'Änne <A> “7”', email: 'anne@example.org', password: 'Gehört/mir allein 7' };
+  const BO = { name: 'Bo', email: 'bo@example.org', password: 'ganz & gar Bos' };
+  // The places where this text can be read, as it is or in a usual encoding. Not the fields on the page:
+  // what is typed has to stand there.
+  const places = (text) => E(async (word, logs) => {
+    const bytes = [...new TextEncoder().encode(word)], forms = [word, JSON.stringify(word).slice(1, -1), UI.esc(word), encodeURIComponent(word), new URLSearchParams({ x: word }).toString().slice(2), btoa(String.fromCharCode(...bytes)).replace(/=+$/, ''), bytes.map((b) => b.toString(16).padStart(2, '0')).join('')];
+    const all = {
+      'what is stored': [...Object.entries(localStorage), ...Object.entries(sessionStorage), document.cookie, ...(await indexedDB.databases()).map((d) => d.name)].join('\n'),
+      'the app’s state': JSON.stringify(S), 'the events': JSON.stringify(S.events), 'the page': document.documentElement.outerHTML, 'the console': logs,
+      'an address': [location.href, document.referrer, JSON.stringify(history.state), ...performance.getEntries().map((e) => e.name)].join('\n'),
+    };
+    return Object.keys(all).filter((k) => forms.some((f) => all[k].toLowerCase().includes(f.toLowerCase())));
+  }, text, page.logs.join('\n'));
+  const secret = async (when, ...words) => { for (const w of words) equal(await places(w), [], `where the password can be read ${when}`); };
+  const who = () => E(() => [S.route.name, S.user.guest ? 'guest' : S.user.email]);
+  const tx = (key, params) => E((k, p) => t(k, p), key, params);
+  const said = () => E(() => document.querySelector('.snack .stx').textContent);
+  const stored = () => E(() => Object.entries(localStorage).sort());
+  // The learning data that is told apart: an unfinished answer to the first card.
+  const toCard = () => page.click('#start-review');
+  const fromCard = async () => click((await here()).route === 'card' ? 'back' : 'close-pane'); // on wide windows the card stands beside Today
+  const writes = async (text) => { await toCard(); await page.fill('#appbody .rvw', text); await page.wait(450); await fromCard(); }; // persistSoon waits 400 ms
+  const reads = async () => { await toCard(); const v = await E(() => document.querySelector('#appbody .rvw').value); await fromCard(); return v; };
+  const form = async (to) => { if ((await here()).route !== 'welcome') await click('go', '[data-to="settings"]'); await click('go', `[data-to="${to}"]`); };
+  const fillIn = async (fields) => { for (const [id, text] of Object.entries(fields)) await page.fill('#' + id, text); };
+  const inside = (email) => page.until((e) => S.user.email === e && S.route.name === 'today', 15000, email);
+  const register = async ({ name, email, password }) => { await form('signup'); await fillIn({ 'up-name': name, 'up-email': email, 'up-password': password }); await click('sign-up'); await inside(email); };
+  const signIn = async ({ email, password }) => { await form('signin'); await fillIn({ 'in-email': email, 'in-password': password }); await page.key('Enter'); await inside(email); };
+  const press = async (...devices) => { for (const d of devices) await page.click(`#hbar [data-dev="${d}"]`); };
+  const signOut = async () => { await click('go', '[data-to="settings"]'); await click('sign-out'); equal(await who(), ['welcome', 'guest'], 'after signing out'); };
+  // A device that nobody has used. held, so nothing is written back while the page closes.
+  const newDevice = async () => { await E(() => { App.holdSaves(true); localStorage.clear(); }); await page.reload(); };
+
+  // The demo notice on the open page, and what belongs to the device, whoever uses it.
+  const notice = async (where) => ensure((await E(() => document.getElementById('appbody').innerText)).includes(await tx('acc.demo')), 'no demo notice ' + where);
+  const same = async (dev, ...look) => equal(await E(() => [S.dev, S.lang, S.theme]), [dev, ...look], 'size, language and theme after another person came in');
+  const filledBy = () => E(() => [...document.querySelectorAll('#appbody input:not([type="checkbox"])')].map((e) => e.autocomplete));
+  // Fills the storage to the last character.
+  const fill = () => E(() => { for (let n = 1 << 23, s = ''; n; ) { try { localStorage.setItem('fill', s + 'x'.repeat(n)); s += 'x'.repeat(n); } catch { n >>= 1; } } });
+  const empty = () => E(() => localStorage.removeItem('fill'));
+  // The next answer of this method of Auth.repo waits until GO() is called.
+  const slow = (call) => E((name) => { const repo = Auth.repo; Auth.repo = { ...repo, [name]: async (...args) => { await new Promise((go) => { window.GO = go; }); return repo[name](...args); } }; }, call);
+
+  for (const [dev, lang, theme, motion] of [['phone', 'zh', 'light', 'full'], ['tabletp', 'en', 'dark', 'reduced'], ['tablet', 'zh', 'light', 'reduced']]) {
+    await check('account', `${dev}, ${lang}: look around, create an account, take the work along, sign out, sign in; the password is nowhere`, async () => {
+      await newDevice(); await setUp(dev, lang, theme, motion); await page.reload();
+      equal(await who(), ['welcome', 'guest'], 'a new device, also after a reload'); await look('the first page'); await notice('on the first page');
+      await click('look-around'); await page.reload();
+      equal(await who(), ['today', 'guest'], 'the choice to look around, after a reload');
+      await writes('Written as a guest');
+      // Every fault is named at its field. What was typed stays.
+      await form('signup'); await notice('beside the form'); equal(await filledBy(), ['name', 'email', 'new-password'], 'autocomplete of the new account');
+      await fillIn({ 'up-name': ANN.name, 'up-email': ANN.email, 'up-password': 'short' }); await page.key('Enter');
+      equal(await E(() => [...document.querySelectorAll('#appbody [aria-invalid]')].map((e) => [e.id, e.value, e.getAttribute('aria-describedby'), e === document.activeElement])), [['up-password', 'short', 'up-password-sup up-password-hint', true]], 'a password that is too short'); await look('the form with a fault');
+      // Another size of the device keeps the fault and what was typed, and the cursor in the address.
+      await page.fill('#up-email', 'x@example.org'); await E(() => { const e = document.getElementById('up-email'); e.setSelectionRange(1, 1); App.render(); }); await page.type('y');
+      equal(await E(() => document.getElementById('up-email').value), 'xy@example.org', 'typing after a render'); await page.fill('#up-email', ANN.email);
+      await press(dev === 'phone' ? 'tablet' : 'phone', dev); equal(await E(() => [...document.querySelectorAll('#appbody [aria-invalid]')].map((e) => e.id)), ['up-password'], 'the fault after another size'); await page.fill('#up-password', ANN.password);
+      const field = () => E(() => { const e = document.getElementById('up-password'); return [e.type, e.value, document.getElementById('up-name').value]; });
+      await click('acc-show'); equal(await field(), ['text', ANN.password, ANN.name], 'the password, shown'); await secret('while it is typed', ANN.password); await click('acc-show');
+      await press('window', dev);
+      equal(await field(), ['password', ANN.password, ANN.name], 'the form after the page was drawn anew');
+      await secret('before it is sent', ANN.password);
+      await click('sign-up'); await secret('while it is checked', ANN.password); await inside(ANN.email);
+      equal(await said(), await tx('snack.signedUpTook'), 'what the app says'); await same(dev, lang, theme); equal(await reads(), 'Written as a guest', 'the guest’s words in the account');
+      equal((await stored()).map(([k]) => k.replace(/u-\w{16}$/, 'u-')), ['studyproto.accounts.v1', 'studyproto.motion', 'studyproto.v6', 'studyproto.v6.u-'], 'the keys: nothing is left under the guest');
+      await page.reload(); equal(await who(), ['today', ANN.email], 'after a reload'); equal(await reads(), 'Written as a guest', 'the words after a reload');
+      await click('go', '[data-to="settings"]');
+      equal(await places(ANN.name), ['what is stored', 'the app’s state', 'the page'], 'where the name can be read (the search has to find what is there)');
+      await notice('in Settings');
+      // What a demo account does not have says why, and hands the focus back.
+      await click('acc-verify'); ensure((await E(() => document.getElementById('overlay').innerText)).includes(await tx('acc.verifyText')), 'no reason is given'); await look('the reason'); await close();
+      equal(await E(() => document.activeElement.dataset.act), 'acc-verify', 'the focus after the reason');
+      await catchFiles(); await click('export-sessions'); await page.until('FILES.length');
+      await click('sign-out'); equal([await who(), await said()], [['welcome', 'guest'], await tx('snack.signedOut')], 'after signing out'); await same(dev, lang, theme); await look('the first page after signing out');
+      await click('look-around'); equal(await reads(), '', 'what the next guest sees');
+      // A wrong password and an unknown email: the same words, and nothing tells them apart.
+      await form('signin'); await notice('beside the form'); equal(await filledBy(), ['username', 'current-password'], 'autocomplete of signing in');
+      const refused = async (email, password) => { await fillIn({ 'in-email': email, 'in-password': password }); await click('sign-in'); await page.until('document.querySelector("#in-password-sup") && !document.querySelector("form[aria-busy=true]")', 15000); return E(() => [document.getElementById('appbody').innerText, document.getElementById('in-password').value, document.activeElement.id, S.user.guest]); };
+      const wrong = await refused(ANN.email, 'Gehört/dir allein 7');
+      equal(wrong.slice(1), ['Gehört/dir allein 7', 'in-password', true], 'after a wrong password'); ensure(wrong[0].includes(await tx('acc.errWrong')), 'a wrong password is not named');
+      equal((await refused('nobody@example.org', ANN.password))[0], wrong[0], 'the page after an unknown email');
+      await click('acc-forgot'); ensure((await E(() => document.getElementById('overlay').innerText)).includes(await tx('acc.forgotText')), 'no reason is given'); await close();
+      equal(await E(() => document.getElementById('in-password-sup').textContent), await tx('acc.errWrong'), 'the fault after the sheet');
+      await page.fill('#in-email', ' ANNE@Example.org'); equal(await E(() => document.getElementById('in-password').value), ANN.password, 'the password after the sheet'); await page.key('Enter'); await inside(ANN.email);
+      equal(await said(), await tx('snack.signedIn', { name: ANN.name }), 'what the app says'); equal(await reads(), 'Written as a guest', 'the words after signing in again');
+      await secret('at the end', ANN.password, 'Gehört/dir allein 7');
+      const file = await E(() => FILES.join()); ensure(file.includes('"sessions"') && ![ANN.password, ANN.email, ANN.name].some((x) => file.includes(x)), 'the exported records hold more than the records');
+    });
+  }
+  await check('account', 'two accounts and the guest on one device: each sees only what is their own, also after a reset', async () => {
+    await newDevice(); await setUp('tablet', 'en'); await click('look-around');
+    await writes('The guest’s');
+    await form('signup'); await page.click('[data-k="take"]'); await fillIn({ 'up-name': ANN.name, 'up-email': ANN.email, 'up-password': ANN.password }); await click('sign-up'); await inside(ANN.email);
+    equal([await said(), await reads()], [await tx('snack.signedUp'), ''], 'an account that takes nothing along'); await writes('Anne’s');
+    await signOut(); await click('look-around'); equal(await reads(), 'The guest’s', 'the guest after Anne');
+    // Her email has an account, whatever its capitals.
+    await form('signup'); await page.click('[data-k="take"]'); await fillIn({ 'up-name': BO.name, 'up-email': 'Anne@EXAMPLE.org', 'up-password': BO.password }); await click('sign-up'); await page.until('document.querySelector("#up-email-sup")', 15000);
+    equal(await E(() => [document.getElementById('up-email-sup').textContent, document.querySelector('[data-k="take"]').checked, document.getElementById('up-password').value]), [await tx('acc.errTaken'), false, BO.password], 'an email that is taken');
+    await page.fill('#up-email', BO.email); await page.key('Enter'); await inside(BO.email);
+    equal(await reads(), '', 'Bo at first'); await writes('Bo’s'); await page.reload(); equal([await who(), await reads()], [['today', BO.email], 'Bo’s'], 'Bo after a reload');
+    const others = async () => (await stored()).filter(([k]) => k !== 'studyproto.v6').map(([k, v]) => [k, v.includes('Bo’s') ? 'Bo’s' : v]);
+    const before = await others();
+    await part('demo'); await page.click('#d-reset'); await page.until('!S.data.review.c2'); await page.wait(50);
+    const after = await others(), changed = before.filter(([k, v], i) => after[i][1] !== v);
+    equal([before.length, after.length, changed.map(([, v]) => v)], [5, 5, ['Bo’s']], 'what a reset of Bo’s data changed on the device');
+    await signOut(); await signIn(ANN); equal(await reads(), 'Anne’s', 'Anne after Bo'); await signOut(); await click('look-around'); equal(await reads(), 'The guest’s', 'the guest at the end');
+    await secret('at the end', ANN.password, BO.password);
+  });
+  await check('account', 'with the storage full nobody else comes in, because the newest work is only in the page', async () => {
+    await setUp('phone', 'zh'); await register(ANN); await writes('Saved'); await fill(); await writes('Newer, and longer than what is saved');
+    await click('go', '[data-to="settings"]'); await click('sign-out');
+    equal([await who(), await said()], [['settings', ANN.email], await tx('snack.notSignedOut')], 'signing out'); await click('back'); equal(await reads(), 'Newer, and longer than what is saved', 'Anne’s words');
+    await empty(); await signOut(); await click('look-around'); await writes('Guest'); await fill(); await writes('The guest’s newer words');
+    await form('signin'); await fillIn({ 'in-email': ANN.email, 'in-password': ANN.password }); await page.key('Enter'); await page.until('document.getElementById("acc-failed")', 15000);
+    equal([await who(), await E(() => [document.getElementById('acc-failed').textContent, document.getElementById('in-password').value, JSON.parse(localStorage.getItem(Auth.KEY)).session])], [['signin', 'guest'], [await tx('acc.errSave'), ANN.password, null]], 'signing in');
+    await empty(); await page.click('#in-password'); await page.key('Enter'); await inside(ANN.email); equal(await reads(), 'Newer, and longer than what is saved', 'Anne’s words at the end');
+    await signOut(); equal(await E(() => document.getElementById('appbody').innerText.includes(t('acc.leadGuest'))), true, 'the first page names the guest’s work'); await click('look-around'); equal(await reads(), 'The guest’s newer words', 'the guest’s words at the end');
+  });
+  await check('account', 'who leaves a form while it is checked stays who they are, and the next form is free', async () => {
+    await setUp('phone', 'en'); await register(ANN); await signOut(); await click('look-around');
+    const sent = async (password) => { await form('signin'); await fillIn({ 'in-email': ANN.email, 'in-password': password }); await slow('login'); await click('sign-in'); equal(await E(() => document.querySelector('form').getAttribute('aria-busy')), 'true', 'the form at work'); };
+    const free = () => E(() => [S.route.name, S.user.guest, document.querySelector('form').getAttribute('aria-busy'), document.querySelectorAll('#appbody :is([readonly], .failed, [aria-invalid])').length]);
+    await sent(ANN.password); await click('go', '[data-to="signup"]'); equal(await free(), ['signup', true, 'false', 0], 'the other form');
+    await E(() => GO()); await page.wait(600); equal([await free(), await E(() => JSON.parse(localStorage.getItem(Auth.KEY)).session)], [['signup', true, 'false', 0], null], 'after the answer');
+    await page.reload(); await E(() => App.go('today'));
+    await sent('a wrong password'); await click('back'); await click('go', '[data-to="signin"]'); await E(() => GO()); await page.wait(600); equal(await free(), ['signin', true, 'false', 0], 'the same form, opened again');
+    // The switch does not answer any more either: what it said when the form was sent counts.
+    await page.reload(); await E(() => App.go('today')); await writes('Mine'); await form('signup'); await fillIn({ 'up-name': BO.name, 'up-email': BO.email, 'up-password': BO.password }); await slow('register'); await click('sign-up');
+    equal(await E(() => document.querySelector('[data-k="take"]').disabled), true, 'the switch while the account is made');
+    await part('student'); await page.click('#t-start'); await E(() => GO()); await page.wait(600); await page.click('#t-stop');
+    equal([await E(() => [S.user.guest, JSON.parse(localStorage.getItem(Auth.KEY)).users.length]), await E(() => Object.values(S.data.review).map((r) => r.text))], [[true, 1], ['Mine']], 'a student test that starts meanwhile');
+  });
+  await check('account', 'two tabs: what is saved in one comes into the other before that one saves, and so does who uses the app', async () => {
+    await setUp('tablet', 'en'); const tab = await J.tab();
+    const theirs = () => tab.eval(() => [S.user.guest ? 'guest' : S.user.email, Object.values(S.data.review).map((r) => r.text).join()]);
+    const both = async (want, what) => { await tab.until((x) => !!window.S && !!S.user && JSON.stringify([S.user.guest ? 'guest' : S.user.email, Object.values(S.data.review).map((r) => r.text).join()]) === x, 8000, JSON.stringify(want)).catch(() => {}); equal(await theirs(), want, what); };
+    try {
+      await tab.goto(J.site); await writes('The guest’s'); await both(['guest', 'The guest’s'], 'the other tab after the guest wrote');
+      await tab.eval(() => { App.go('library', { tab: 'cards' }); }); await writes('Newer'); await both(['guest', 'Newer'], 'the other tab after more words'); equal(await tab.eval('S.route.name'), 'library', 'its page');
+      await register(ANN); await both([ANN.email, 'Newer'], 'the other tab after the work moved to an account');
+      await tab.eval(() => { document.querySelector('[data-theme="dark"]').click(); }); await page.wait(200); equal(await E(() => localStorage.getItem('studyproto.v6.guest')), null, 'what the guest has');
+      await writes('Newest'); await tab.until('Object.values(S.data.review)[0].text === "Newest"');
+      await tab.eval(() => { App.go('settings'); document.querySelector('[data-act="sign-out"]').click(); });
+      await page.until('window.S && S.user && S.user.guest && S.route.name !== "settings"'); await page.until('!!document.querySelector("#appbody [data-act]")');
+      equal([await E('S.user.guest'), await E(() => Object.values(JSON.parse(Object.entries(localStorage).find(([k]) => k.startsWith('studyproto.v6.u-'))[1]).data.review)[0].text)], [true, 'Newest'], 'this tab after the other one signed out');
+      equal(tab.errors, [], 'errors in the other tab');
+    } finally { await tab.close(); }
+  });
+  await check('account', 'a repository that is slow to say who it is, and then fails: the app starts as the guest and says why', async () => {
+    const { identifier } = await page.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `let held; Object.defineProperty(window, 'Auth', { get: () => held, set(a) { held = a; a.repo.current = () => new Promise((ok) => { window.GO = () => ok({ ok: false, error: 'acc.errOther' }); }); } });` });
+    try {
+      await page.reload(); await press('tabletp', 'phone'); await page.size(1400, 1480); equal(await E(() => S.user), null, 'before the answer');
+      await E(() => GO()); await page.until('!!document.querySelector(".snack")');
+      equal([await who(), await said()], [['today', 'guest'], await tx('acc.errOther')], 'after the answer'); await press('tabletp'); equal(await E(() => S.dev), 'tabletp', 'the bar');
+    } finally { await page.cmd('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await page.reload(); }
+  });
+  await check('account', 'a student test while somebody is signed in: a participant’s account is gone with the session, the owner’s comes back', async () => {
+    await setUp('phone', 'en'); await register(ANN); await writes('Anne’s'); const before = await stored();
+    await part('student'); await page.click('#t-start');
+    equal([await who(), await reads()], [['today', 'guest'], ''], 'a session starts as the guest, on the sample course');
+    await writes('The participant’s'); await register(BO); equal(await reads(), 'The participant’s', 'the participant’s words in the new account');
+    equal(await stored(), before, 'what is stored during the session'); await secret('during the session', BO.password);
+    await page.reload(); equal([await who(), await reads()], [['today', ANN.email], 'Anne’s'], 'after a reload in the middle of a session');
+    // The same once more, to the end: what is saved and exported of the session.
+    await part('student'); await page.click('#t-start'); await register(BO);
+    for (let i = 0; i < 4; i++) await page.click('#t-giveup');
+    for (const n of ['v1', 'v2', 'v3', 'v4', 'diff']) await page.click(`.likert label:has([name="${n}"][value="4"])`);
+    await page.click('#t-submit'); await catchFiles(); await page.click('#t-export'); await page.until('FILES.length');
+    equal([await who(), await reads()], [['today', ANN.email], 'Anne’s'], 'the owner after the session');
+    const file = await E(() => FILES.join()); ensure(file.includes('visawi') && ![BO.name + '"', BO.email, BO.password, ANN.email].some((x) => file.includes(x)), 'the exported results name an account');
+    equal((await stored()).filter(([k]) => !/tests|v6/.test(k)), before.filter(([k]) => !/v6/.test(k)), 'the accounts on the device'); await secret('after the session', ANN.password, BO.password);
+  });
+  await check('account', 'over plain http and with blocked storage there is no account and no form for a password; the guest goes on', async () => {
+    const noForm = async (why) => {
+      equal(await who(), ['welcome', 'guest'], 'the first page');
+      await page.click('[data-act="acc-closed"]'); equal(await who(), ['welcome', 'guest'], 'after a choice that cannot work');
+      equal(await E((k) => document.getElementById('acc-why').textContent === t(k), why), true, 'the reason on the first page');
+      await click('look-around'); await writes('A guest’s');
+      await E(() => App.go('signin')); equal(await E(() => document.querySelectorAll('#appbody input').length), 0, 'fields');
+      await click('look-around'); equal([await who(), await reads()], [['today', 'guest'], 'A guest’s'], 'the guest goes on');
+    };
+    await page.cmd('Network.setBlockedURLs', { urls: ['*//fonts.*'] }); // another address loads them all again, which takes long
+    try {
+      await page.goto(J.site.replace('127.0.0.1', 'plain.test')); await setUp('phone', 'zh');
+      equal(await E(() => [isSecureContext, typeof crypto.subtle]), [false, 'undefined'], 'a page over plain http'); await noForm('acc.noCrypto');
+      await page.reload(); equal(await reads(), 'A guest’s', 'the guest’s words after a reload');
+    } finally { await page.cmd('Network.setBlockedURLs', { urls: [] }); await page.goto(J.site); }
+    const { identifier } = await page.cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });' });
+    try { await page.reload(); await setUp('tablet', 'en'); await noForm('acc.noStorage'); } finally { await page.cmd('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await page.reload(); }
   });
 
   // ---------- the test panel ----------
@@ -391,7 +587,7 @@ module.exports = async function journeys(J) {
     await page.until('document.querySelector("#rs")');
     await page.click('#rs [data-pid="p3"]');
     equal(await task(), 'Participant 1: task 2 of 4', 'after task 1');
-    equal(await E(() => JSON.parse(localStorage.getItem('studyproto.v6')).data.cards[0].note), 'The owner’s note', 'what is stored during the session');
+    equal(await E(() => JSON.parse(localStorage.getItem('studyproto.v6.guest')).data.cards[0].note), 'The owner’s note', 'what is stored during the session');
     await hintOf('p4');
     equal(await task(), 'Participant 1: task 3 of 4', 'after task 2');
     await close(); await page.click('#rs [data-pid="p7"]');

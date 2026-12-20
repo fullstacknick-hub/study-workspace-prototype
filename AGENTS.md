@@ -77,9 +77,10 @@ Classic scripts that share globals, in the order of `index.html`. Those before `
 | `data.js`, `content-zh.js`, `samples.js` | The sample course, its Chinese, sample answers |
 | `i18n.js`, `ui.js` | Strings and dates; small drawing helpers |
 | `domain.js`, `grade.js` | Learning rules, schedule, arithmetic; grading of an answer |
-| `store.js` | Saved data: the day, ids, migration |
+| `store.js` | Saved data: the day, ids, migration, and the place of each person's data |
+| `auth.js` | Accounts: `Auth.repo`, simulated on this device |
 | `checks.js` | The logic checks |
-| `screens.js`, `review.js` | Pages, sheets and actions; the card page |
+| `screens.js`, `review.js`, `account.js` | Pages, sheets and actions; the card page; the first page, Create account, Sign in |
 | `app.js`, `motion.js` | State, rendering, history, saving; the motions |
 | `test.js` | The test panel, and the command of the checks |
 
@@ -96,7 +97,12 @@ Classic scripts that share globals, in the order of `index.html`. Those before `
 
 What a student has is never lost or overwritten.
 
-- It is in `localStorage` under `studyproto.v6`. Save only through `App.persist()` or `App.persistSoon()`.
+- It is in `localStorage`. `studyproto.v6` holds what belongs to the device: language, theme, reading settings. `studyproto.v6.<user id>` holds the learning data of one person; without an account that is `guest`. Save only through `App.persist()` or `App.persistSoon()`.
+- Accounts are apart from it, under `studyproto.accounts.v1`. The pages use only `Auth.repo` (its header gives the interface), so a server can replace it. Another person comes in through `App.enter`, and only after `App.persist()` said yes: when the storage is full, the open page holds the only copy of the newest work.
+- Two tabs can be open. What one saves, the other takes over before it saves again (`follow` in `app.js`), and it follows who signs in or out.
+- A password is in its input field and nowhere else: not in `S`, the markup, a log, an export or an address. Only a salted PBKDF2 hash is stored. Such a field has `data-secret`. Without WebCrypto there are no accounts; never fall back to something weaker.
+- A student test runs as the guest, on data and accounts that are not kept (`App.holdSaves`). It replaces `Auth.repo` too, so ask for `Auth.repo` each time and keep no copy of it.
+- A browser with nothing saved starts on the page `welcome`. A script that clears the storage goes past it with `App.resetData()`.
 - `Store.migrate` runs at every load. It fills in from `data.js`: a new collection, a new field at any depth of a record that has an `id`, and a new sample record (card, source, passage …). What the student deleted stays deleted.
 - It cannot see a new item in a list inside a record (a member of a project), or a new field in a list without ids (the sentences of a draft). These, and every change that a default cannot express, are a new function at the end of `STEPS` in `store.js`. Old steps stay.
 - To clear a field, set it to `null`. A deleted field is filled in again.
@@ -116,7 +122,7 @@ jwebserver -b 127.0.0.1 -p 5173 -d prototype
 node prototype/js/test.js
 ```
 
-Any static server does. The checks need Node 18 or later and Chrome or Edge, and take about three minutes; `README.md` lists the options. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
+Any static server does. The checks need Node 18 or later and Chrome or Edge, and take five to six minutes; `README.md` lists the options. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
 
 Before every commit:
 

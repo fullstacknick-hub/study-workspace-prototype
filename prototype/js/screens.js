@@ -125,7 +125,9 @@
   // Typed field values live in S.ui.form, so a re-render (sheet resize, a control nearby)
   // never erases them. Keys starting with "r:" belong to the open result and reset with it.
   const F = (k, d = '') => (S.ui.form && k in S.ui.form ? S.ui.form[k] : d);
-  const clearResultForm = () => { S.ui.ferr = null; if (S.ui.form) Object.keys(S.ui.form).forEach((k) => { if (k.startsWith('r:')) delete S.ui.form[k]; }); };
+  // So does a fault of its fields; one of the page below stays.
+  const below = (id) => { const el = document.getElementById(id); return !!el && !el.closest('#overlay, .pane2'); };
+  const clearResultForm = () => { S.ui.ferr = Object.fromEntries(Object.entries(S.ui.ferr || {}).filter(([id]) => below(id))); if (S.ui.form) Object.keys(S.ui.form).forEach((k) => { if (k.startsWith('r:')) delete S.ui.form[k]; }); };
   // Inline field validation (FC-10): S.ui.ferr maps a field id to its message (an i18n key). The field
   // shows the error state and supporting text; typing clears it in place.
   const ferr = (id) => (S.ui.ferr || {})[id] || '';
@@ -759,7 +761,8 @@
   // SETTINGS, FONT TEST
   // =====================================================================
   const defaultUrl = (style) => `https://opencode.ai/inference/go/${style === 'anthropic' ? 'anthropic' : 'openai'}/v1`;
-  const provider = () => (S.data.provider = Object.assign({ name: 'OpenCode Go', style: 'openai-chat', url: '', headers: 'x-opencode-session: (new id per conversation)' }, S.data.provider || {}));
+  const provider = () => Object.assign({ name: 'OpenCode Go', style: 'openai-chat', url: '', headers: 'x-opencode-session: (new id per conversation)' }, S.data.provider);
+  const setProvider = (values) => { S.data.provider = Object.assign(provider(), values); };
   function settingsScreen() {
     // Provider settings are kept (S.data.provider) as they are typed; the key is not stored
     // by the prototype. The base URL follows the API style until the student edits it.
@@ -768,6 +771,7 @@
     const go = (act, name, sub, attrs = '', end = '') => `<button class="setrow" data-act="${act}" ${attrs}><span class="body"><span class="t-bl">${name}</span><span>${sub}</span></span>${end}</button>`;
     const styles = [['openai-chat', 'Chat', 'OpenAI Chat Completions'], ['openai-resp', 'Responses', 'OpenAI Responses API'], ['anthropic', 'Anthropic', 'Anthropic Messages API']];
     return shell(`${topbar({ title: t('set.title') })}<div class="scroll" data-keep-scroll="settings"><div class="listing">
+      ${Account.settings()}
       ${group(t('set.reading'), '', go('reading-settings', t('set.pageFonts'), [en(S.reading.fontLatin), en(S.reading.fontCjk), t('set.textSize', { n: S.reading.size })].join(SEP))
         + go('go', t('set.compare'), t('set.compareSub'), 'data-to="fonttest"'))}
       ${group(t('set.provider'), '', `<div class="form">
@@ -924,7 +928,8 @@
         h += `<div class="scrim" data-act="close"></div><section class="dialog" role="dialog" aria-modal="true" aria-label="${esc(label)}" data-mk="dialog" data-m="level" data-keep-scroll="dialog:${esc(r.kind)}">${resultView(r)}${own ? '' : `<div class="acts"><button class="btn text" data-act="close">${t('common.close')}</button></div>`}</section>`;
       } else {
         // Standard bottom sheet: no scrim, partial height first, the source quote pinned on top.
-        // Decisions open as modal sheets: a scrim, and taps outside only dismiss.
+        // Decisions open as modal sheets: a scrim, and taps outside only dismiss. A short one shows all
+        // it has, so it offers no larger size.
         const quote = r.text || (r.pid && P(r.pid) ? P(r.pid).text : '');
         const view = resultView(r);
         // Without a quote, the result's title moves into the header row, beside the two words that
@@ -934,7 +939,7 @@
         const id = `${esc(r.kind)}:${esc(r.pid || r.cardId || '')}`;
         h += `${modal ? '<div class="scrim" data-act="close"></div>' : ''}<section class="${cls}" role="dialog" ${modal ? 'aria-modal="true"' : ''} aria-label="${esc(label)}" data-mk="sheet" data-m="level">
           <div class="shead">${quote ? `<button class="squote" data-act="open-anchor" data-p="${esc(r.pid)}"><span class="sqt" lang="${/[\u3400-\u9fff]/.test(quote) ? 'zh' : 'en'}">${esc(quote)}</span></button>` : `<h2 class="stitle">${title || label}</h2>`}
-          <button class="word" data-act="sheet-size">${t(u.sheetFull ? 'sheet.shrink' : 'sheet.expand')}</button><button class="word" data-act="close">${t('common.close')}</button></div>
+          ${modal && !tall ? '' : `<button class="word" data-act="sheet-size">${t(u.sheetFull ? 'sheet.shrink' : 'sheet.expand')}</button>`}<button class="word" data-act="close">${t('common.close')}</button></div>
           <div class="sbody" data-keep-scroll="sheet:${id}">${view}</div></section>`;
       }
     }
@@ -1544,7 +1549,7 @@
 
     // settings
     // Kept in the data at once. A base URL the student has not edited follows the style.
-    'api-style'(el) { const pv = provider(); if (!pv.url || pv.url === defaultUrl(pv.style)) pv.url = ''; pv.style = el.dataset.v; App.render(); },
+    'api-style'(el) { const pv = provider(); setProvider({ url: pv.url === defaultUrl(pv.style) ? '' : pv.url, style: el.dataset.v }); App.render(); },
     'export-sessions'() {
       const blob = new Blob([JSON.stringify({ sessions: S.data.sessions, cards: S.data.cards.map((c) => ({ id: c.id, state: c.state, history: c.history, reviews: c.reviews || [] })) }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'session-records.json'; a.click();
@@ -1573,12 +1578,14 @@
     'ft-use'(el) { S.reading.fontLatin = el.dataset.f; App.back(); App.snack('snack.fontSet', { f: el.dataset.f }); },
   };
 
-  // Typing into a field that shows an error clears the error in place, with no re-render.
+  // Typing into a field that shows an error clears the error in place, with no re-render. A hint stays.
   const clearErr = (el) => {
     const tf = el.closest('.tf.error');
     if (!tf || !el.value.trim()) return;
-    tf.classList.remove('error'); el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby');
-    const sup = tf.querySelector('.support'); if (sup) sup.remove();
+    tf.classList.remove('error'); el.removeAttribute('aria-invalid');
+    const sup = tf.querySelector('.support:not(.hint)'), hint = tf.querySelector('.support.hint');
+    if (sup) sup.remove();
+    if (hint) el.setAttribute('aria-describedby', hint.id); else el.removeAttribute('aria-describedby');
     if (S.ui.ferr) delete S.ui.ferr[el.id];
     if (S.ui.result) delete S.ui.result.err;
   };
@@ -1587,7 +1594,7 @@
     'card-note'(el) { const c = CARD(el.dataset.card); if (c) { c.note = el.value; App.persistSoon(); } },
     'lib-q'(el) { S.ui.q = el.value; },
     // Model provider fields: saved as they are typed (no Save button to forget).
-    prov(el) { provider()[el.dataset.k] = el.value; App.persist(); },
+    prov(el) { setProvider({ [el.dataset.k]: el.value }); App.persist(); },
     // Generic field state: data-k names the value in S.ui.form.
     form(el) {
       (S.ui.form = S.ui.form || {})[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
@@ -1630,7 +1637,7 @@
     // words, sources and lists
     en, enAttr, langOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, termHead, whyText, rsAttrs,
     // fields that keep their value and show their error in place: data-input="form" data-k="key"
-    F, tfCls, tfAria, tfSup, fieldFail,
+    F, tfCls, tfAria, tfSup, fieldFail, clearErr,
     // sheets and panes
     openResult, rerenderResult, closeResult, PANE_FIRST, anchorReading, announce,
     // help and the review
