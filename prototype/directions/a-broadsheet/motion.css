@@ -1,0 +1,42 @@
+/*
+ * Three motions. Nothing else on the page moves.
+ *
+ * 1. Position: an item that changes place travels along its column to the new place and stops
+ *    there. (Played by core.js.)
+ * 2. Level: a story opens out of its place in the column. The page unfolds from the opener's
+ *    rectangle to the full detail area, and folds back into that place when it closes. The text
+ *    itself stands still, as print does.
+ * 3. State: a rule is drawn under what changed, left to right.
+ *
+ * Reduced motion: no travel, no unfolding, no drawing; a level only fades.
+ */
+:root {
+  --position-d: 320ms;  --position-e: cubic-bezier(.3, 0, .1, 1);
+  --level-in-d: 340ms;  --level-in-e: cubic-bezier(.3, 0, .1, 1);
+  --level-out-d: 240ms; --level-out-e: cubic-bezier(.4, 0, .4, 1);
+  --state-d: 280ms;     --state-e: cubic-bezier(.3, 0, .2, 1);
+  --press-d: 90ms;
+}
+.enter, .leave {
+  /* The opener's place, inside the detail. On a wide screen the opener can lie in the column to the
+     left; the clamps then make it a line on the column rule, and the story unfolds from there. */
+  --fold: inset(
+    clamp(0px, var(--oy, 0px), 100%)
+    clamp(0px, calc(100% - var(--ox, 0px) - var(--ow, 100%)), 100%)
+    clamp(0px, calc(100% - var(--oy, 0px) - var(--oh, 100%)), 100%)
+    clamp(0px, var(--ox, 0px), 100%));
+}
+@keyframes level-in { from { clip-path: var(--fold); } to { clip-path: inset(0); } }
+@keyframes level-out { from { clip-path: inset(0); } to { clip-path: var(--fold); } }
+@keyframes state { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+.enter { animation: level-in var(--level-in-d) var(--level-in-e) both; }
+.leave { animation: level-out var(--level-out-d) var(--level-out-e) both; }
+.changed::after { animation: state var(--state-d) var(--state-e) both; }
+
+html.rm { --level-in-d: 120ms; --level-out-d: 120ms; --press-d: 0ms; }
+.rm .enter { animation: fade-in var(--level-in-d) linear both; }
+.rm .leave { animation: fade-out var(--level-out-d) linear both; }
+.rm .changed::after { animation: none; }

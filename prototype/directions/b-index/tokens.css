@@ -1,0 +1,43 @@
+/*
+ * Card index: every colour, type size and measure. The cabinet is steel, the cards are off-white,
+ * and hue means one thing only: which course something belongs to.
+ */
+:root {
+  /* Type. --t does most of the work; weight and column give rank. */
+  --t: 17px; --t-label: 16px; --t-tab: 15px; --t-key: 20px; --t-head: 22px; --t-record: 26px; --t-screen: 34px;
+  /* Filing words on a cover: the largest size; a long word is set smaller so that it fills the line. */
+  --f-word: 38px; --f-word-open: 76px;
+  --lh: 1.6; --lh-tight: 1.25; --lh-row: 1.4;
+  --w-text: 400; --w-mid: 500; --w-key: 600; --w-head: 700;
+  --ui-latin: "IBM Plex Sans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --ui-cjk: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "IBM Plex Sans", sans-serif;
+  --num: "IBM Plex Sans", "Noto Sans SC", "Microsoft YaHei", sans-serif; /* tabular, so columns line up */
+
+  /* Measures */
+  --edge-w: 1px; --hue-w: 3px; --r-tab: 4px; --hit: 48px; --tab-h: 44px; --flag-h: 26px; --pull: 10px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+
+  --sans-cjk: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+:root.font-sans { --read-latin: "IBM Plex Sans", sans-serif; --read-cjk: var(--sans-cjk); }
+:root.font-serif { --read-latin: "IBM Plex Serif", serif; --read-cjk: "Noto Serif SC", "SimSun", serif; }
+:root.font-kai { --read-latin: "IBM Plex Serif", serif; --read-cjk: "KaiTi", "STKaiti", serif; }
+
+:root.light {
+  color-scheme: light;
+  --ground: #97a3ab; --front: #aab5bc; --divider: #c3cbd0; --card: #f7f8f6; --hover: #e9edee;
+  --ink: #14191d; --on-ink: #f7f8f6; --edge: #56626b; --line: #a9b3b9; --control: #45515a; --focus: #14191d;
+  --econ: #1c5ca3; --on-econ: #ffffff; --stat: #f0b51f; --on-stat: #14191d; --writ: #1c7650; --on-writ: #ffffff;
+  --page: #ffffff; --page-ink: #14191d; --page-sub: #3d474f; --error: #b3261e;
+  --ruling: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='36'%3E%3Cpath d='M0 35.5h8' stroke='%23a9b3b9'/%3E%3C/svg%3E");
+}
+:root.dark {
+  color-scheme: dark;
+  --ground: #161b1f; --front: #1d2328; --divider: #262e34; --card: #2f383f; --hover: #39434b;
+  --ink: #eef1f1; --on-ink: #161b1f; --edge: #6b7983; --line: #4d5962; --control: #93a1ab; --focus: #eef1f1;
+  --econ: #86bbf2; --on-econ: #10161a; --stat: #f3c552; --on-stat: #10161a; --writ: #74cba0; --on-writ: #10161a;
+  --page: #1c2226; --page-ink: #e4e8e8; --page-sub: #b4bdc3; --error: #ffb4ab;
+  --ruling: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='36'%3E%3Cpath d='M0 35.5h8' stroke='%2356636c'/%3E%3C/svg%3E");
+}
+/* A narrower question on the phone lets a term and its English name share a line. */
+@media (max-width: 599.98px) { :root { --t-key: 19px; } }

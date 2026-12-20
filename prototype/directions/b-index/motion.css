@@ -1,0 +1,31 @@
+/*
+ * The three motions, and nothing else moves:
+ *   1. Position: a record is re-filed. It travels quickly, in a straight line, to its new slot.
+ *   2. Level: a record is pulled out of the drawer. It starts as the strip of its own row, moves along
+ *      one axis (sideways beside the list on wide screens, up or down on narrower ones) and opens to
+ *      full size. Closing runs the same way back into the row, which stayed marked as an empty slot.
+ *   3. State: a small label is turned over, like a flap, and shows its new side.
+ * Reduced motion: all three become a short fade.
+ * core.js plays (1) and adds .enter, .leave and .changed for (2) and (3).
+ */
+:root {
+  --position-d: 240ms; --position-e: cubic-bezier(.3, 0, .1, 1);
+  --level-in-d: 300ms; --level-in-e: cubic-bezier(.2, 0, 0, 1);
+  --level-out-d: 220ms; --level-out-e: cubic-bezier(.4, 0, .6, 1);
+  --state-d: 220ms; --state-e: cubic-bezier(.2, 0, .2, 1);
+}
+/* The strip of the row, cut from the open record. Upright: its head; sideways: the part level with the row. */
+.enter, .leave { --dx: 0px; --dy: var(--oy, 0px); --cut: inset(0 0 max(0px, calc(100% - var(--oh, 60px))) 0); }
+.w-wide .enter, .w-wide .leave { --dx: var(--ox, 0px); --dy: 0px; --cut: inset(max(0px, var(--oy, 0px)) 0 max(0px, calc(100% - var(--oy, 0px) - var(--oh, 60px))) 0); }
+.enter { animation: level-in var(--level-in-d) var(--level-in-e) both; }
+.leave { animation: level-out var(--level-out-d) var(--level-out-e) both; }
+.changed { animation: state var(--state-d) var(--state-e) both; }
+@keyframes level-in { from { transform: translate(var(--dx), var(--dy)); clip-path: var(--cut); } to { transform: none; clip-path: inset(0); } }
+@keyframes level-out { from { transform: none; clip-path: inset(0); } to { transform: translate(var(--dx), var(--dy)); clip-path: var(--cut); } }
+@keyframes state { from { transform: perspective(240px) rotateX(-88deg); } to { transform: none; } }
+
+.rm { --position-d: 0ms; --level-in-d: 150ms; --level-out-d: 150ms; --state-d: 150ms; }
+.rm .enter, .rm .changed { animation-name: fade-in; }
+.rm .leave { animation-name: fade-out; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
