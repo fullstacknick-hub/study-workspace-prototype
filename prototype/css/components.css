@@ -13,7 +13,7 @@
 
 /* ---------- Base ---------- */
 .app {
-  font: 400 14px/20px var(--font-ui);   /* body-medium without tracking (D8) */
+  font: var(--type-body-m);
   color: var(--on-surface);
   background: var(--surface);
   -webkit-font-smoothing: antialiased;
@@ -38,8 +38,7 @@
 :where(.app) :where(h2, h3, p) { overflow-wrap: anywhere; }
 :where(.app) :where(h1, h2, h3, .tb-h) { text-wrap: balance; }
 :where(.app) :where(p, .sp, .t-bm, .t-bl) { text-wrap: pretty; }
-/* Emphasis in UI text is Roboto Medium; 600 and 700 are not loaded (TY-20) */
-:where(.app) :where(b, strong) { font-weight: 500; }
+:where(.app) :where(b, strong) { font-weight: 600; }
 :where(.app) ::placeholder { color: var(--on-surface-variant); opacity: 1; }
 :where(.app) :focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
 /* Full-bleed rows touch the edge of their scroll container, which would clip an outer
@@ -86,6 +85,12 @@
    the reading surface, the project draft (in the reading font) or the font specimens. */
 .app.ui-zh [lang="en"]:not(.rs *, .draft *, .fontbtn *, .ft-pass) { font-family: var(--font-ui-latin); }
 .nowrap { white-space: nowrap; }
+/* Chinese text: closing marks never start a line, adjacent full-width marks are tightened, and
+   Latin words the student typed without a space get one. Never slanted: hanzi have no italic. */
+.app.ui-zh, .app [lang|="zh"] { line-break: strict; text-spacing-trim: normal; text-autospace: normal; }
+.app :is(.expr, .steps td) { text-autospace: no-autospace; }
+/* Headings break between words, not inside them (UI.kw puts the break points in) */
+.kw { word-break: keep-all; overflow-wrap: anywhere; }
 
 /* ---------- Icons: Material Symbols Outlined, one weight, one style ---------- */
 .ic {
@@ -100,7 +105,7 @@
 .ic.s18 { font-size: 18px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
 .ic.s20 { font-size: 20px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
 .ic.fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-.ic.s16 { font-size: 16px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
+.ic.s16 { font-size: 20px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
 /* Drawn mastery glyphs (sprite in index.html): sized by font-size like the symbols, one color. */
 svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 
@@ -133,18 +138,17 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
    transparent ::after, the same way the inline source chips do; neighbours in a row are
    at least 8 dp apart, so the grown areas meet but never cover the next control. */
 :is(.btn, .cg .cb, .chip, .tag.role, .linkbtn) { position: relative; }
-:is(.btn, .cg .cb)::after { content: ''; position: absolute; inset: -4px 0; }
-.chip.sl::after { content: ''; position: absolute; inset: -8px 0; }
-.tag.role::after { content: ''; position: absolute; inset: -12px -4px; }
+.chip.sl::after { content: ''; position: absolute; inset: -4px 0; }
+.tag.role::after { content: ''; position: absolute; inset: -9px -4px; }
 .linkbtn::after { content: ''; position: absolute; inset: -12px -4px; }
 
-/* ---------- Buttons (label-large; 40 dp drawn, 48 dp target through ::after above) ---------- */
+/* ---------- Buttons (label-large, 48 dp: drawn at the size of their target) ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
-  height: 40px; padding: 0 var(--s6); border-radius: 20px;   /* half the height, so shape morphs are real */
+  min-height: 48px; padding: 0 var(--s6); border-radius: 24px;   /* half the height, so shape morphs are real */
   font: var(--type-label-l); letter-spacing: var(--ls-label-l); white-space: nowrap;
 }
-.btn .ic { font-size: 18px; }
+.btn .ic { font-size: 22px; }
 .btn:has(> .ic:first-child) { padding-inline-start: var(--s4); }   /* M3: 16 dp before a leading icon */
 .btn.filled { background: var(--primary); color: var(--on-primary); }
 .btn.tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
@@ -160,6 +164,10 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .vb .btn.primary-action { height: 56px; padding: 0 var(--s6); border-radius: var(--r-l); font: var(--type-title-m); letter-spacing: var(--ls-title-m); }
 .vb .btn.primary-action:has(> .ic:first-child) { padding-inline-start: var(--s5); }
 .vb .btn.primary-action .ic { font-size: 24px; }
+/* The one action of a screen (Start review, Start reading): taller in both variants */
+.btn.big { min-height: 56px; border-radius: 28px; font: var(--type-title-m); letter-spacing: 0; }
+.btn.big .ic { font-size: 24px; }
+.btn.wide { width: 100%; }
 
 /* Icon buttons: 40 visual, 48 target */
 .ib {
@@ -220,28 +228,28 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .rail .railfab { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r-l); background: var(--primary-container); color: var(--on-primary-container); margin-bottom: var(--s6); box-shadow: 0 1px 3px var(--shadow); flex: none; }
 .vb .rail .railfab { background: var(--primary); color: var(--on-primary); }
 
-/* ---------- Chips (32 dp, label-large) ---------- */
+/* ---------- Chips (40 dp, label-large) ---------- */
 .chip {
-  display: inline-flex; align-items: center; gap: var(--s2); height: 32px; padding: 0 var(--s4);
-  border: 1px solid var(--outline-variant); border-radius: var(--r-s);
+  display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s4);
+  border: 1px solid var(--outline-variant); border-radius: var(--r-m);
   font: var(--type-label-l); letter-spacing: var(--ls-label-l); color: var(--on-surface-variant);
   white-space: nowrap;
 }
-.chip .ic { font-size: 18px; }
+.chip .ic { font-size: 20px; }
 .chip:has(> .ic:first-child) { padding-inline-start: var(--s2); }
 .chip.on { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
 
 /* ---------- Source link chip: one style everywhere ---------- */
 .src {
   display: inline-flex; align-items: center; justify-content: center; position: relative;
-  min-width: 24px; height: 20px; padding: 0 6px; margin: 0 2px; vertical-align: 1px;
-  border: 1px solid var(--outline); border-radius: var(--r-xs);
-  font: var(--type-label-m); letter-spacing: 0; font-variant-numeric: tabular-nums;
+  min-width: 28px; height: 26px; padding: 0 6px; margin: -2px 3px; vertical-align: middle;
+  border: 1px solid var(--outline); border-radius: var(--r-s);
+  font: var(--type-label-m); line-height: 1; font-variant-numeric: tabular-nums;
   color: var(--on-surface-variant); background: var(--surface-lowest);
 }
 /* Inline target: the visible chip stays text-sized, the touch area grows to 48 dp
    without changing line spacing (WCAG 2.5.8 inline exception; Android 48 dp target). */
-.src::after { content: ''; position: absolute; inset: -14px -12px; }
+.src::after { content: ''; position: absolute; inset: -11px -10px; }
 /* Neighbouring chips must not steal each other's taps (OV-16): no sideways growth where they touch */
 .src + .src::after { left: -2px; }
 .src:has(+ .src)::after { right: -2px; }
@@ -270,7 +278,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .li .lead:has(> .thumb) { width: 52px; }
 .li .body { flex: 1; display: grid; gap: 2px; }
 .li .hd {
-  font: var(--type-body-l); letter-spacing: var(--ls-body-l); color: var(--on-surface);
+  font: var(--type-body-l); font-weight: 500; color: var(--on-surface);
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   text-wrap: pretty;   /* no orphan last word in long card questions */
 }
@@ -279,7 +287,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .li.sel { background: var(--secondary-container); color: var(--on-secondary-container); border-radius: var(--r-l); }
 .li.sel .sp, .li.sel .lead, .li.sel .trail { color: inherit; }
 /* A container that already pads owns the keyline; its rows add none (SP-8) */
-:is(.aibox, .block, .cardhead, .pad, .claimres .cr, .pane2 .pbody, .detailpane .scroll) :is(.li, .setrow, .optrow, .pad) { padding-inline: 0; }
+:is(.aibox, .block, .pad, .claimres .cr, .pane2 .pbody, .detailpane .scroll) :is(.li, .setrow, .optrow, .pad) { padding-inline: 0; }
 /* Lists that are the content of a dialog or sheet run full-bleed: the state layer spans the
    container, the text stays on its 24 or 16 dp keyline */
 .dialog .result > .list { margin-inline: calc(var(--pane-pad) * -1); }
@@ -308,7 +316,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
    (16 / 24 dp) without a navigation icon, and 56 dp in (4 + 48 + 4) after one. Adjacent
    48 dp action targets touch, as in M3. A subtitle line (reader page range) sits under the title. */
 .tab {
-  display: flex; align-items: center; gap: 0; height: 64px; padding: 0 var(--s1); flex: none;
+  display: flex; align-items: center; gap: 0; min-height: 64px; padding: var(--s1); flex: none;
   background: var(--surface);
   transition: background-color var(--m-fx-d, 200ms) var(--m-fx, cubic-bezier(.2, 0, 0, 1));
 }
@@ -324,7 +332,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .tab.snap { transition: none; }   /* a fresh bar takes its scrolled colour at once (screens.js after()) */
 
 /* ---------- Navigation bar (phone): flexible 64 dp bar in both variants ---------- */
-.navbar { display: flex; flex: none; height: var(--nav-h); padding: 6px 0; background: var(--surface-container); }
+.navbar { display: flex; flex: none; height: var(--nav-h); padding: 8px 0; background: var(--surface-container); }
 .navbar .nv { flex: 1; display: grid; justify-items: center; align-content: start; gap: var(--s1); color: var(--on-surface-variant); }
 .navbar .pill { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; }
 .navbar .nv.on { color: var(--on-surface); }
@@ -338,7 +346,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .nv .pill { position: relative; z-index: 1; }
 .nv .ind { position: absolute; top: 0; left: calc(50% - 28px); width: 56px; height: 32px; border-radius: 16px; background: var(--secondary-container); }
 /* Due-count badge on the Today icon, outside the clipped pill */
-.nv .badge { position: absolute; z-index: 2; top: -2px; left: calc(50% + 4px); }
+.nv .badge { position: absolute; z-index: 2; top: -5px; left: calc(50% + 3px); }
 
 /* Navigation rail (tablet). Variant B: wider expressive rail. */
 .rail {
@@ -350,12 +358,12 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .rail .nv.on { color: var(--on-surface); }
 .rail .nv.on .pill { color: var(--on-secondary-container); }
 .rail .nv.on .ic { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-.badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--error); color: var(--on-error); font: var(--type-label-s); letter-spacing: var(--ls-label-s); text-align: center; font-variant-numeric: tabular-nums; }
+.badge { min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--error); color: var(--on-error); font: var(--type-label-s); line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* ---------- Tabs ---------- */
 .tabs { display: flex; border-bottom: 1px solid var(--outline-variant); flex: none; overflow-x: auto; scrollbar-width: none; }
 .tabs .tb {
-  flex: 1 0 auto; height: 48px; padding: 0 var(--s4); position: relative;
+  flex: 1 0 auto; height: 52px; padding: 0 var(--s4); position: relative;
   font: var(--type-title-s); letter-spacing: var(--ls-title-s); color: var(--on-surface-variant); white-space: nowrap;
 }
 .tabs .tb.on { color: var(--primary); }
@@ -377,7 +385,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* A read-only query (the question on the Answer screen) wraps: the student sees all of it */
-.search span.q { display: block; height: auto; padding-block: var(--s3); line-height: 24px; white-space: normal; overflow: visible; text-overflow: clip; text-wrap: pretty; }
+.search span.q { display: block; height: auto; padding-block: var(--s3); white-space: normal; overflow: visible; text-overflow: clip; text-wrap: pretty; }
 .search .q::placeholder { color: var(--on-surface-variant); opacity: 1; }
 .search .q::-webkit-search-cancel-button { display: none; }
 .search:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
@@ -390,9 +398,9 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 /* ---------- AI origin marker: outlined container, text label, model name on tap ---------- */
 .aibox { border: 1px solid var(--outline-variant); border-radius: var(--r-m); padding: var(--s3) var(--s4) var(--s4); background: var(--surface); }
 .aibox .hdr { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; min-height: 32px; margin-bottom: var(--s1); }
-/* Tags: label-medium, 24 dp. Nothing a student reads is below 12 px (TY-5). */
+/* Tags: label-medium, 30 dp. */
 .tag {
-  display: inline-flex; align-items: center; height: 24px; padding: 0 var(--s2); border-radius: var(--r-xs);
+  display: inline-flex; align-items: center; min-height: 30px; padding: 0 var(--s2); border-radius: var(--r-s);
   border: 1px solid var(--outline); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant);
   white-space: nowrap;
 }
@@ -402,15 +410,14 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .origin { display: inline-flex; align-items: center; gap: var(--s1); flex-wrap: wrap; }
 /* Inline text link: label-medium on its own; inside a sentence it takes the sentence's size */
 .linkbtn { font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--primary); text-decoration: underline; text-underline-offset: 2px; padding: 4px 2px; }
-.helpoff .linkbtn { font: inherit; font-weight: 500; letter-spacing: inherit; padding: 0; }
 
 /* Caution label: icon + short phrase, three uses only */
 .caution { display: inline-flex; align-items: center; gap: var(--s1); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
-.caution .ic { font-size: 16px; }
+.caution .ic { font-size: 20px; }
 
 /* Mastery state marker: icon + label, never color alone, never red */
 .ms { display: inline-flex; align-items: center; gap: 6px; font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
-.ms .ic { font-size: 18px; }
+.ms .ic { font-size: 22px; }
 
 /* ---------- Connected button group (replaces segmented buttons, deprecated May 2025) ---------- */
 /* Markup: <button class="cb"><span class="ic chk">check</span><span class="cbl">Label</span></button>.
@@ -419,23 +426,23 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
    (20 / 24 px), so press and selection shape morphs are visible. */
 .cg { display: inline-flex; gap: 2px; max-width: 100%; vertical-align: top; }
 .cg .cb {
-  height: 40px; padding: 0 var(--s4); display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: 48px; padding: 0 var(--s4); display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   background: var(--surface-high); color: var(--on-surface-variant); border-radius: var(--r-s);
   font: var(--type-label-l); letter-spacing: var(--ls-label-l); white-space: nowrap; min-width: 0;
 }
-.cg .cb:first-child { border-radius: 20px var(--r-s) var(--r-s) 20px; }
-.cg .cb:last-child { border-radius: var(--r-s) 20px 20px var(--r-s); }
-.cg .cb:only-child { border-radius: 20px; }
+.cg .cb:first-child { border-radius: 24px var(--r-s) var(--r-s) 24px; }
+.cg .cb:last-child { border-radius: var(--r-s) 24px 24px var(--r-s); }
+.cg .cb:only-child { border-radius: 24px; }
 .cg .cb.on { background: var(--secondary-container); color: var(--on-secondary-container); }
-.cg .cb .ic { font-size: 18px; }
+.cg .cb .ic { font-size: 20px; }
 /* The check takes no room when off (width 0 and the gap taken back), so every label is
    centred. One button of a group is always on, so the group keeps its width (FC-15). */
 .cg .cb .chk { transition: width var(--m-sp-fast-d, 160ms) var(--m-sp-fast, ease), margin var(--m-sp-fast-d, 160ms) var(--m-sp-fast, ease); }
 .cg .cb:not(.on) .chk { visibility: hidden; width: 0; margin-inline-end: calc(var(--s2) * -1); }
 .cg .cbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cg.full { display: flex; width: 100%; }
-.cg.full .cb { flex: 1; padding: 0 var(--s3); }
-.vb .cg .cb { height: 48px; }
+.cg.full .cb { flex: 1; padding: 0 var(--s2); }
+.cg.full .chk { display: none; }   /* equal columns have no room for the check; the fill marks the choice */
 .vb .cg .cb:first-child { border-radius: 24px var(--r-s) var(--r-s) 24px; }
 .vb .cg .cb:last-child { border-radius: var(--r-s) 24px 24px var(--r-s); }
 .vb .cg .cb.on { background: var(--primary); color: var(--on-primary); border-radius: 24px; }
@@ -498,8 +505,9 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .card.fill { --tf-bg: var(--surface-highest); }
 .dialog { --tf-bg: var(--surface-high); }
 /* 16 dp above the outline: 8 for the label's overhang, 8 clear (FC-8) */
-.tf { position: relative; display: block; margin-top: var(--s4); }
-.tf:first-child { margin-top: var(--s2); }
+.tf { position: relative; display: block; margin-top: 20px; --tf-lh: 27px; }
+.ui-zh .tf { --tf-lh: 29px; }
+.tf:first-child { margin-top: var(--s3); }
 .tf + .aibox { margin-top: var(--gap-block); }
 .tf :is(input, textarea) {
   display: block; width: 100%; min-height: 56px; margin: 0;
@@ -514,7 +522,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
    --rows sets the empty height: field-sizing ignores the rows attribute. */
 .tf textarea {
   resize: none; field-sizing: content; overflow-y: auto;
-  min-height: calc(var(--rows, 3) * 24px + 32px); max-height: 336px;
+  min-height: calc(var(--rows, 3) * var(--tf-lh) + 32px); max-height: calc(12 * var(--tf-lh) + 32px);
 }
 /* One-line values that can be long (URLs, headers): a 56 dp field that wraps instead of
    ellipsizing, so the end of a URL is never hidden */
@@ -524,7 +532,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
    so nothing moves at fractional device pixel ratios (FC-9) */
 .tf :is(input, textarea):focus { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 .tf label {
-  position: absolute; z-index: 1; left: 12px; top: -8px; max-width: calc(100% - 24px);
+  position: absolute; z-index: 1; left: 12px; top: -12px; max-width: calc(100% - 24px);
   padding: 0 4px; background: var(--tf-bg);
   font: var(--type-body-s); letter-spacing: var(--ls-body-s); color: var(--on-surface-variant);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
@@ -542,10 +550,6 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .tf :disabled { color: color-mix(in srgb, var(--on-surface) 38%, transparent); border-color: color-mix(in srgb, var(--on-surface) 12%, transparent); }
 .tf:has(:disabled) :is(label, .support) { color: color-mix(in srgb, var(--on-surface) 38%, transparent); }
 /* A submitted answer is shown as quoted text, not as a read-only field (D9) */
-.answer { margin-top: var(--s4); padding: var(--s1) 0 var(--s1) var(--s3); border-left: 2px solid var(--outline-variant); }
-.answer .cap { display: block; margin-bottom: var(--s1); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
-.answer .txt { font: var(--type-body-l); letter-spacing: var(--ls-body-l); white-space: pre-wrap; overflow-wrap: anywhere; }
-.answer .txt:lang(zh) { letter-spacing: normal; }
 /* A switch row under fields keeps the fields' edges (FC-14) */
 .setrow.flush { padding-inline: 0; }
 
@@ -589,8 +593,8 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
   display: flex; flex-direction: column; background: var(--surface-low);
   border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: 0 -1px 4px var(--shadow);
 }
-.sheet.std { box-shadow: 0 -2px 10px rgb(0 0 0 / .16); max-height: 48%; transition: max-height var(--m-sp-d, 220ms) var(--m-sp, cubic-bezier(.2, 0, 0, 1)); }
-.sheet.std.tall { max-height: 66%; }                  /* forms and long results open taller; place() in
+.sheet.std { box-shadow: 0 -2px 10px rgb(0 0 0 / .16); max-height: 56%; transition: max-height var(--m-sp-d, 220ms) var(--m-sp, cubic-bezier(.2, 0, 0, 1)); }
+.sheet.std.tall { max-height: 74%; }                  /* forms and long results open taller; place() in
                                                          screens.js also adds .tall when the content would fit
                                                          at that height, so no last action rests cut off */
 .sheet.std.fullh { max-height: calc(100% - 96px); }   /* expanded: status bar and app bar stay visible */
@@ -631,7 +635,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
   border-radius: var(--r-xs); background: var(--inverse-surface); color: var(--inverse-on-surface);
   font: var(--type-body-m); letter-spacing: var(--ls-body-m); box-shadow: 0 2px 6px var(--shadow);
 }
-.snack .stx { flex: 1; padding-block: 14px; }
+.snack .stx { flex: 1; padding-block: 12px; }
 .snack .btn { height: 48px; flex: none; }
 .screen:not(.wc-compact) .snack {
   right: auto;
@@ -659,6 +663,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 
 /* Empty state: one sentence, one button */
 .empty { display: grid; justify-items: start; gap: var(--s4); padding: var(--s8) var(--m); color: var(--on-surface-variant); }
+.empty h3 { font: var(--type-title-l); color: var(--on-surface); }
 
 /* ---------- Menus (overflow) ---------- */
 .menu {
@@ -667,7 +672,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
   background: var(--surface-container); box-shadow: 0 2px 6px 2px rgb(0 0 0 / .15);
 }
 .menu .mi {
-  display: flex; align-items: center; gap: var(--s3); width: 100%; height: 48px; padding: 0 var(--s3);
+  display: flex; align-items: center; gap: var(--s3); width: 100%; height: 52px; padding: 0 var(--s4) 0 var(--s3);
   font: var(--type-label-l); letter-spacing: var(--ls-label-l); text-align: left; white-space: nowrap;
 }
 .menu .mi .ic { color: var(--on-surface-variant); }
@@ -677,7 +682,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 /* ---------- Platform-style text selection toolbar (Android's floating action mode) ---------- */
 /* Every action fills the 48 dp bar (OV-M5, SP-M2); the bar clips their state layers. */
 .seltb {
-  position: absolute; z-index: var(--z-seltb); display: flex; align-items: center; height: 48px; padding: 0;
+  position: absolute; z-index: var(--z-seltb); display: flex; align-items: center; height: 52px; padding: 0;
   border-radius: var(--r-l); background: var(--surface-lowest); color: var(--on-surface); overflow: hidden;
   box-shadow: 0 2px 8px rgb(0 0 0 / .18), 0 0 0 1px rgb(0 0 0 / .04);
 }
@@ -686,9 +691,14 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
    screens.js toggles .away and moves the bar beside the selection again. */
 .seltb { transition: opacity var(--m-fx-fast-d, 150ms) var(--m-fx-fast, linear); }
 .seltb.away { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 100ms linear, visibility 0s 100ms; }
-.seltb .fa { height: 48px; padding: 0 var(--s3); border-radius: 0; font: var(--type-label-l); letter-spacing: var(--ls-label-l); white-space: nowrap; }
+.seltb .fa { height: 52px; padding: 0 10px; border-radius: 0; font: var(--type-label-l); letter-spacing: var(--ls-label-l); white-space: nowrap; }
 .seltb .fa:first-child { padding-left: var(--s4); }
-.seltb .ib { width: 48px; height: 48px; border-radius: 0; }
+.seltb .ib { width: 48px; height: 52px; border-radius: 0; }
+/* Second face of the bar: the four highlighters, each named by the student */
+.seltb .hlb { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 64px; height: 76px; padding: 0 6px; font: var(--type-label-m); white-space: nowrap; }
+.seltb:has(.hlb) { height: 76px; }
+.seltb .hlb i { width: 32px; height: 24px; border-radius: 6px; background: #FFF07A; border: 1px solid rgb(0 0 0 / .15); }
+.seltb .hlb.g i { background: #86C98A; } .seltb .hlb.b i { background: #CCE4FA; } .seltb .hlb.p i { background: #F09ABB; }
 
 /* ---------- Reader page actions: floating toolbar at the bottom ---------- */
 /* Centred with margins, so translate stays free to hide it on scroll (OV-17) */
@@ -718,7 +728,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .readerbar.away + .rsfade { opacity: 0; }
 .vb .readerbar { background: var(--primary-container); color: var(--on-primary-container); }
 /* The view toggle fills the bar's 48 dp target height in both variants */
-.readerbar .cg .cb { height: 48px; }
+.readerbar .cg .cb { height: 48px; padding: 0 14px; }
 .readerbar .cg .cb:first-child { border-radius: 24px var(--r-s) var(--r-s) 24px; }
 .readerbar .cg .cb:last-child { border-radius: var(--r-s) 24px 24px var(--r-s); }
 .vb .readerbar .cg .cb { background: transparent; color: inherit; }

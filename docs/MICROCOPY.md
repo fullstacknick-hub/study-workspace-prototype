@@ -1,8 +1,8 @@
 # Microcopy: English and Simplified Chinese
 
-This is the word list for the study app's interface (the "chrome"): labels, buttons, headings, states, messages and the help text around them. The prototype reads it from `prototype/js/i18n.js`. That file has one row per string, with the same keys, in the same order and under the same section headings as the tables below. Change both together.
+This is the word list for the study app's interface (the "chrome"): labels, buttons, headings, states, messages and the help text around them. The prototype reads it from `prototype/js/i18n.js`. That file has one row per string, with the same keys, in the same order and under the same section headings as the tables below. The English column is the base English, en-SG. The few strings that differ in US English are in the table at the end, which matches the `US` map in the same file. Change both files together.
 
-Course content is not in this list and is never translated by the interface. That covers source passages and their translations, card questions, course and source titles, glossary terms, canned model output, project drafts, member names and anything the student types. All of it stays in `prototype/js/data.js` in the language it was written in. If a Chinese sentence quotes English content, the content is marked `lang="en"`, so it keeps Latin glyphs and an English voice in screen readers.
+Course content is not in this list. Some of it is never translated: source passages, quotes from them, passage headings, source titles, project drafts, member names, and anything the student or a group member types. These stay as they were written or imported (`prototype/js/data.js`), because the student has to match them to a file or a lecture. A translation of a passage is a separate, labelled layer in the reader. The rest has a Chinese version in `prototype/js/content-zh.js`, shown when the interface is Chinese: course names, card questions, key points, practice questions, hints, explanations and other AI output, and glossary definitions. In those, the English technical term follows the Chinese in brackets at its first use. The glossary always shows the English and the Chinese term. If a Chinese sentence quotes English content, the content is marked `lang="en"`, so it keeps Latin glyphs and an English voice in screen readers.
 
 ## Rules
 
@@ -12,29 +12,55 @@ These rules apply to every row. A row's notes record only the choices the rules 
 
 1. **Sentence case in English.** Capitalize only the first word and proper names: "Check without help", "Lock term", "Run claim check". This includes headings, buttons, tabs and chips.
 2. **Name a control by its action, and keep that name through the whole flow.** The button, the result and any later mention use the same words:
-   - Lock term → Term locked / 锁定术语 → 术语已锁定
-   - Unlock term / 取消锁定
+   - Lock term → Term locked / 锁定译法 → 译法已锁定
+   - Unlock term → Term unlocked / 取消锁定 → 译法已取消锁定
    - I don’t get this → Confused / 没看懂 → 没看懂 (the state uses the action's words)
-   - Start teach-back → Teach-back / 开始讲解 → 讲解
-   - Check my answer → AI check / 批改我的回答 → AI 批改
+   - Explain again → Explain it in your own words / 再讲一遍 → 用自己的话讲
+   - Break down sentence → Sentence breakdown / 拆解长难句 → 长难句拆解
 
-   Never use two names for one thing. 资料 always means an imported source and 出处 always means a citation. 解释 and 解答 are always the model's help; 讲解 is always the student's own explanation.
-3. **Progress text names the work, not a percentage of nothing.** Write "Translate page 114 of Chapter 5: Elasticity", not "Loading…", and 翻译《Chapter 5: Elasticity》第 114 页, not 加载中. A count names its noun: "4 cards to review" / 4 张卡片待复习.
-4. **No persona, no praise, no exclamation marks.** The app does not say "Great job!", "I think…" or "Oops". Results state what happened and why, and what changed: 能讲清：要点全部讲到，没有矛盾，追问也已回答. Errors say what failed and what to do next.
-5. **Say who did it.** Marks of authorship name the actor: 已由你修改 (Edited by you), 已由你设定 (Set by you), AI 翻译, AI 批改. Model output always carries a role label (research 03, AI-4).
-6. **Second person, plain register.** Use 你, never 您: the app talks to one student, as Chinese study apps do. Use "you" in English. Use short, colloquial forms where the English is colloquial: 没看懂, not 不理解.
+   Never use two names for one thing. 资料 always means an imported source, 出处 always means a citation, and 原文 is the source's own words. 解释 and 解答 are always the model's help; 讲解 is always the student's own explanation. The help ladder is 分级提示, and 提示 covers any help on it. A note is 笔记, never 备注. A device is 这台设备 ("this device"), never 手机 or "phone", because the app also runs on tablets.
+3. **Progress text names the work, not a percentage of nothing.** Write "Translate page 114 of Chapter 5: Elasticity", not "Loading…", and 翻译《Chapter 5: Elasticity》第 114 页, not 加载中. A count names its noun: "10 cards" / 10 张卡片.
+4. **No persona, no praise, no exclamation marks.** The app does not say "Great job!", "I think…" or "Oops". Results state what happened and why, and what changed: 能讲清：要点都讲到了，与资料没有矛盾，追问也答上了. Errors say what failed and what to do next.
+5. **Say who did it.** Marks of authorship name the actor: 你已修改 (Edited by you), 你已手动设定 (Set by you), AI 翻译, AI 批改. Put the actor first, not in a passive with 由. Model output always carries a role label (research 03, AI-4).
+6. **Second person, plain register.** Use 你, never 您: the app talks to one student, as Chinese study apps do. Use "you" in English. Use short, colloquial forms where the English is colloquial: 没看懂, not 不理解. Leave out 你的 where the owner is obvious (搜索资料): Chinese repeats possessives far less than English.
+7. **The text is about the student's work, never about the software's development.** No string mentions a prototype, a milestone, a plan or a later version. If something is missing, say what is missing: "No help for this passage yet."
+8. **Snackbars are short:** at most about 12 English words or 24 Chinese characters, not counting what a placeholder inserts. Longer text belongs on the screen.
+
+### English by region
+
+9. **Spelling follows the region, not the language setting.** The base English is en-SG, which uses British spelling. With the region set to the United States, `t()` uses the US table where it has a row. Course content, quotes and the student's own text are never respelled. Pairs to watch:
+   - practise (verb), practising / practice, practicing. The noun is "practice" in both.
+   - colour, recognised, analyse, summarise, organise / color, recognized, analyze, summarize, organize
+   - programme, centre, enrol / program, center, enroll
+   - exam / final, where the text means the exam at the end of the course
+10. **Use "course" in both regions,** never "module". In Chinese it is 课程.
+
+### Dates, times, numbers and money
+
+11. **Dates and times follow the region in English.** Never write a date in numbers only: 5/3 is 5 March in Singapore and May 3 in the US. Use the helpers in `i18n.js`:
+
+    | helper | Singapore | United States | 中文 (both regions) |
+    |---|---|---|---|
+    | `I18n.date` | 17 Dec | Dec 17 | 12月17日 |
+    | `I18n.dateLong` | Thu, 17 Dec | Thu, Dec 17 | 12月17日 周四 |
+    | `I18n.dateYear` | 17 Dec 2026 | Dec 17, 2026 | 2026年12月17日 |
+    | `I18n.time` | 1:00 pm | 1:00 PM | 13:00 |
+    | `I18n.when` | 16 Dec, 10:40 pm | Dec 16, 10:40 PM | 12月16日 22:40 |
+
+    The parts of a date are joined with no-break spaces in English and word joiners in Chinese, so a date never wraps. A Chinese date has no spaces around 年, 月 and 日. It takes a space after a Chinese character before it (下次复习在 12月16日), but none after it, because it ends in 日 (12月16日在平板上读到这里).
+12. **A number stays with its unit.** Between a number and a Chinese measure word or a Latin unit there is one space that does not wrap: 4 张卡片, 5 分钟, 第 3、4 级. Type an ordinary space: `t()` makes it no-break after `{n}` in English and, in Chinese, after any placeholder or digit that comes before a Chinese character, and after 第. A Chinese count always keeps its measure word (张, 份, 段, 个, 句, 名, 次). No space before % or °, or between $ and a number. Formulas keep the spaces around their operators. English counts are pluralized by `t()`: a row with two English forms uses the first when n = 1.
+13. **Money.** Dollars are 美元 in Chinese text and Singapore dollars are 新元: 8 美元, never 8 元, because 元 reads as yuan. Use $ only in English text and formulas. Write S$ or US$ only where one text compares the two.
 
 ### Chinese typography
 
-7. **A space between Chinese and Latin letters or digits:** 第 113 页, AI 翻译, ECON 1101 · 概念, 4 张卡片. There is no space next to full-width punctuation: “没看懂”。 The strings are written this way. Where a placeholder meets the text around it, `t()` adds the space at run time, because a value such as a title, a time or a count can start or end with either script. It never changes the inside of a value: quotes of the student's writing stay exactly as written.
-8. **A count never splits from its noun.** In the table, the space after `{n}` is a no-break space at run time: 4 张卡片 does not wrap after the 4. English counts are pluralized by `t()`: a row with two English forms uses the first when n = 1.
-9. **Dates:** English "16 Dec" (no-break space). Chinese 12月16日: no spaces inside, joined so it never wraps. It takes a space after a Chinese character before it (下次复习在 12月16日), but none after it, because it ends in 日 (12月16日在平板上读到这里). Times: "16 Dec, 22:40" and 12月16日 22:40.
-10. **Full-width punctuation in Chinese sentences:** ，。：；？（）. Half-width punctuation is used only inside Latin text, numbers and code. Quotes are “” (and ‘’ inside them), never 「」, because they are the mainland norm.
-11. **Source titles take 《》 in a Chinese sentence:** 翻译《Chapter 5: Elasticity》第 114 页. They are not used in a list row or a top bar, where the title stands alone, or in an anchor label such as "Chapter 5: Elasticity，第 113 页".
-12. **Ellipsis.** Use …… (two characters) in Chinese prose and in placeholders that invite a sentence (我不明白为什么……). Use … (one character) only on a label that opens a further choice (附加到…), matching the English. English always uses the single character "…".
-13. **No full stop on short labels:** buttons, chips, tabs, headings and field labels. Sentences in help text and messages end with 。 in Chinese and "." in English.
-14. **Separator.** " · " between items in a meta line, in both languages (no-break space before it): 练习中 · 练习 · ECON 1101.
-15. **Fonts.** The Chinese UI uses "Noto Sans SC", "Microsoft YaHei" and the system sans, with no extra letter spacing. It applies to the interface only. The reading surface, project drafts and font-test passages keep their own reading fonts. English content inside the Chinese UI keeps the Latin stack.
+14. **A space between Chinese and Latin letters or digits:** 第 113 页, AI 翻译, ECON 1101 · 概念, 4 张卡片. There is no space next to full-width punctuation: “没看懂”。 The strings are written this way. Where a placeholder meets the text around it, `t()` adds the space at run time, because a value such as a title, a time or a count can start or end with either script. It never changes the inside of a value: quotes of the student's writing stay exactly as written.
+15. **Full-width punctuation in Chinese sentences:** ，。：；？（）, also after an English word: 弹性（elasticity）. Half-width punctuation is used only inside Latin text, numbers and code. Quotes are “” (and ‘’ inside them), never 「」, because they are the mainland norm.
+16. **Source titles take 《》 in a Chinese sentence:** 翻译《Chapter 5: Elasticity》第 114 页. They are not used in a list row or a top bar, where the title stands alone, or in an anchor label such as "Chapter 5: Elasticity，第 113 页".
+17. **Ellipsis.** Use …… (two characters) in Chinese prose and in placeholders that invite a sentence (我不明白为什么……). Use … (one character) only on a label that opens a further choice (添加到…), matching the English. English always uses the single character "…".
+18. **No full stop on short labels:** buttons, chips, tabs, headings and field labels. Sentences in help text and messages end with 。 in Chinese and "." in English.
+19. **Separator.** " · " between items in a meta line, in both languages (no-break space before it): 练习中 · 练习 · ECON 1101.
+20. **Emphasis is weight 600, used sparingly.** Never slant Chinese characters, and never underline for emphasis in either language: an underline in the reader means a locked term. Do not emphasise with 「」, dots under characters or extra letter spacing.
+21. **Fonts.** The Chinese UI uses "Noto Sans SC", "Microsoft YaHei" and the system sans, with no extra letter spacing. It applies to the interface only. The reading surface, project drafts and font-test passages keep their own reading fonts. English content inside the Chinese UI keeps the Latin stack.
 
 ### Keeping the list honest
 
@@ -55,17 +81,19 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | English | 中文 | Why |
 |---|---|---|
 | New · Confused · Practising · Explained · Retained | 未开始 · 没看懂 · 练习中 · 能讲清 · 已掌握 | The five mastery states. Each is a short status the student can read at a glance. 没看懂 reuses the action that sets it. 能讲清 says what was shown, which is that the student can explain it. |
-| Check due · Source changed · Set by you | 待自测 · 资料有更新 · 已由你设定 | Flags, never states. |
-| Hint · Pointer · One step · Full explanation | 提示 · 定位原文 · 只讲一步 · 完整解答 | The help ladder, from least to most help. 定位原文 says it points into the student's own sources. 只讲一步 avoids 下一步 (Next). |
+| Check due · Source changed · Set by you | 待自测 · 资料有更新 · 你已手动设定 | Flags, never states. |
+| Hint · Pointer · One step · Full explanation | 提示 · 定位原文 · 只讲一步 · 完整解答 | The help ladder (分级提示), from least to most help. 定位原文 says it points into the student's own sources. 只讲一步 avoids 下一步 (Next). |
+| Attempt | 想法 | What the student writes before the higher levels open. 尝试 as a noun is translated English. |
 | I don’t get this · I still don’t get this | 没看懂 · 还是没看懂 | The selection action and the universal exit. |
 | Check without help | 闭卷自测 (自测 in running text) | 闭卷 (closed book) is the exam word every student knows. |
-| Teach-back | 讲解 (screen title 讲给同学听) | Always the student's act. The model's help is 解释 or 解答. |
-| AI translation · Edited by you · Show AI original | AI 翻译 · 已由你修改 · 查看 AI 原译 | Role label and authorship (research 03, AI-4 and AI-5). |
-| Library · Today · Projects · Capture | 资料库 · 今天 · 项目 · 添加 | Navigation. 资料 is an imported source throughout. |
+| Teach-back | 讲解 (讲 in running text: 用自己的话讲, 再讲一遍) | Always the student's act. The model's help is 解释 or 解答. |
+| AI translation · Edited by you · Show AI original | AI 翻译 · 你已修改 · 查看 AI 原译 | Role label and authorship (research 03, AI-4 and AI-5). |
+| Library · Today · Projects · Add | 资料库 · 今天 · 项目 · 添加 | Navigation. 资料 is an imported source throughout. |
 | Original · Both | 原文 · 双语 | Reader views. 双语 is the usual label for a side-by-side view. |
 | Sources (citations) | 出处 | Keeps 资料 for the files themselves. |
+| Sentence breakdown | 长难句拆解 | 长难句 is the word students know from exam preparation. |
 | Run claim check · Supported · Partly supported · No evidence found · Your own argument | 核查论点 · 有依据 · 部分有依据 · 未找到依据 · 你自己的观点 | Claim check in projects. 依据 (grounds) fits a claim better than 证据 (legal proof). |
-| Lock term → Term locked | 锁定术语 → 术语已锁定 | Rule 2. |
+| Lock term → Term locked | 锁定译法 → 译法已锁定 | Rule 2. What is locked is the translation, so 译法. |
 | OK (on a notice) | 知道了 | 确定 reads as confirming an action. |
 
 # Strings by area
@@ -76,13 +104,13 @@ These rules apply to every row. A row's notes record only the choices the rules 
 |---|---|---|---|
 | `state.new` | New | 未开始 | Mastery state 1. Chip on cards, filters, progress. Not 新 alone (one character is too thin for a chip) or 新卡片 (every item is a card). |
 | `state.confused` | Confused | 没看懂 | Mastery state 2. Same words as the action that sets it (没看懂), so the flow keeps one name. Rejected: 困惑 (literary, reads as a feeling), 不懂 (blunt, about the person). |
-| `state.practicing` | Practising | 练习中 | Mastery state 3. en-GB spelling like the dates. 练习中 is the usual in-progress form. |
+| `state.practicing` | Practising | 练习中 | Mastery state 3. British spelling is the base; the US spelling is in the US table. 练习中 is the usual in-progress form. |
 | `state.explained` | Explained | 能讲清 | Mastery state 4: the student passed a teach-back. Rejected: 已讲解 (sounds as if a teacher explained it to you), 已理解 (claims more than was tested). |
 | `state.retained` | Retained | 已掌握 | Mastery state 5: two unaided checks on different days. 已掌握 is what Chinese study apps use for the top state; 已记住 was rejected as rote memory. |
-| `flag.checkDue` | Check due | 待自测 | Flag, never a state. Short form of 闭卷自测 (check without help). Not built as a chip yet (T9). |
-| `flag.sourceChanged` | Source changed | 资料有更新 | Flag. 资料 is the word for an imported source everywhere. Not built as a chip yet (T12). |
-| `flag.setByYou` | Set by you | 已由你设定 | Flag after an override. Same pattern as 已由你修改 (Edited by you): says who did it. |
-| `help.hint` | Hint | 提示 | Help ladder level 1. The standard word; free. |
+| `flag.checkDue` | Check due | 待自测 | Flag, never a state. Short form of 闭卷自测 (check without help). |
+| `flag.sourceChanged` | Source changed | 资料有更新 | Flag. 资料 is the word for an imported source everywhere. |
+| `flag.setByYou` | Set by you | 你已手动设定 | Flag after an override. Same pattern as 你已修改 (Edited by you): says who did it. Rejected: 已由你设定 (stiff passive). |
+| `help.hint` | Hint | 提示 | Help ladder level 1. The standard word; free. The ladder as a whole is 分级提示. |
 | `help.pointer` | Pointer | 定位原文 | Help ladder level 2: points to the student’s own passages. Rejected: 线索 (a clue, overlaps 提示), 指路 (too vague about where). |
 | `help.step` | One step | 只讲一步 | Help ladder level 3. Rejected: 下一步 (reads as the wizard button Next), 一步 (too terse). |
 | `help.full` | Full explanation | 完整解答 | Help ladder level 4. 解答 (an answer worked out), so 讲解 stays the student’s own teach-back. |
@@ -91,7 +119,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `check.name` | Check without help | 闭卷自测 | The unaided check (T6–T8). 闭卷 (closed book) is the word every student knows from exams. Short form 自测 inside sentences. Rejected: 不看提示测试 (long), 独立检测 (stiff). |
 | `tb.name` | Teach-back | 讲解 | The student explains the card back. Always the student’s act: the model’s help is 解释 or 解答. Rejected: 费曼讲解 (a method name, reads as a slogan), 复述 (repeat word for word). |
 | `ai.translation` | AI translation | AI 翻译 | Role label, once per page in Both. From research 03 (AI-4). |
-| `ai.editedByYou` | Edited by you | 已由你修改 | Marker on a corrected translation. Research 03 (AI-5): says who edited. |
+| `ai.editedByYou` | Edited by you | 你已修改 | Marker on a corrected translation. Research 03 (AI-5): says who edited. Rejected: 已由你修改 (stiff passive). |
 | `ai.showOriginal` | Show AI original | 查看 AI 原译 | Link beside Edited by you. 原译 (the original translation), short and exact. |
 | `ai.showYours` | Show your version | 查看你的版本 | The same link once the AI original is showing. |
 | `ai.showingOriginal` | Showing AI original | 正在显示 AI 原译 | Screen-reader state of the link once the AI original is showing (signature sheet, b). |
@@ -102,13 +130,13 @@ These rules apply to every row. A row's notes record only the choices the rules 
 |---|---|---|---|
 | `role.hint` | AI hint | AI 提示 | Role label on help level 1 output. Every role label is AI + the role, with a space. |
 | `role.pointer` | AI pointer | AI 定位原文 | Role label on help level 2. |
-| `role.step` | AI one step | AI 只讲一步 | Role label on help level 3. |
+| `role.step` | AI one step | AI 讲一步 | Role label on help level 3. |
 | `role.full` | AI full explanation | AI 完整解答 | Role label on help level 4. |
 | `role.card` | AI-proposed card | AI 建议的卡片 | Card head, cards the model proposed. |
 | `role.question` | AI question | AI 出题 | Practice question header. |
 | `role.check` | AI check | AI 批改 | Result of a teach-back or check. 批改 (marking) is what students call grading. |
 | `role.explain` | AI explanation | AI 解释 | Explain in context result. |
-| `role.breakdown` | AI breakdown | AI 拆句 | Sentence breakdown result. |
+| `role.breakdown` | AI breakdown | AI 拆解 | Sentence breakdown result. |
 | `role.expr` | AI-read expression | AI 识别的算式 | Calculate result: the model only reads the formula; the app computes. |
 | `role.entry` | AI-proposed entry | AI 建议的词条 | Add to glossary. |
 | `role.answer` | AI answer | AI 回答 | Ask my materials. |
@@ -137,10 +165,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `common.you` | You | 你 | The student, in member lists and owners. |
 | `common.result` | Result | 结果 |  |
 | `common.details` | Details | 详情 |  |
-| `common.youWrote` | You wrote | 你写的 | Caption over the student’s submitted answer. |
-| `common.youWroteQ` | You wrote: `{q}` | 你写的：`{q}` | Quote that proves a covered key point. |
-| `common.yourAnswer` | Your answer | 你的回答 | Field label. |
-| `common.yourNote` | Your note: `{note}` | 你的备注：`{note}` | Card head, reader margin mark. |
+| `common.yourNote` | Your note: `{note}` | 你的笔记：`{note}` | Card head, reader margin mark. A note is 笔记 everywhere, never 备注. |
 | `lang.en` | English | 英文 | Answer-language picker and column heads. |
 | `lang.zh` | 中文 | 中文 |  |
 
@@ -153,38 +178,20 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `nav.projects` | Projects | 项目 | Destination 3. |
 | `nav.main` | Main | 主导航 | Screen-reader name of the bar and the rail. |
 | `nav.settings` | Settings | 设置 |  |
-| `nav.capture` | Capture | 添加 | Phone FAB and rail FAB. 添加 is what a Chinese FAB says; rejected 采集 (data collection), 捕获 (literal). |
-| `nav.closeCapture` | Close capture menu | 关闭添加菜单 |  |
+| `nav.capture` | Add | 添加 | Phone FAB and rail FAB: opens the ways to bring in a file, a photo or a note. 添加 is what a Chinese FAB says. Rejected: Capture (unusual for importing a file), 采集 (data collection), 捕获 (literal). |
+| `nav.closeCapture` | Close add menu | 关闭添加菜单 |  |
 | `nav.progress` | Progress | 进度 |  |
 
 ## Today
 
 | key | English | 中文 | notes |
 |---|---|---|---|
-| `today.toReview` | `{n}` card to review / `{n}` cards to review | `{n}` 张卡片待复习 | Count: n = 1 / other. Headline. Progress text names the work and gives the number. |
-| `today.nothingDue` | Nothing due today | 今天没有待复习的卡片 |  |
-| `today.checks` | `{n}` check without help / `{n}` checks without help | `{n}` 张待闭卷自测 | Count: n = 1 / other. Supporting line under the headline. |
-| `today.toPractise` | `{n}` to practise | `{n}` 张待练习 |  |
-| `today.nextReview` | Next review `{date}` | 下次复习：`{date}` |  |
-| `today.emptyCards` | Cards appear here when you mark a passage you do not understand. | 在阅读中把看不懂的段落标为“没看懂”，卡片就会出现在这里。 | Empty state: status plus the action that fills it, named as the control is named. |
+| `today.emptyCards` | Cards appear here when you mark a passage you do not understand. | 阅读时把看不懂的段落标为“没看懂”，卡片就会出现在这里。 | Empty state: status plus the action that fills it, named as the control is named. |
 | `today.startReview` | Start review | 开始复习 | Primary action. |
 | `today.openLibrary` | Open Library | 打开资料库 |  |
-| `today.dueNow` | Due now | 待复习 | Section heading. |
 | `today.reviewedToday` | Reviewed today | 今天已复习 | Tablet list, a card a check moved out of the queue. |
 | `today.continue` | Continue reading | 继续阅读 |  |
-| `today.page` | Page `{page}` | 第 `{page}` 页 |  |
-| `today.lastRead` | last read on your tablet, `{date}` | `{date}`在平板上读到这里 | Date first in Chinese; it ends in 日, so no space before the next character. |
-| `today.assigned` | Assigned to you | 分配给你的 |  |
-| `today.waiting` | Waiting for a connection | 等待联网 |  |
-| `today.offlineTask` | Translate page `{page}` of `{title}` | 翻译《`{title}`》第 `{page}` 页 | Queued request. Source titles take book-title marks in Chinese sentences. |
-| `today.offlineAsked` | Asked `{when}`. It runs when you are online. | `{when}`提交，联网后自动运行。 |  |
-| `today.afterUpdate` | Check after an update | 资料更新后核对 |  |
-| `today.newVersion` | `{title}` has a new version | 《`{title}`》有新版本 |  |
-| `today.slideChanged` | `{n}` card points to a slide that changed / `{n}` cards point to a slide that changed | `{n}` 张卡片引用的幻灯片有改动 | Count: n = 1 / other. |
-| `today.selectCard` | Select a card to review it here. | 选择一张卡片，在这里复习。 | Tablet detail pane, nothing selected. |
-| `today.upToDate` | You’re up to date | 已全部复习 | Tablet detail pane, nothing due. A status, not praise. |
-| `today.nextOn` | Next review on `{date}`. | 下次复习在 `{date}`。 |  |
-| `today.noneScheduled` | No reviews are scheduled. | 还没有安排复习。 |  |
+| `today.upToDate` | You’re up to date | 都复习完了 | Tablet detail pane, nothing due. A status, not praise. |
 
 ## Card
 
@@ -192,18 +199,12 @@ These rules apply to every row. A row's notes record only the choices the rules 
 |---|---|---|---|
 | `card.title` | Card | 卡片 |  |
 | `card.review` | Review · `{i}` of `{total}` | 复习 · 第 `{i}`/`{total}` 张 | Top bar during a review. |
-| `card.whyState` | Why this state | 状态原因 | Label over the reason for the current state. |
-| `card.nextCheck` | Next check without help on `{date}`. Checks get further apart each time you pass one. | 下次闭卷自测在 `{date}`。每通过一次，间隔就会拉长。 |  |
 | `card.changeState` | Change state | 更改状态 | Opens the override. The dialog’s button says Change (更改), the same verb. |
 | `card.history` | History (`{n}`) | 记录（`{n}`） |  |
-| `card.startTeachback` | Start teach-back | 开始讲解 | Docked primary action. Leads to the screen 讲给同学听. |
 | `card.do.check` | Check without help | 闭卷自测 | Today row: what to do with the card. |
-| `card.do.confused` | Work through with help | 借助提示弄懂 |  |
+| `card.do.confused` | Work through with help | 看提示弄懂 |  |
 | `card.do.practicing` | Practise | 练习 |  |
 | `card.do.new` | Start | 开始 |  |
-| `type.concept` | Concept | 概念 | Card type. |
-| `type.question` | Question | 问题 |  |
-| `type.term` | Term | 术语 |  |
 | `card.passageIDontGet` | Passage I don’t get: `{q}` | 没看懂的段落：`{q}` | Text of a card made from I don’t get this (the quote stays in the source language). |
 | `card.savedExplain` | Explain in your own words: `{q}` | 用自己的话解释：`{q}` | Text of a card saved from a result. |
 | `card.savedBreakdown` | Break down this sentence: `{q}` | 拆解这句话：`{q}` |  |
@@ -214,25 +215,25 @@ These rules apply to every row. A row's notes record only the choices the rules 
 
 | key | English | 中文 | notes |
 |---|---|---|---|
-| `help.title` | Help | 求助 | Heading over the ladder. 求助, so 提示 keeps meaning level 1 only. |
+| `help.title` | Help | 分级提示 | Heading over the ladder: hints in levels. 提示 alone is level 1. Rejected: 求助 (reads as asking a person for rescue). |
 | `help.hint.desc` | One sentence, no answer | 一句话，不给答案 |  |
-| `help.pointer.desc` | Your own passages on this | 你资料中讲这一点的段落 |  |
+| `help.pointer.desc` | Your own passages on this | 你的资料里讲到这一点的段落 |  |
 | `help.step.desc` | Only the next step | 只给出下一步 |  |
-| `help.full.desc` | A complete answer with sources | 带出处的完整答案 |  |
+| `help.full.desc` | A complete answer with sources | 完整的答案，附出处 |  |
 | `help.show` | Show | 查看 | Trailing button of the next level. |
-| `help.afterAttempt` | After your attempt | 作答后开放 |  |
-| `help.afterLevel` | After level `{n}` | 第 `{n}` 级后开放 |  |
-| `help.rule` | Help never lowers this card’s state. While help is open, an answer counts as practice, not as a check. | 求助不会降低这张卡片的状态。打开提示后作答只算练习，不算自测。 | Shown before the ladder is used (research 04). |
-| `help.noCanned` | No canned help for this passage in the prototype. In the app, one request per level goes to the model with the anchored passages. | 原型没有为这一段准备提示。在正式应用中，每一级会带上关联段落向模型发送一次请求。 |  |
-| `help.attemptFirst` | Your attempt first | 先写下你的尝试 |  |
-| `help.attemptHow` | Write your best answer, or the point where you get stuck. Levels 3 and 4 open after this. | 写下你的答案，或者卡住的地方。写完后开放第 3、4 级。 |  |
-| `help.attemptLabel` | Attempt | 你的尝试 |  |
+| `help.afterAttempt` | After your attempt | 写下想法后可看 |  |
+| `help.afterLevel` | After level `{n}` | 看过第 `{n}` 级后可看 |  |
+| `help.rule` | Help never lowers this card’s state. While help is open, an answer counts as practice, not as a check. | 看提示不会降低这张卡片的状态。看着提示作答只算练习，不算自测。 | Shown before the ladder is used (research 04). |
+| `help.noCanned` | No help for this passage yet. | 这一段还没有提示。 | In the answer area of a level that has no text. |
+| `help.attemptFirst` | Your attempt first | 先写写你的想法 | 想法, not 尝试: 尝试 as a noun is translated English. |
+| `help.attemptHow` | Write your best answer, or the point where you get stuck. Levels 3 and 4 open after this. | 写下你的答案，或者卡在哪里。写完就能看第 3、4 级。 |  |
+| `help.attemptLabel` | Attempt | 你的想法 |  |
 | `help.attemptPh` | I think it changes because… | 我觉得它会变，是因为…… | Placeholder. Chinese prose uses the six-dot ellipsis. |
-| `help.saveAttempt` | Save attempt | 保存尝试 |  |
-| `help.yourAttempt` | Your attempt: `{text}` | 你的尝试：`{text}` |  |
+| `help.saveAttempt` | Save attempt | 保存 |  |
+| `help.yourAttempt` | Your attempt: `{text}` | 你的想法：`{text}` |  |
 | `help.seTitle` | Now explain one step of it in your own words | 现在用自己的话讲一讲其中一步 | Self-explanation after Full explanation. |
-| `help.seLabel` | One step, your words | 用你的话讲一步 |  |
-| `help.sePh` | The percentage change is bigger at the top because… | 在顶部百分比变化更大，是因为…… |  |
+| `help.seLabel` | One step, your words | 用自己的话讲一步 |  |
+| `help.sePh` | The percentage change is bigger at the top because… | 越靠近上端，百分比变化越大，是因为…… |  |
 | `help.seSaved` | Saved with this card: `{text}` | 已随卡片保存：`{text}` |  |
 
 ## Practice
@@ -240,56 +241,55 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | key | English | 中文 | notes |
 |---|---|---|---|
 | `practice.title` | Practice question | 练习题 |  |
-| `practice.from` | from `{anchor}` | 出自`{anchor}` |  |
-| `practice.correct` | Correct answer | 正确答案 |  |
-| `practice.bad` | Bad question | 题目有问题 | Flags the question. Says what is wrong, not 举报 (report a user). |
 
 ## Teach-back
 
 | key | English | 中文 | notes |
 |---|---|---|---|
-| `tb.title` | Explain it back | 讲给同学听 | Screen title. Repeats the prompt’s idea: explain to a classmate. |
-| `tb.prompt` | Explain this to a classmate who missed the lecture | 讲给一位没来上课的同学听 |  |
-| `tb.hidden` | Your sources and the help you opened are hidden while you explain. | 讲解时，你的资料和打开过的提示都会隐藏。 |  |
-| `tb.opened` | You opened your sources, so this attempt counts as practice. | 你打开了资料，所以这次只算练习。 |  |
-| `tb.showSources` | Show my sources | 查看我的资料 |  |
-| `tb.thenPractice` | (this attempt then counts as practice) | （这样这次只算练习） |  |
-| `tb.yourExplanation` | Your explanation | 你的讲解 |  |
-| `tb.check` | Check my explanation | 批改我的讲解 | Primary action. Same verb as the result label AI 批改. |
-| `tb.speak` | Speak | 语音输入 |  |
-| `tb.sample` | Fill an example answer | 填入示例回答 | Prototype only. |
-| `tb.tryAgain` | Try again | 再试一次 |  |
-| `tb.oneMore` | One more question | 还有一个问题 | Apply-or-why follow-up. |
-| `tb.answer` | Answer | 回答 |  |
-| `tb.backToCard` | Back to the card | 返回卡片 |  |
-| `tb.notPassed` | Not passed yet. | 还没有通过。 |  |
-| `tb.fuMiss` | Your answer to the follow-up did not use the idea yet. | 你对追问的回答还没有用上这个要点。 |  |
+| `tb.fuMiss` | Your answer to the follow-up did not use the idea yet. | 追问的回答里还没有用到这个要点。 |  |
 
 ## Check without help
 
 | key | English | 中文 | notes |
 |---|---|---|---|
-| `check.helpOff` | Check without help. | 闭卷自测。 | Bold lead of the closed-book banner. |
-| `check.helpOffBody` | Help and your sources are hidden. It counts only if you answer from memory. | 提示和你的资料都已隐藏。只有凭记忆作答才算数。 |  |
 | `check.prompt` | Explain in two or three sentences: `{text}` | 用两三句话解释：`{text}` |  |
-| `check.submit` | Check my answer | 批改我的回答 |  |
-| `check.dispute` | Dispute this result | 对结果有异议 | Opens the override; a dispute is settled by the student’s logged choice. |
-| `check.nextCard` | Next card | 下一张卡片 |  |
-| `check.finish` | Finish review | 结束复习 |  |
-| `check.answerLang` | Answer language | 作答语言 |  |
-| `judged.compared` | compared with your sources | 已与你的资料对照 |  |
-| `judged.covered` | Covered (`{n}` of `{total}`) | 已讲到（`{n}`/`{total}`） |  |
-| `judged.missing` | Missing | 没讲到 |  |
-| `judged.contradicts` | Contradicts the source | 与出处矛盾 |  |
-| `judged.sourceSays` | Source: `{q}` | 出处：`{q}` |  |
-| `judged.noContra` | Nothing contradicts your sources. | 没有与你的资料矛盾的地方。 |  |
+
+## Card page
+
+One question on a page: write, submit, see your own sentences marked, then only what is missing. These rows replace the older practice, teach-back and check wording. The Android app still shows that older wording until it is brought in line.
+
+| key | English | 中文 | notes |
+|---|---|---|---|
+| `rv.write` | Explain it in your own words… | 用自己的话讲讲看…… | Placeholder of the empty page. Says the one thing to do; the only instruction on the page. |
+| `rv.submit` | Submit | 提交 |  |
+| `rv.forgot` | I don’t remember | 想不起来 | Due check only, in place of the hint. Counts as not passed. |
+| `rv.follow` | One more question | 再问一个问题 | Every key point is there; opens the follow-up. |
+| `rv.again` | Explain again | 再讲一遍 |  |
+| `rv.finish` | Done | 完成 | Last card, or a card opened from Library. |
+| `rv.score` | You covered `{n}` of `{total}` | 讲到了 `{n}`/`{total}` |  |
+| `rv.all` | You covered every point | 要点都讲到了 |  |
+| `rv.points` | What to remember | 要记住的要点 | After 想不起来: the key points, with no score. |
+| `rv.missing` | Still missing | 还差一点 |  |
+| `rv.differs` | Your source says otherwise | 原文不是这样说的 | Heading over the source sentence that a wavy-underlined sentence contradicts. |
+| `rv.covers` | Covers: `{k}` | 讲到了：`{k}` | Screen readers, on a highlighted sentence. |
+| `rv.compare` | Compare with your source | 和原文对照一下 | A card with no key points to mark against. |
+| `rv.passed` | You can explain this | 你讲清楚了 |  |
+| `rv.almost` | Almost there | 还差一步 | The follow-up was missed. |
+| `rv.nextCheck` | Check again on `{date}`. | `{date}`再自测一次。 |  |
+| `rv.helped` | You looked at help or a source, so this counts as practice. | 你看过提示或原文，这次算练习。 |  |
+| `rv.free` | Practice only. Your next check stays on `{date}`. | 这次只是练习，下次自测仍在 `{date}`。 |  |
+| `rv.about` | About this card | 关于这张卡片 |  |
+| `rv.moreHelp` | A little more | 再多一点 | Opens the next level of help. |
+| `rv.prevHint` | Previous | 上一条 |  |
+| `rv.writeFirst` | Submit an answer first, then you can see the next step. | 先写下你的想法并提交，就能看下一步。 |  |
+| `rv.openBook` | Open in the reader | 在阅读器中打开 |  |
 
 ## Results and universal exits
 
 | key | English | 中文 | notes |
 |---|---|---|---|
 | `exit.save` | Save as card | 存为卡片 | Universal exit 1. |
-| `exit.attach` | Attach to… | 附加到… | Universal exit 3. A label that opens a further choice ends in one ellipsis character, as Android’s Chinese strings do. |
+| `exit.attach` | Attach to… | 添加到… | Universal exit 3. A label that opens a further choice ends in one ellipsis character, as Android’s Chinese strings do. |
 | `res.confused` | What don’t you see? | 哪里没看懂？ | Sheet after I don’t get this. |
 | `res.newCard` | New card | 新卡片 |  |
 | `res.noteLabel` | Optional, one sentence | 选填，一句话 |  |
@@ -298,16 +298,16 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `res.translation` | Translation | 翻译 |  |
 | `res.fromGlossary` | From your glossary | 来自你的术语表 |  |
 | `res.lockedSuffix` | , locked | ，已锁定 |  |
-| `res.cannedFew` | Prototype: canned translations exist for a few terms only. | 原型只为少数术语准备了示例译文。 |  |
+| `res.cannedFew` | No translation for this selection yet. | 所选文字还没有译文。 | In place of a translation. |
 | `res.wrongTr` | Wrong translation | 译文有误 | Correction action inside the AI container (research 03). |
 | `res.explain` | Explain in context | 结合上下文解释 |  |
-| `res.explainFallback` | The model explains the selected text using only this passage and the ones next to it. | 模型只根据这一段及其前后段落解释所选文字。 |  |
-| `res.breakdown` | Sentence breakdown | 句子拆解 |  |
+| `res.explainFallback` | No explanation for this passage yet. | 这一段还没有解释。 | In place of an explanation. |
+| `res.breakdown` | Sentence breakdown | 长难句拆解 | 长难句 (long, hard sentence) is the word students know from exam preparation. |
 | `res.part` | Part | 部分 |  |
 | `res.whatItDoes` | What it does | 作用 |  |
-| `res.breakdownFew` | Prototype: a canned breakdown exists for the straight-line paragraph only. | 原型只为讲直线型需求曲线的那一段准备了示例拆解。 |  |
+| `res.breakdownFew` | No breakdown for this sentence yet. | 这句话还没有拆解。 | In place of a breakdown. |
 | `res.ask` | Ask about this passage | 就这一段提问 |  |
-| `res.askNote` | Questions from your reading start with a hint. Open more only if you need it. | 阅读中提出的问题先给提示，需要时再逐级打开。 |  |
+| `res.askNote` | Questions from your reading start with a hint. Open more only if you need it. | 阅读时提的问题会先给提示，需要时再看更多。 |  |
 | `res.calc` | Calculate | 计算 |  |
 | `res.calcSelect` | Select a formula or numbers first. | 请先选中公式或数字。 |  |
 | `res.computed` | Computed by the app | 由应用计算 | The model reads the expression; the app does the arithmetic. |
@@ -316,15 +316,15 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `res.calcVerdict` | \|E\| = `{abs}`, so demand is <b>`{kind}`</b> over this range. | \|E\| = `{abs}`，因此在这一区间内需求<b>`{kind}`</b>。 | Contains <b> around the verdict. |
 | `calc.elastic` | elastic | 富有弹性 | The glossary’s locked translations. |
 | `calc.inelastic` | inelastic | 缺乏弹性 |  |
-| `calc.unit` | unit elastic | 单位弹性 |  |
+| `calc.unit` | unit elastic | 为单位弹性 | With 为, because it follows 需求 in the calculation line: 需求为单位弹性. |
 | `res.addTerm` | Add to glossary | 加入术语表 |  |
 | `res.term` | Term | 术语 |  |
 | `res.editBefore` | edit before saving | 保存前可修改 |  |
 | `res.chinese` | Chinese | 中文译法 |  |
 | `res.definition` | Definition | 定义 |  |
 | `res.lockThis` | Lock this translation | 锁定这个译法 |  |
-| `res.lockThisNote` | Every later translation in this course uses it | 本课程之后的翻译都会使用它 |  |
-| `gloss.lock` | Lock term | 锁定术语 | Leads to the snackbar Term locked (术语已锁定): same words through the flow. |
+| `res.lockThisNote` | Every later translation in this course uses it | 本课程之后的翻译都用这个译法 |  |
+| `gloss.lock` | Lock term | 锁定译法 | What is locked is the translation, not the term. Leads to the snackbar Term locked (译法已锁定): same words through the flow. |
 | `gloss.unlock` | Unlock term | 取消锁定 | Not 解锁: on the banned promo-word list, and 取消 is the platform verb for undoing a setting. |
 | `res.addTermBtn` | Add term | 添加术语 | Add to glossary without locking. |
 | `res.note` | Note | 笔记 |  |
@@ -333,42 +333,42 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `res.related` | Related from earlier | 之前学过的相关内容 |  |
 | `res.notes` | Notes and highlights | 笔记和高亮 |  |
 | `res.override` | Change this card’s state | 更改这张卡片的状态 |  |
-| `res.overrideNote` | Your choice is logged and the card shows “Set by you”. The model is not asked again. | 你的选择会被记录，卡片上会显示“已由你设定”。不会再次询问模型。 |  |
+| `res.overrideNote` | Your choice is logged and the card shows “Set by you”. The model is not asked again. | 你的选择会记录下来，卡片上会显示“你已手动设定”。AI 不会重新批改。 |  |
 | `res.cardState` | Card state | 卡片状态 |  |
 | `res.current` | Current state | 当前状态 |  |
 | `res.change` | Change | 更改 |  |
 | `res.model` | Model: `{m}` | 模型：`{m}` | AI details dialog. |
 | `res.task` | Task: `{task}` | 任务：`{task}` | AI details dialog: one sentence naming what was asked of which passage (signature sheet, b). |
-| `res.madeOn` | Made on `{date}`, cached for this passage | `{date}`生成，已为这一段缓存 |  |
-| `res.termsApplied` | `{n}` locked glossary term applied / `{n}` locked glossary terms applied | 已应用 `{n}` 个锁定术语 | Count: n = 1 / other. |
-| `res.passagesSent` | Passages sent | 已发送的段落 |  |
-| `task.translation` | Translate paragraph `{para}` of `{anchor}` into Chinese, with your `{n}` locked terms | 把`{anchor}`的第 `{para}` 段译成中文，套用你锁定的 `{n}` 个术语 | Task line for one translated paragraph. |
-| `task.translationMany` | Translate `{k}` paragraphs of `{title}` into Chinese, with your `{n}` locked terms | 把《`{title}`》的 `{k}` 段译成中文，套用你锁定的 `{n}` 个术语 | Task line for the column head in Both: the page's paragraphs. |
+| `res.madeOn` | Made on `{date}` and saved with this passage | `{date}`生成，已随这一段保存 | Not “cached” or 缓存 (jargon). |
+| `res.termsApplied` | `{n}` locked glossary term applied / `{n}` locked glossary terms applied | 已套用 `{n}` 个锁定译法 | Count: n = 1 / other. |
+| `res.passagesSent` | Passages sent | 发送给 AI 的段落 |  |
+| `task.translation` | Translate paragraph `{para}` of `{anchor}` into Chinese, with your `{n}` locked terms | 把`{anchor}`的第 `{para}` 段译成中文，使用你锁定的 `{n}` 个译法 | Task line for one translated paragraph. |
+| `task.translationMany` | Translate `{k}` paragraphs of `{title}` into Chinese, with your `{n}` locked terms | 把《`{title}`》的 `{k}` 段译成中文，使用你锁定的 `{n}` 个译法 | Task line for the column head in Both: the page's paragraphs. |
 | `task.hint` | Give one hint for this card, without the answer | 为这张卡片给出一条提示，不给答案 |  |
 | `task.pointer` | Find the passages in your own sources that cover this card | 在你自己的资料里找出讲到这张卡片的段落 |  |
-| `task.step` | Give only the next step after your attempt | 根据你的尝试，只讲接下来的一步 | Not 下一步, which reads as the Next button. |
+| `task.step` | Give only the next step after your attempt | 根据你写的想法，只讲接下来的一步 | Not 下一步, which reads as the Next button. |
 | `task.full` | Explain this card in full, with its sources | 完整解答这张卡片，并标出出处 |  |
 | `task.card` | Propose a card from `{anchor}` | 根据`{anchor}`建议一张卡片 |  |
 | `task.cardNoSource` | Propose a card for this course | 为这门课程建议一张卡片 | An AI-proposed card with no passage yet. |
 | `task.question` | Write a practice question from `{anchor}` | 根据`{anchor}`出一道练习题 |  |
 | `task.check` | Grade your answer against the card’s key points | 按卡片的要点批改你的回答 |  |
 | `task.explain` | Explain the passage you selected in `{anchor}` | 解释你在`{anchor}`选中的段落 |  |
-| `task.breakdown` | Break the sentence you selected in `{anchor}` into its parts | 把你在`{anchor}`选中的句子拆开 |  |
+| `task.breakdown` | Break the sentence you selected in `{anchor}` into its parts | 拆解你在`{anchor}`选中的句子 |  |
 | `task.expr` | Read the expression in `{anchor}`; the app does the arithmetic | 识别`{anchor}`中的算式，计算由应用完成 |  |
 | `task.entry` | Propose a glossary entry from `{anchor}` | 根据`{anchor}`建议一个术语表词条 |  |
 | `task.answer` | Answer your question from your own sources only | 只根据你自己的资料回答你的问题 |  |
 | `res.regenerate` | Regenerate | 重新生成 |  |
 | `sheet.expand` | Expand sheet | 展开面板 |  |
 | `sheet.shrink` | Shrink sheet | 收起面板 |  |
-| `cap.import` | Import a file | 导入文件 | Capture menu. |
+| `cap.import` | Import a file | 导入文件 | Add menu. |
 | `cap.import.sub` | PDF, image, text or Markdown | PDF、图片、文本或 Markdown |  |
-| `cap.photo` | Photograph pages | 拍摄页面 |  |
-| `cap.photo.sub` | Text is recognized on this device | 在本机识别文字 |  |
+| `cap.photo` | Photograph pages | 拍照导入 |  |
+| `cap.photo.sub` | Text is recognised on this device | 文字在这台设备上识别 |  |
 | `cap.note` | New note | 新建笔记 |  |
 | `cap.note.sub` | Typed in the app | 在应用内输入 |  |
-| `cap.problem` | A problem to solve | 要解的题 |  |
+| `cap.problem` | A problem to solve | 不会做的题 |  |
 | `cap.problem.sub` | Find the cards and passages that help | 找出有帮助的卡片和段落 |  |
-| `cap.camera` | Look up with the camera | 用相机查找 |  |
+| `cap.camera` | Look up with the camera | 拍一下找原文 |  |
 | `cap.camera.sub` | Point at a printed page | 对准纸质页面 |  |
 
 ## Reader and selection toolbar
@@ -379,18 +379,18 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `sel.translate` | Translate | 翻译 | Toolbar item 2. |
 | `sel.explain` | Explain | 解释 | Toolbar item 3. The model’s act is 解释; the student’s is 讲解. |
 | `sel.more` | More actions | 更多操作 |  |
-| `sel.menu` | More selection actions | 更多选中文字操作 |  |
+| `sel.menu` | More selection actions | 选中文字的更多操作 |  |
 | `menu.reader` | More page actions | 更多页面操作 |  |
 | `menu.find` | Find in this source | 在这份资料中查找 |  |
-| `menu.breakdown` | Break down sentence | 拆解句子 |  |
+| `menu.breakdown` | Break down sentence | 拆解长难句 | Same words as the result heading 长难句拆解. |
 | `menu.ask` | Ask a question | 提问 |  |
-| `menu.highlight` | Highlight: `{m}` | 高亮：`{m}` | The meaning is the student’s own name for the color. |
+| `menu.highlight` | Highlight: `{m}` | 高亮：`{m}` | The meaning is the student’s own name for the colour. |
 | `menu.addNote` | Add note | 添加笔记 |  |
 | `menu.copy` | Copy | 复制 |  |
 | `reader.original` | Original | 原文 | View switch, and the column head in side by side. |
 | `reader.both` | Both | 双语 | View switch. Rejected: 对照 (needs 中英 in front to be clear), 两者 (literal). |
 | `reader.translation` | Translation | 译文 | Column head in side by side. |
-| `reader.lockedTerms` | `{n}` locked term / `{n}` locked terms | `{n}` 个已锁定术语 | Count: n = 1 / other. |
+| `reader.lockedTerms` | `{n}` locked term / `{n}` locked terms | `{n}` 个锁定译法 | Count: n = 1 / other. |
 | `reader.page` | Page `{n}` | 第 `{n}` 页 | Page divider. |
 | `reader.slide` | Slide `{n}` | 第 `{n}` 张幻灯片 |  |
 | `reader.rangeP` | p. `{a}` | 第 `{a}` 页 | Top bar subtitle. |
@@ -401,9 +401,9 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `reader.slideNotTr` | Slide `{n}` is not translated yet. | 第 `{n}` 张幻灯片还没有翻译。 |  |
 | `reader.translatePage` | Translate page | 翻译这一页 | Leads to the snackbar Translated page 12 (已翻译第 12 页). |
 | `reader.translateSlide` | Translate slide | 翻译这张幻灯片 |  |
-| `reader.waitingPage` | Waiting for a connection: you asked for this page on `{when}`. | 等待联网：你在 `{when}`请求翻译这一页。 |  |
+| `reader.waitingPage` | Waiting for a connection: you asked for this page on `{when}`. | 等待联网：你在 `{when}`提交了这一页的翻译。 |  |
 | `reader.markedConfusing` | You marked this as confusing | 你把这里标为“没看懂” |  |
-| `reader.lockedTerm` | Locked term: `{term}` | 已锁定术语：`{term}` |  |
+| `reader.lockedTerm` | Locked term: `{term}` | 译法已锁定：`{term}` |  |
 | `reader.highlight` | Highlight: `{m}` | 高亮：`{m}` |  |
 | `reader.highlighted` | Highlighted: `{m}` | 已高亮：`{m}` | Screen readers, on a highlight, with the student's own name for that colour (signature sheet, a). |
 | `reader.pageActions` | Page actions | 页面操作 |  |
@@ -411,15 +411,15 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `reader.askAria` | Ask about this source | 就这份资料提问 |  |
 | `reader.glossary` | Glossary | 术语表 |  |
 | `reader.settings` | Reading settings | 阅读设置 |  |
-| `pane.beside` | Beside the text | 正文旁 |  |
+| `pane.beside` | Beside the text | 侧栏 | Same word as 关闭侧栏 (Close pane). |
 | `pane.result` | Result | 结果 | Supporting-pane tabs. |
 | `pane.related` | Related | 相关 |  |
 | `pane.notes` | Notes | 笔记 |  |
 | `pane.close` | Close pane | 关闭侧栏 |  |
 | `pane.showRelated` | Show related material | 查看相关内容 |  |
-| `pane.relatedTo` | Related to `{anchor}`, found by meaning in your other sources: | 与`{anchor}`含义相关、来自你其他资料的内容： |  |
+| `pane.relatedTo` | Related to `{anchor}`, found by meaning in your other sources: | 你其他资料里与`{anchor}`相关的内容： |  |
 | `pane.compare` | Compare | 对比 |  |
-| `pane.glossaryNote` | Locked terms are used in every translation in this course. | 本课程的所有翻译都会使用已锁定的术语。 |  |
+| `pane.glossaryNote` | Locked terms are used in every translation in this course. | 本课程的翻译都会使用已锁定的译法。 |  |
 | `pane.yourNotes` | Your notes | 你的笔记 |  |
 | `anchor.page` | `{title}`, p. `{page}` | `{title}`，第 `{page}` 页 | Source row and chip label. The title stays as the student imported it. |
 | `anchor.slide` | `{title}`, slide `{page}` | `{title}`，第 `{page}` 张幻灯片 |  |
@@ -428,7 +428,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `anchor.unavailable` | , unavailable | ，已不可用 | Added to a chip whose passage was deleted or whose source was removed. |
 | `anchor.opened` | Opened source `{n}`: `{anchor}` | 已打开出处 `{n}`：`{anchor}` | Announced when a chip opens its passage; the outline is visual only (signature sheet, e). |
 | `anchor.openedRow` | Opened `{anchor}` | 已打开`{anchor}` | The same, from a source row. |
-| `font.missing` | Not loaded in the prototype · KaiTi stands in | 原型未加载此字体 · 以楷体代替 |  |
+| `font.missing` | Not on this device · KaiTi is used instead | 这台设备没有此字体 · 以楷体代替 |  |
 
 ## Library
 
@@ -437,17 +437,17 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `lib.sources` | Sources | 资料 | Library tab. The word for an imported file, photo or note everywhere. |
 | `lib.cards` | Cards | 卡片 |  |
 | `lib.glossary` | Glossary | 术语表 |  |
-| `lib.search` | Search your materials | 搜索你的资料 | Search field placeholder and label. |
+| `lib.search` | Search your materials | 搜索资料 | Search field placeholder and label. |
 | `lib.ask` | Ask | 提问 | Turns the query into a cited answer. |
 | `lib.countSources` | `{n}` source / `{n}` sources | `{n}` 份资料 | Count: n = 1 / other. |
 | `lib.countCards` | `{n}` card / `{n}` cards | `{n}` 张卡片 | Count: n = 1 / other. |
 | `lib.countConfused` | `{n}` confused | `{n}` 张没看懂 |  |
 | `lib.countPages` | `{n}` page / `{n}` pages | `{n}` 页 | Count: n = 1 / other. |
 | `lib.countSlides` | `{n}` slide / `{n}` slides | `{n}` 张幻灯片 | Count: n = 1 / other. |
-| `src.readerEn` | Course reader, English | 课程读本，英文 | Kind of source under its title (data.js detailKey). |
-| `src.slidesPdf` | Slides exported as PDF | 幻灯片，导出为 PDF |  |
-| `src.photos` | `{n}` photo, recognized text / `{n}` photos, recognized text | `{n}` 张照片，已识别文字 | Count: n = 1 / other. |
-| `src.typedNote` | Typed note | 输入的笔记 |  |
+| `src.readerEn` | Course reader, English | 课程阅读材料，英文 | Kind of source under its title (data.js detailKey). Not 读本, which suggests a graded reader. |
+| `src.slidesPdf` | Slides exported as PDF | 幻灯片导出的 PDF |  |
+| `src.photos` | `{n}` photo, recognised text / `{n}` photos, recognised text | `{n}` 张照片，已识别文字 | Count: n = 1 / other. |
+| `src.typedNote` | Typed note | 文字笔记 |  |
 | `src.handoutEn` | Handout, English | 讲义，英文 |  |
 | `lib.newVersion` | new version | 有新版本 |  |
 | `lib.read` | Read | 已读完 | Trailing text of a finished source. |
@@ -455,10 +455,10 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `lib.all` | All | 全部 | Filter chip. |
 | `lib.filter` | Filter by state | 按状态筛选 |  |
 | `lib.aiProposed` | AI-proposed | AI 建议 |  |
-| `lib.editedSuffix` | , edited by you | ，已由你修改 |  |
+| `lib.editedSuffix` | , edited by you | ，你已修改 |  |
 | `lib.countTerms` | `{n}` term / `{n}` terms | `{n}` 个术语 | Count: n = 1 / other. |
 | `lib.countLocked` | `{n}` locked | `{n}` 个已锁定 |  |
-| `gloss.lockedDesc` | Locked: every translation in this course uses it | 已锁定：本课程的所有翻译都使用这个译法 |  |
+| `gloss.lockedDesc` | Locked: every translation in this course uses it | 已锁定：本课程的翻译都用这个译法 |  |
 | `gloss.notLocked` | Not locked | 未锁定 |  |
 | `lib.imported` | imported `{date}` | `{date}`导入 |  |
 | `lib.pctRead` | `{pct}`% read | 已读 `{pct}`% |  |
@@ -474,27 +474,27 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `ask.scope` | Search in | 搜索范围 |  |
 | `ask.thisCourse` | This course | 本课程 |  |
 | `ask.allCourses` | All courses | 全部课程 |  |
-| `ask.general` | Use general knowledge | 使用通用知识 | Off by default. Wording from research 03. |
+| `ask.general` | Use general knowledge | 允许用资料以外的知识 | Off by default. |
 | `ask.generalOff` | Off: answers use only your sources | 关闭时只根据你的资料回答 |  |
-| `ask.from` | from `{n}` of your passages | 来自你的 `{n}` 个段落 |  |
+| `ask.from` | from `{n}` of your passages | 依据你资料里的 `{n}` 段内容 |  |
 | `ask.sources` | Sources | 出处 | Heading over the cited passages, not the Library tab. |
 
 ## Progress
 
 | key | English | 中文 | notes |
 |---|---|---|---|
-| `prog.still` | Still confusing | 仍然没看懂 |  |
+| `prog.still` | Still confusing | 还没看懂的 |  |
 | `prog.markedToday` | marked today | 今天标记 |  |
 | `prog.markedAgo` | marked `{n}` day ago / marked `{n}` days ago | `{n}` 天前标记 | Count: n = 1 / other. |
 | `prog.moved` | Moved this week | 本周状态变化 |  |
 | `prog.noMoves` | No card changed state this week. | 本周没有卡片改变状态。 |  |
-| `prog.review` | Review what is due | 复习到期卡片 |  |
+| `prog.review` | Review what is due | 复习到期的卡片 |  |
 
 ## Projects and claim check
 
 | key | English | 中文 | notes |
 |---|---|---|---|
-| `board.open` | Open | 待处理 | Open-question status. |
+| `board.open` | Open | 待解决 | Open-question status. Matches 待解决问题 (open question). |
 | `board.checking` | Being checked | 核实中 |  |
 | `board.resolved` | Resolved | 已解决 |  |
 | `claim.supported` | Supported | 有依据 | Claim status marker at the start of a sentence. |
@@ -504,7 +504,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `proj.due` | due `{date}` | `{date}`截止 |  |
 | `proj.countMembers` | `{n}` member / `{n}` members | `{n}` 名成员 | Count: n = 1 / other. |
 | `proj.countOpen` | `{n}` open question / `{n}` open questions | `{n}` 个待解决问题 | Count: n = 1 / other. |
-| `proj.optional` | Projects are optional: use them when you write with a group. | 项目是可选的：和小组一起写作时再用。 |  |
+| `proj.optional` | Projects are optional: use them when you write with a group. | 和小组一起写报告时，可以在这里建项目。 |  |
 | `proj.export` | Export | 导出 |  |
 | `proj.draft` | Draft | 草稿 | Project tabs. |
 | `proj.board` | Board | 看板 | Rejected: 问题板 (not a word), 公告板 (a notice board). |
@@ -522,11 +522,11 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `proj.markOwn` | Mark as my own argument | 标为我自己的观点 | Leads to Marked as your own argument (已标为你自己的观点). |
 | `proj.allDone` | Every sentence has evidence or is marked as your own argument. | 每句话都有依据，或已标为你自己的观点。 |  |
 | `proj.fromCheck` | from the claim check | 来自论点核查 |  |
-| `proj.resolve` | Resolve with evidence | 附上依据并解决 | Leads to Resolved with evidence (已附上依据并解决). |
+| `proj.resolve` | Resolve with evidence | 附上依据，标为已解决 | Leads to Resolved with evidence (已附上依据，标为已解决). |
 | `proj.paste` | Paste discussion | 粘贴讨论记录 |  |
-| `proj.sharingOff` | Sharing what you can explain: off | 分享你能讲清的内容：关闭 |  |
+| `proj.sharingOff` | Sharing what you can explain: off | 未分享你能讲清的内容 |  |
 | `proj.notShared` | Has not shared | 未分享 |  |
-| `proj.whoCan` | “Who can explain what” combines mastery states only for members who opt in. It is planned for a later milestone. | “谁能讲清什么”只汇总选择加入的成员的掌握状态，计划在后续阶段实现。 |  |
+| `proj.whoCan` | “Who can explain what” includes only members who choose to share it. | “谁能讲清什么”只包含选择分享的成员。 |  |
 | `proj.findEvidence` | Find evidence: `{q}` | 寻找依据：`{q}` | Text of an open question made from a claim. |
 
 ## Settings
@@ -539,31 +539,31 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `set.textSize` | text size `{n}` | 字号 `{n}` |  |
 | `set.compare` | Compare two fonts | 比较两种字体 |  |
 | `set.compareSub` | About 5 minutes; suggests a switch only on a clear difference | 约 5 分钟；只在差别明显时建议更换 |  |
-| `set.colors` | App colors | 应用配色 |  |
+| `set.colors` | App colours | 应用配色 |  |
 | `set.followDevice` | Follow device | 跟随设备 |  |
-| `set.neutral` | Neutral | 中性 |  |
-| `set.colorsNote` | The reading page never takes device colors. | 阅读页面始终不使用设备配色。 |  |
+| `set.neutral` | Neutral | 中性色 |  |
+| `set.colorsNote` | The reading page never takes device colours. | 阅读页不随设备配色变化。 |  |
 | `set.provider` | Model provider | 模型服务 | Wording from research 03 (设置 › 模型服务). |
 | `set.name` | Name | 名称 |  |
 | `set.apiStyle` | API style | API 格式 | The style names Chat, Responses and Anthropic stay in English: they are API names. |
 | `set.baseUrl` | Base URL | 接口地址 |  |
-| `set.headers` | Extra headers | 额外请求头 |  |
+| `set.headers` | Extra headers | 自定义请求头 |  |
 | `set.key` | API key | API 密钥 |  |
-| `set.keyNote` | Stored in this device’s protected key storage | 保存在本机受保护的密钥存储中 |  |
+| `set.keyNote` | Stored in this device’s protected key storage | 保存在这台设备受保护的密钥存储中 |  |
 | `set.test` | Test connection | 测试连接 |  |
 | `set.fast` | Fast model | 快速模型 |  |
 | `set.fastSub` | Hints, translation, term extraction | 提示、翻译、术语提取 |  |
-| `set.strong` | Strong model (optional) | 强模型（可选） |  |
+| `set.strong` | Strong model (optional) | 高质量模型（可选） |  |
 | `set.strongSub` | Grading teach-backs, claim checks | 批改讲解、论点核查 |  |
 | `set.notSet` | Not set | 未设置 |  |
 | `set.privacy` | Privacy | 隐私 |  |
-| `set.privacyText` | Only the passages a request needs are sent, to the provider above, with your key. Files stay on this phone. Nothing is sent from a course marked “never send”. | 每次请求只把需要的段落用你的密钥发送给上面的服务商。文件保存在这台手机上。标为“从不发送”的课程不会发送任何内容。 |  |
-| `set.neverSend` | Never send this course to a model | 从不发送这门课程给模型 |  |
+| `set.privacyText` | Only the passages a request needs are sent, to the provider above, with your key. Files stay on this device. Nothing is sent from a course marked “never send”. | 每次只把需要的段落发给上面的服务商，用的是你自己的密钥。文件保存在这台设备上。标为“不发送”的课程不会发送任何内容。 |  |
+| `set.neverSend` | Never send this course to a model | 不把这门课程的内容发给模型 |  |
 | `set.data` | Data | 数据 |  |
 | `set.export` | Export session records | 导出学习记录 |  |
-| `set.exportSub` | Help levels, attempts, results and state changes, as a file | 求助级别、尝试、结果和状态变化，导出为文件 |  |
-| `set.reset` | Reset prototype data | 重置原型数据 |  |
-| `set.resetSub` | Back to the sample course | 恢复为示例课程 |  |
+| `set.exportSub` | Help levels, attempts, results and state changes, as a file | 提示级别、作答、结果和状态变化，导出为文件 |  |
+| `set.reset` | Reset the sample course | 重置示例课程 | Leads to the snackbar Sample course reset (示例课程已重置). |
+| `set.resetSub` | Clears everything you added or changed | 清除你添加和改动的全部内容 | Says what is lost, because it cannot be undone. |
 
 ## Reading settings and font comparison
 
@@ -590,103 +590,111 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `ft.passage` | Passage `{i}` of `{total}` | 第 `{i}`/`{total}` 段 |  |
 | `ft.done` | Done reading | 读完了 |  |
 | `ft.again` | Run it again at your normal pace | 按平常的速度再测一次 |  |
-| `ft.skimmed` | Some passages went by faster than 600 words per minute, which is skimming rather than reading, so this run cannot suggest a font. | 有几段的速度超过每分钟 600 词，这是略读而不是阅读，所以这次无法给出字体建议。 |  |
+| `ft.skimmed` | Some passages went by faster than 600 words per minute, which is skimming rather than reading, so this run cannot suggest a font. | 有几段的速度超过每分钟 600 词，这是略读，不是阅读，所以这次无法给出字体建议。 |  |
 | `ft.startAgain` | Start again | 重新开始 |  |
 | `ft.keep` | Keep `{f}` | 保留 `{f}` |  |
 | `ft.use` | Use `{f}` | 改用 `{f}` |  |
 | `ft.suggest` | Suggestion: switch to `{f}` | 建议：改用 `{f}` |  |
 | `ft.noDiff` | No clear difference: keep `{f}` | 差别不明显：保留 `{f}` |  |
 | `ft.round` | Round | 轮次 |  |
-| `ft.wpm` | `{n}` wpm | `{n}` 词/分 |  |
+| `ft.wpm` | `{n}` wpm | `{n}` 词/分钟 |  |
 | `ft.faster` | faster | 更快 |  |
 | `ft.correct` | Correct answers | 答对题数 |  |
 | `ft.ofFour` | `{n}` of 4 | `{n}`/4 |  |
-| `ft.summary` | `{f}` was faster in `{n}` of 4 rounds. A switch is suggested at 3 or 4 with no fewer correct answers. | `{f}` 在 4 轮中有 `{n}` 轮更快。达到 3 轮或 4 轮、且答对题数不少时才建议更换。 |  |
+| `ft.summary` | `{f}` was faster in `{n}` of 4 rounds. A switch is suggested at 3 or 4 with no fewer correct answers. | `{f}` 在 4 轮中有 `{n}` 轮更快。至少快 3 轮、且答对的题不比原来少时，才建议更换。 |  |
 
 ## State-change reasons
 
 | key | English | 中文 | notes |
 |---|---|---|---|
-| `why.markConfused` | Marked as confusing by you on `{date}`. | 你在 `{date}`标为“没看懂”。 | The reason under Why this state and in History. Stored as a key and parameters, so it follows the UI language. |
-| `why.markConfusedAt` | Marked as confusing by you on `{date}`, on `{anchor}`. | 你在 `{date}`于`{anchor}`标为“没看懂”。 |  |
-| `why.markConfusedPaused` | Marked as confusing by you on `{date}`. Its checks are paused until you explain it again. | 你在 `{date}`标为“没看懂”。在你重新讲清之前，闭卷自测暂停。 |  |
-| `why.attempt` | Practising since `{date}`: you made a first attempt. | 从 `{date}`起练习中：你完成了第一次尝试。 |  |
-| `why.tbAssisted` | Help or sources were open while you explained, so this counts as practice, not as a teach-back. Try again with them closed. | 讲解时打开了提示或资料，所以只算练习，不算讲解。关掉它们再试一次。 |  |
-| `why.tbPass` | Explained: all key points, no contradictions, follow-up answered. First check without help on `{date}`. | 能讲清：要点全部讲到，没有矛盾，追问也已回答。第一次闭卷自测在 `{date}`。 |  |
-| `why.tbFailStill` | Not passed yet: some key points were missing. Still practising; see what to add. | 还没有通过：漏了一些要点。仍在练习中，看看还要补充什么。 |  |
-| `why.tbFailMoved` | Not passed yet: some key points were missing. Moved to practising; see what to add. | 还没有通过：漏了一些要点。已转为练习中，看看还要补充什么。 |  |
-| `why.checkAssisted` | Help was open, so this does not count as a check. The check stays due. | 打开了提示，所以这次不算自测，自测仍待完成。 |  |
+| `why.markConfused` | Marked as confusing by you on `{date}`. | 你在 `{date}`把它标为“没看懂”。 | The reason under Why this state and in History. Stored as a key and parameters, so it follows the UI language. |
+| `why.markConfusedAt` | Marked as confusing by you on `{date}`, on `{anchor}`. | 你在 `{date}`读`{anchor}`时标为“没看懂”。 |  |
+| `why.markConfusedPaused` | Marked as confusing by you on `{date}`. Its checks are paused until you explain it again. | 你在 `{date}`把它标为“没看懂”。在你重新讲清之前，自测暂停。 |  |
+| `why.attempt` | Practising since `{date}`: you made a first attempt. | `{date}`开始练习：你第一次写下了想法。 |  |
+| `why.tbAssisted` | Help or sources were open while you explained, so this counts as practice, not as a teach-back. Try again with them closed. | 讲解时打开了提示或资料，所以只算练习，不算讲解。关掉后再试一次。 |  |
+| `why.tbPass` | Explained: all key points, no contradictions, follow-up answered. First check without help on `{date}`. | 能讲清：要点都讲到了，与资料没有矛盾，追问也答上了。首次自测在 `{date}`。 |  |
+| `why.tbFailStill` | Not passed yet: some key points were missing. Still practising; see what to add. | 还没有通过：漏了一些要点。状态仍是“练习中”，看看还要补充什么。 |  |
+| `why.tbFailMoved` | Not passed yet: some key points were missing. Moved to practising; see what to add. | 还没有通过：漏了一些要点。已转为“练习中”，看看还要补充什么。 |  |
+| `why.checkAssisted` | Help was open, so this does not count as a check. The check stays due. | 你看了提示，这次不算自测，之后还要再测一次。 |  |
 | `why.retainedAgain` | Retained. Checked on `{date}`. Next check on `{next}`. | 已掌握。`{date}`已自测，下次自测在 `{next}`。 |  |
 | `why.retained` | Retained: `{n}` checks passed on different days. Next check on `{next}`. | 已掌握：在不同日期通过了 `{n}` 次自测。下次自测在 `{next}`。 |  |
 | `why.checkPassed` | `{n}` of `{total}` checks passed. Next check on `{next}`. | 已通过 `{n}`/`{total}` 次自测。下次自测在 `{next}`。 |  |
-| `why.checkFailed` | Back to practising: you missed `{missed}`. A short re-teach of that point can make it explained again. | 回到练习中：你漏掉了“`{missed}`”。把这一点重新讲一遍，就能回到“能讲清”。 |  |
-| `why.checkFailedAny` | Back to practising: you missed a key point. A short re-teach of that point can make it explained again. | 回到练习中：你漏掉了一个要点。把这一点重新讲一遍，就能回到“能讲清”。 |  |
-| `why.override` | Set by you: `{from}` → `{to}`. The change is logged; scheduled checks go ahead as planned. | 已由你设定：`{from}` → `{to}`。更改已记录，已安排的自测照常进行。 |  |
-| `why.saved` | Saved by you from a result, with its source anchors. | 由你从结果中保存，附带出处。 |  |
+| `why.checkFailed` | Back to practising: you missed `{missed}`. A short re-teach of that point can make it explained again. | 回到“练习中”：你漏掉了“`{missed}`”。把这一点重新讲一遍，就能回到“能讲清”。 |  |
+| `why.checkFailedAny` | Back to practising: you missed a key point. A short re-teach of that point can make it explained again. | 回到“练习中”：你漏掉了一个要点。把这一点重新讲一遍，就能回到“能讲清”。 |  |
+| `why.override` | Set by you: `{from}` → `{to}`. The change is logged; scheduled checks stay as they are. | 你已手动设定：`{from}` → `{to}`。更改已记录，已安排的自测不变。 |  |
+| `why.saved` | Saved by you from a result, with its sources. | 你从结果中存下的卡片，附有出处。 |  |
 
 ## Errors and empty states
 
 | key | English | 中文 | notes |
 |---|---|---|---|
 | `err.term` | Enter the term first. | 请先输入术语。 | Field errors say what to do, with no apology. |
-| `err.note` | Write a note first. | 请先写下笔记。 |  |
+| `err.note` | Write a note first. | 请先写下笔记内容。 |  |
 | `err.se` | Write one step in your own words first. | 请先用自己的话写下一步。 |  |
-| `err.attempt` | Write a few words: your answer, or where you get stuck. | 写几个字：你的答案，或者卡住的地方。 |  |
-| `err.tb` | Write at least a sentence or two first. | 请先写至少一两句话。 |  |
-| `err.fu` | Answer the question first. | 请先回答问题。 |  |
-| `err.check` | Write your answer first. | 请先写下你的回答。 |  |
-| `empty.noCardsState` | No cards in this state. | 没有处于这个状态的卡片。 |  |
+| `err.attempt` | Write a few words: your answer, or where you get stuck. | 写几个字就行：你的答案，或者卡在哪里。 |  |
+| `empty.noCardsState` | No cards in this state. | 没有这个状态的卡片。 |  |
 | `empty.noCardsSource` | No cards yet. Mark a passage you do not understand to make one. | 还没有卡片。选中看不懂的段落，点“没看懂”即可生成。 |  |
 | `empty.pane` | Select text to translate it, explain it or ask about it. Results appear here, beside the text. | 选中文字即可翻译、解释或提问，结果会显示在正文旁边。 |  |
 | `empty.noRelated` | Nothing related in your other sources. | 你的其他资料中没有相关内容。 |  |
-| `empty.ocr` | The text read from these photos is not in the prototype. In the app it shows here, for you to verify against the photos. | 原型里没有这些照片识别出的文字。在正式应用中，文字会显示在这里，供你对照照片核对。 |  |
-| `empty.noText` | This source has no text yet. Import arrives in milestone M1. | 这份资料还没有文字。导入功能将在 M1 阶段加入。 |  |
-| `empty.noKeyPoints` | This sample card has no stored key points, so the prototype cannot grade it. Try the elasticity cards. | 这张示例卡片没有保存要点，原型无法批改。请试试弹性相关的卡片。 |  |
-| `empty.noKeyPointsCheck` | This sample card has no stored key points, so the prototype cannot grade it. | 这张示例卡片没有保存要点，原型无法批改。 |  |
-| `err.clipboard` | This browser blocked the clipboard. Select the text and copy it from the browser menu. | 浏览器阻止了剪贴板。请选中文字，从浏览器菜单中复制。 |  |
-| `err.ladderAttempt` | Write your attempt first. Levels 3 and 4 open after it. | 请先写下你的尝试，之后开放第 3、4 级。 |  |
-| `err.ladderOrder` | Each level opens after the one before. | 每一级都要在上一级之后打开。 |  |
+| `empty.ocr` | No text to show from these photos. | 这些照片没有可显示的文字。 | Photos whose text is not in the library. |
+| `empty.noText` | This source has no text yet. | 这份资料还没有文字。 |  |
+| `err.clipboard` | Copying is blocked. Select the text and copy it yourself. | 无法复制，请选中文字后手动复制。 | Shown as a snackbar. |
+| `err.ladderAttempt` | Write your attempt first. Levels 3 and 4 open after it. | 请先写下你的想法，再看第 3、4 级。 |  |
+| `err.ladderOrder` | Each level opens after the one before. | 看过上一级，才能打开这一级。 |  |
 
 ## Snackbars
 
 | key | English | 中文 | notes |
 |---|---|---|---|
-| `snack.termLocked` | Term locked: later translations use `{t}`. | 术语已锁定：之后的翻译都用`{t}`。 | After Lock term in the glossary. |
-| `snack.termUnlocked` | Term unlocked. | 术语已取消锁定。 |  |
-| `snack.termLockedNew` | Term locked: `{t}`. | 术语已锁定：`{t}`。 | After Lock term in Add to glossary. |
+| `snack.termLocked` | Term locked: later translations use `{t}`. | 译法已锁定：之后的翻译都用`{t}`。 | After Lock term in the glossary. |
+| `snack.termUnlocked` | Term unlocked. | 译法已取消锁定。 |  |
+| `snack.termLockedNew` | Term locked: `{t}`. | 译法已锁定：`{t}`。 | After Lock term in Add to glossary. |
 | `snack.termAdded` | Term added: `{t}`. | 术语已添加：`{t}`。 |  |
-| `snack.translated` | Translated page `{page}` with your `{n}` locked term. / Translated page `{page}` with your `{n}` locked terms. | 已翻译第 `{page}` 页，使用了你的 `{n}` 个锁定术语。 | Count: n = 1 / other. After Translate page. |
-| `snack.highlighted` | Highlighted as `{m}`. | 已高亮为`{m}`。 |  |
-| `snack.find` | Find in this source: keyword search, including Chinese two-character words. | 在这份资料中查找：按关键词搜索，也支持中文双字词。 |  |
+| `snack.translated` | Translated page `{page}` with your `{n}` locked term. / Translated page `{page}` with your `{n}` locked terms. | 已翻译第 `{page}` 页，用了你锁定的 `{n}` 个译法。 | Count: n = 1 / other. After Translate page. |
+| `snack.highlighted` | Highlighted as `{m}`. | 已标为`{m}`。 |  |
+| `snack.find` | Search this source by keyword, in English or Chinese. | 按关键词查找，中英文都支持。 |  |
 | `snack.copied` | Copied. | 已复制。 |  |
-| `snack.noteSaved` | Note saved on the original text. It stays when the page is translated again. | 笔记已保存在原文上，重新翻译此页后仍会保留。 |  |
+| `snack.noteSaved` | Note saved. It stays when the page is translated again. | 笔记已保存，重新翻译也会保留。 |  |
 | `snack.seSaved` | Saved with this card. It counts as practice. | 已随卡片保存，计为一次练习。 |  |
-| `snack.savedCard` | Saved as a card in Library › Cards. | 已存为卡片，位于“资料库 › 卡片”。 | After Save as card. |
+| `snack.savedCard` | Saved as a card in Library › Cards. | 已存为卡片，在“资料库 › 卡片”里。 | After Save as card. |
 | `snack.questionAdded` | Open question added to the board, owned by you. | 待解决问题已加入看板，由你负责。 |  |
-| `snack.foundPartly` | Found 1 passage in `{anchor}` that partly supports this. Attached as evidence. | 在`{anchor}`找到 1 个部分支持这句话的段落，已作为依据附上。 |  |
-| `snack.noOther` | No other passages in your library support this. | 你的资料库里没有其他段落支持这句话。 |  |
-| `snack.markedOwn` | Marked as your own argument. The export shows it as such. | 已标为你自己的观点，导出时也会这样标注。 |  |
-| `snack.resolved` | Resolved with evidence: `{anchor}`. | 已附上依据并解决：`{anchor}`。 |  |
-| `snack.reset` | Prototype data reset to the sample course. | 原型数据已重置为示例课程。 |  |
+| `snack.foundPartly` | Attached 1 passage that partly supports this: `{anchor}`. | 已附上 1 段依据（部分支持）：`{anchor}`。 |  |
+| `snack.noOther` | No other passages in your library support this. | 资料库里没有其他段落支持这句话。 |  |
+| `snack.markedOwn` | Marked as your own argument, also in the export. | 已标为你自己的观点，导出时也会注明。 |  |
+| `snack.resolved` | Resolved with evidence: `{anchor}`. | 已附上依据，标为已解决：`{anchor}`。 |  |
+| `snack.reset` | Sample course reset. | 示例课程已重置。 |  |
 | `snack.fontSet` | Reading font set to `{f}`. | 阅读字体已改为 `{f}`。 |  |
-| `snack.generalOn` | General knowledge on: answers can include facts that are not in your sources. | 已开启通用知识：回答可能包含你资料里没有的内容。 |  |
-| `snack.generalOff` | Answers use only your sources. | 回答只使用你的资料。 |  |
+| `snack.generalOn` | On: answers can include facts that are not in your sources. | 已开启：回答可能包含你资料里没有的内容。 |  |
+| `snack.generalOff` | Answers use only your sources. | 只根据你的资料回答。 |  |
 | `snack.regenerate` | Regenerating never overwrites your corrections. | 重新生成不会覆盖你的修改。 |  |
-| `snack.versionPlanned` | Version tracking is planned for milestone M4. The prototype only shows where it appears. | 版本追踪计划在 M4 阶段实现，原型只展示它出现的位置。 |  |
-| `snack.badQuestion` | Flagged. A flagged question is not asked again and goes into the evaluation set. | 已标记。这道题不会再出现，并会加入评估集。 |  |
-| `snack.voice` | Voice input uses on-device speech recognition. You see the transcript and can fix it before it is checked. | 语音输入使用本机语音识别。批改前你可以查看并修改转写的文字。 |  |
-| `snack.attach` | Attach to: a note on this passage, a card, or a draft paragraph. | 可附加到：这一段的笔记、一张卡片，或草稿中的一段。 |  |
-| `snack.correction` | Your correction is used wherever this text appears. | 凡是出现这段文字的地方，都会使用你的修改。 | Research 03: tell the student what a correction changes. |
-| `snack.compare` | Compare lists where two passages agree, differ, or cover something only one has. Planned for milestone M4. | 对比会列出两段内容的相同点、不同点和各自独有的内容。计划在 M4 阶段实现。 |  |
-| `snack.export` | Export as Markdown or PDF with numbered references, or as a project bundle for your group. | 导出为带编号引用的 Markdown 或 PDF，或导出项目包分享给小组。 |  |
-| `snack.paste` | Paste chat or meeting notes. The app proposes open questions, and you confirm each one. | 粘贴聊天或会议记录，应用会提出待解决问题，由你逐条确认。 |  |
-| `snack.testConn` | The prototype makes no network calls. In M1 this checks the key and loads the model list with image-input and structured-output flags. | 原型不会联网。从 M1 阶段起，这里会检查密钥，并加载模型列表，标明是否支持图片输入和结构化输出。 |  |
-| `snack.models` | Models are chosen from the provider’s list, which loads after Test connection (milestone M1). The prototype has no list to choose from. | 模型要从服务商的列表中选择，列表在“测试连接”后加载（M1 阶段）。原型里没有可选的列表。 |  |
-| `snack.cap.import` | Import arrives in milestone M1 (text PDFs first). This prototype uses the sample chapter. | 导入功能将在 M1 阶段加入（先支持文字版 PDF）。原型使用示例章节。 |  |
-| `snack.cap.photo` | Photographing pages arrives with on-device text recognition in M2. | 拍摄页面将随本机文字识别在 M2 阶段加入。 |  |
-| `snack.cap.note` | Typed notes arrive in M1. They become a source you can mark and ask about. | 输入笔记将在 M1 阶段加入。笔记会成为一份资料，可以标记和提问。 |  |
-| `snack.cap.problem` | Problem capture is planned for M3: the app finds the cards and passages that help. | 录入题目计划在 M3 阶段实现：应用会找出有帮助的卡片和段落。 |  |
-| `snack.cap.camera` | Camera look-up is planned for M3: point at a printed page to find it in your sources. | 相机查找计划在 M3 阶段实现：对准纸质页面，即可在你的资料中找到它。 |  |
+| `snack.attach` | Attach to a note, a card or a draft paragraph. | 可添加到笔记、卡片或草稿段落。 |  |
+| `snack.correction` | Your correction is used wherever this text appears. | 这段文字再出现时，都会用你的修改。 | Research 03: tell the student what a correction changes. |
+| `snack.compare` | See where the two passages agree and differ. | 对比两段内容的相同和不同之处。 |  |
+| `snack.export` | Export as Markdown or PDF, with numbered references. | 可导出为 Markdown 或 PDF，引用带编号。 |  |
+| `snack.paste` | Paste chat or meeting notes to find open questions. | 粘贴聊天或会议记录，找出待解决问题。 |  |
+| `snack.testConn` | Not connected. Check the base URL and the API key. | 未连接，请检查接口地址和 API 密钥。 |  |
+| `snack.models` | Test the connection first to load the model list. | 请先测试连接，再加载模型列表。 |  |
+| `snack.cap.import` | Choose a file to add it to your library. | 选择文件，加入资料库。 |  |
+| `snack.cap.photo` | Photograph a page to add it to your library. | 拍下页面，加入资料库。 |  |
+| `snack.cap.note` | Your note becomes a source you can mark and ask about. | 笔记会成为一份资料，可以标记和提问。 |  |
+| `snack.cap.problem` | Add a problem to find cards and passages that help. | 录入题目，找出有帮助的卡片和段落。 |  |
+| `snack.cap.camera` | Point at a printed page to find it in your sources. | 对准纸质页面，在你的资料里找到它。 |  |
+
+## Android app only
+
+These rows live in `android/app/src/main/res/values*/strings.xml` and have no key in `i18n.js`. Each `soon_*` row goes when its screen is built.
+
+| key | English | 中文 | notes |
+|---|---|---|---|
+| `soon_reader` | The reader is coming soon. | 阅读页面即将推出。 | Snackbar: a source, or Continue reading. |
+| `soon_review` | Reviewing card after card is coming soon. | 逐张复习即将推出。 | Snackbar: Start review on a wide window, where the first card already shows. |
+| `soon_search` | Search is coming soon. | 搜索即将推出。 | Snackbar. |
+| `soon_capture` | Adding materials is coming soon. | 添加资料即将推出。 | Snackbar: Capture. |
+| `soon_project` | Project pages are coming soon. | 项目页面即将推出。 | Snackbar: a project row. |
+| `card_m0_note` | Coming soon: hints, practice, teach-back and checks without help. | 即将推出：提示、练习、讲解和闭卷自测。 | On a card. |
+| `passage_expand` | Show the whole passage | 展开整段 | A cited passage on a card, two lines by default. |
+| `passage_collapse` | Show less | 收起 |  |
+| `pane_pick_card` | Select a card to see it here | 选择一张卡片，在这里查看 | The empty detail pane on wide windows. |
 
 ## Student test panel (participant-facing parts)
 
@@ -699,7 +707,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `test.agree` | How much do you agree? 1 = strongly disagree, 7 = strongly agree. | 你在多大程度上同意？1 = 非常不同意，7 = 非常同意。 | UNVALIDATED DRAFT translation of the VisAWI-S instructions: needs back-translation before use. |
 | `test.v1` | Everything goes together in this app. | 这个应用里的一切都很协调。 | VisAWI-S item 1 (adapted to “app”). UNVALIDATED DRAFT: needs forward and back-translation before use. |
 | `test.v2` | The layout is pleasantly varied. | 这个布局富于变化，令人愉快。 | VisAWI-S item 2. UNVALIDATED DRAFT: needs back-translation. |
-| `test.v3` | The color composition is attractive. | 这个配色很有吸引力。 | VisAWI-S item 3. UNVALIDATED DRAFT: needs back-translation. |
+| `test.v3` | The colour composition is attractive. | 这个配色很有吸引力。 | VisAWI-S item 3. UNVALIDATED DRAFT: needs back-translation. |
 | `test.v4` | The layout appears professionally designed. | 这个布局看起来是专业设计的。 | VisAWI-S item 4. UNVALIDATED DRAFT: needs back-translation. |
 | `test.disagree` | strongly disagree | 非常不同意 | UNVALIDATED DRAFT (VisAWI-S anchors). |
 | `test.agreeEnd` | strongly agree | 非常同意 | UNVALIDATED DRAFT (VisAWI-S anchors). |
@@ -712,3 +720,22 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `test.first` | The first one | 第一个 |  |
 | `test.second` | The second one | 第二个 |  |
 | `test.why` | Why? | 为什么？ |  |
+
+## US English
+
+Used instead of the English above when the language is English and the region is the United States. One row per key in the `US` map of `i18n.js`. The Chinese does not change with the region.
+
+| key | English (Singapore) | English (US) |
+|---|---|---|
+| `state.practicing` | Practising | Practicing |
+| `card.do.practicing` | Practise | Practice |
+| `cap.photo.sub` | Text is recognised on this device | Text is recognized on this device |
+| `src.photos` | `{n}` photo, recognised text / `{n}` photos, recognised text | `{n}` photo, recognized text / `{n}` photos, recognized text |
+| `set.colors` | App colours | App colors |
+| `set.colorsNote` | The reading page never takes device colours. | The reading page never takes device colors. |
+| `why.attempt` | Practising since `{date}`: you made a first attempt. | Practicing since `{date}`: you made a first attempt. |
+| `why.tbFailStill` | Not passed yet: some key points were missing. Still practising; see what to add. | Not passed yet: some key points were missing. Still practicing; see what to add. |
+| `why.tbFailMoved` | Not passed yet: some key points were missing. Moved to practising; see what to add. | Not passed yet: some key points were missing. Moved to practicing; see what to add. |
+| `why.checkFailed` | Back to practising: you missed `{missed}`. A short re-teach of that point can make it explained again. | Back to practicing: you missed `{missed}`. A short re-teach of that point can make it explained again. |
+| `why.checkFailedAny` | Back to practising: you missed a key point. A short re-teach of that point can make it explained again. | Back to practicing: you missed a key point. A short re-teach of that point can make it explained again. |
+| `test.v3` | The colour composition is attractive. | The color composition is attractive. |

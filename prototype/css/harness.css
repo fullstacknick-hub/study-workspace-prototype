@@ -120,3 +120,4 @@ body.h-dark { background: #262626; color: #e6e6e6; }
 }
 .tpanel .err { color: #b3261e; font-weight: 600; }
 .h-dark .tpanel .err { color: #f2b8b5; }
+.hbar button[disabled] { opacity: .45; cursor: default; }

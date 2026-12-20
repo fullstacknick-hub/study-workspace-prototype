@@ -27,6 +27,8 @@ Fallback scheme values used below:
 | secondary | #4D6363 | #B3CBCC |
 | secondaryContainer / onSecondaryContainer | #CFE8E8 / #354B4B | #354B4B / #CFE8E8 |
 
+**Interface type (Android, 19 December 2026).** No interface text is smaller than 14 sp. `ui/theme/Type.kt` sets the Material roles one step larger from titles down, with no added tracking: titleMedium 18 / 26, titleSmall 16 / 24, bodyLarge 18 / 26, bodyMedium 16 / 24, bodySmall 15 / 22, labelLarge 16 / 24, labelMedium 14 / 20, labelSmall 14 / 18. Where this sheet gives labelMedium as 12 sp / 16, the app uses 14 sp / 20. The state marker and flags in a card's head use labelLarge with 20 dp icons. The reading page keeps its own sizes (section (a)). The web prototype still shows the old sizes.
+
 ---
 
 ## (a) Reading page
@@ -62,6 +64,7 @@ Contrast (computed): ink on page 17.40 / 7.51 / 11.24 / 14.19; secondary ink on 
 - **Selected paragraph:** a 6% ink tint that reaches 6 dp beyond the paragraph, 4 dp corners.
 - **Locked term:** dotted underline in the ink color, 4 dp below the baseline.
 - **Highlighters:** the text keeps the page ink; 2 dp corners; 1 dp side padding. Each color carries the student's own name ("Exam", "Definition", "Example", "Ask in class" in the sample), shown in the selection toolbar and in TalkBack. Color is never the only signal: the name is always available.
+- **Marked answer** (card page): the student's own answer is shown on the reading surface after it is submitted. A sentence that covers a key point gets the yellow highlighter, and TalkBack reads "Covers: …" with the point. A sentence that contradicts the source keeps no highlight: it gets a 1 dp wavy underline in the ink color, 5 dp below the baseline, with the source sentence quoted under it. No green or red: the marks say where, the words say what.
 - **Confusion marker:** the Confused glyph from (c), 18 dp, in `sub`, at the start of the paragraph the student marked.
 
 **States.** Tapping a paragraph reveals or hides its translation (phones); there is no ripple on the reading page: the revealed translation is the feedback. Keyboard focus: 3 dp ring in the ink color, 2 dp outside the paragraph. Nothing is disabled on the page.
@@ -124,7 +127,7 @@ One ring that fills as the card is learnt. Drawn on a 24 dp grid with one stroke
 
 **Why drawn, not Material Symbols.** The prototype uses `fiber_new`, `help`, `contrast`, `check`, `done_all`: five glyphs from five families (a badge, a circled symbol, a display-settings icon split vertically, two bare checks). The FILL axis alone cannot make a series from them: FILL on `circle` gives only empty or full. A drawn set shares one ring, so the five read as steps of one thing (AE-9, AE-10), and the Practising half fills from below, like a level rising, instead of the vertical split that reads as "contrast". New is dashed so it is never mistaken for a radio button in the state picker (the reason the prototype avoided an empty circle).
 
-**Sizes.** 18 dp beside labelMedium (marker, card head); 20 dp beside labelLarge (review bar); 24 dp as a list item's leading icon. Not used larger in the app (48 dp only on this sheet and in the icon).
+**Sizes.** 18 dp beside labelMedium (marker, card head); 24 dp as a list item's leading icon (Library, Progress). Today's list and the card page show no glyph and no flags: Today is titles only, and the state with its reason is in the card's ⋯ sheet. A screen reader still hears the state in each Today row. Not used larger in the app (48 dp only on this sheet and in the icon).
 
 **Color.** `LocalContentColor`: `onSurfaceVariant` in markers and list leads; `onSurface` in the progress line; `onSecondaryContainer` in a selected row. One color for every state; no hue per state; never `error` or any red.
 

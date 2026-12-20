@@ -5,7 +5,7 @@
 .rs, .rsfade {   /* .rsfade: the fade behind the reader toolbar shares the page preset */
   --rs-bg: #FFFFFF; --rs-ink: #1A1A1A; --rs-sub: #5E5E5E; --rs-rule: #E3E3E3; --rs-outline: #1A1A1A;
   --hl-yellow: #FFF07A; --hl-green: #86C98A; --hl-blue: #CCE4FA; --hl-pink: #F09ABB; /* research 02, item 7: text 8.3:1 or better, CVD-separated */
-  --rs-size: 17px; --rs-lh-latin: 1.5; --rs-lh-cjk: 1.7; --rs-gap: 1.1; /* paragraph gap in em, range 0.5-2 (WCAG 1.4.12) */
+  --rs-size: 18px; --rs-lh-latin: 1.5; --rs-lh-cjk: 1.7; --rs-gap: 1.1; /* paragraph gap in em, range 0.5-2 (WCAG 1.4.12) */
   --rs-measure-latin: 66ch; --rs-measure-cjk: 34em;
   --rs-font-latin: Literata, "Iowan Old Style", Georgia, Cambria, serif;
   --rs-font-cjk: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
@@ -46,7 +46,7 @@
   font-family: var(--rs-font-cjk); line-height: var(--rs-lh-cjk);
   text-align: justify; text-justify: inter-character; /* CJK is set justified; Latin never is */
 }
-.rs .zh-size { font-size: calc(var(--rs-size) * .94); }
+.rs .zh-size { font-size: var(--rs-size); }   /* hanzi are denser than letters: never smaller than the original */
 .rs .zh .zt { display: block; text-indent: 2em; } /* clreq: 2-character first-line indent for Chinese body text */
 /* Passage headings (class rsh, not .sec, which is the app's section-row layout) */
 .rs h3.rsh { font-family: var(--rs-font-latin); font-size: calc(var(--rs-size) * 1.18); line-height: 1.3; font-weight: 600; margin: var(--s2) 0 var(--s3); }
@@ -58,7 +58,8 @@
 .rs .inter .zh { color: var(--rs-sub); margin-top: calc(var(--rs-size) * -.25); }
 .rs .zh .marks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 2px; font-family: var(--font-ui); }
 /* Column heads in side by side: label-medium in the UI face */
-.rs .colhead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s8); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--rs-sub); margin-bottom: var(--s3); }.rs .pageblock { font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--rs-sub); display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); }
+.rs .colhead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s8); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--rs-sub); margin-bottom: var(--s3); }
+.rs .pageblock { font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--rs-sub); display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); }
 .rs .pageblock .btn { color: var(--rs-ink); border-color: var(--rs-rule); }
 .rs .para.selp, .rs .inter:has(.selp) .zh { background: color-mix(in srgb, var(--rs-ink) 6%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rs-ink) 6%, transparent); }
 .rs .term-locked { text-decoration: underline dotted; text-underline-offset: 4px; }
@@ -74,4 +75,4 @@
 
 /* Confusion marker sits at the start of the paragraph it describes */
 .rs .pmark { display: inline-flex; vertical-align: -3px; margin-right: 4px; color: var(--rs-sub); }
-.rs .pmark .ic { font-size: 18px; }
+.rs .pmark .ic { font-size: 24px; }

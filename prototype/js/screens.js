@@ -72,6 +72,7 @@
     ['date', 'next'].forEach((k) => { if (p[k]) p[k] = fmtDate(p[k]); });
     ['from', 'to'].forEach((k) => { if (p[k]) p[k] = stateLabel(p[k]); });
     if (p.anchor) p.anchor = anchorLabel(p.anchor);
+    if (p.missed) { const m = Content.local(p.missed); p.missed = m === p.missed ? m.charAt(0).toLowerCase() + m.slice(1) : m; }
     return t('why.' + h.why.key, p);
   };
   // English course content (card questions, titles, canned model output) inside Chinese UI text:
@@ -114,15 +115,12 @@
   // never erases them. Keys starting with "r:" belong to the open result and reset with it.
   const F = (k, d = '') => (S.ui.form && k in S.ui.form ? S.ui.form[k] : d);
   const clearResultForm = () => { S.ui.ferr = null; if (S.ui.form) Object.keys(S.ui.form).forEach((k) => { if (k.startsWith('r:')) delete S.ui.form[k]; }); };
-  const TYPE = { concept: 'type.concept', question: 'type.question', term: 'type.term' };
   // Inline field validation (FC-10): S.ui.ferr maps a field id to its message (an i18n key). The field
   // shows the error state and supporting text; typing clears it in place.
   const ferr = (id) => (S.ui.ferr || {})[id] || '';
   const tfCls = (id) => (ferr(id) ? 'tf error' : 'tf');
   const tfAria = (id) => (ferr(id) ? `aria-invalid="true" aria-describedby="${id}-sup"` : '');
   const tfSup = (id, hint = '') => (ferr(id) ? `<div class="support" id="${id}-sup">${esc(I18n.has(ferr(id)) ? t(ferr(id)) : ferr(id))}</div>` : hint ? `<div class="support">${esc(hint)}</div>` : '');
-  // A submitted answer is quoted text, not a read-only field (D9).
-  const answerView = (text, lang) => `<div class="answer"><span class="cap">${t('common.youWrote')}</span><p class="txt" lang="${lang === 'zh' ? 'zh' : 'en'}">${esc(text)}</p></div>`;
   // Connected button group button: the check is always there and shows only when on, so
   // the group keeps its width (FC-15); the label sits in .cbl so it can ellipsize (FC-5).
   // morph: a motion key per button, so selecting one morphs its shape and colour in place.
@@ -139,7 +137,7 @@
     { id: 'library', label: 'nav.library', icon: 'library_books' },
     { id: 'projects', label: 'nav.projects', icon: 'group' },
   ];
-  const destOf = (r) => ({ today: 'today', card: r.from || 'today', progress: 'today', library: 'library', reader: 'library', ask: 'library', projects: 'projects', project: 'projects' }[r.name] || null);
+  const destOf = (r) => ({ today: 'today', card: r.from || 'today', progress: 'library', library: 'library', reader: 'library', ask: 'library', projects: 'projects', project: 'projects' }[r.name] || null);
   const dueCount = () => Domain.queue(S.data.cards, TODAY).length;
 
   // The active indicator is its own element beside the pill (not inside the state layer),
@@ -165,147 +163,58 @@
   // wrap: a title that is the screen's only name for its subject (a project on a phone)
   // takes two lines instead of being cut mid-word; two 28 dp lines fit the 64 dp bar.
   // Keylines come from CSS: 16/24 dp without a navigation icon, 56 after one (SP-13).
-  function topbar({ title, back, close, actions = '', sub = '', wrap = false }) {
+  function topbar({ title, back, close, actions = '', sub = '', wrap = false, hero = false }) {
     const lead = back ? `<button class="ib sl" data-act="back" aria-label="${t('common.back')}">${ic('arrow_back')}</button>`
       : close ? `<button class="ib sl" data-act="back" aria-label="${t('common.close')}">${ic('close')}</button>` : '';
     // The title takes focus (tabindex -1) when a step leaves nothing better to focus (app.js).
     const head = sub ? `<div class="ttl"><h1 class="title" tabindex="-1">${en(title)}</h1><span class="sub">${esc(sub)}</span></div>` : `<h1 class="title" tabindex="-1">${en(title)}</h1>`;
-    return `<header class="tab${wrap ? ' wrap' : ''}">${lead}${head}${actions}</header>`;
+    return `<header class="tab${wrap ? ' wrap' : ''}${hero ? ' hero' : ''}">${lead}${head}${actions}</header>`;
   }
   // type="button": inside the Library search form it must never be the form's default
   // button, which Enter would press.
   const settingsBtn = () => `<button class="ib sl" type="button" data-act="go" data-to="settings" aria-label="${t('nav.settings')}">${ic('settings')}</button>`;
 
   // =====================================================================
-  // TODAY
+  // TODAY: the titles of the cards that are due, and one button
   // =====================================================================
-  function todayList() {
-    const q = Domain.queue(S.data.cards, TODAY);
-    const n = (st) => q.filter((c) => c.state === st).length;
-    const checks = n('explained') + n('retained');
-    const parts = [checks && t('today.checks', { n: checks }), n('confused') && t('lib.countConfused', { n: n('confused') }), n('practicing') && t('today.toPractise', { n: n('practicing') })].filter(Boolean);
+  // A row shows its question and nothing else. The state and what to do with the card are there
+  // for screen readers; the count is the badge on the navigation item.
+  function todayRows() {
+    const due = new Set(Domain.queue(S.data.cards, TODAY).map((c) => c.id));
     const sel = S.route.cardId;
-    // On tablets the list keeps this visit's order: a card a check just moved out of the queue
-    // stays, marked as reviewed, while its result is open beside it.
-    const due = new Set(q.map((c) => c.id));
-    const rows = wide() ? todayIds().map(CARD) : q;
-    // Card questions are never cut: the row grows and its icon aligns with the first line (TY-10).
-    const items = rows.map((c) => `<li><button class="li two cq sl ${wide() && sel === c.id ? 'sel' : ''}" data-act="open-card" data-card="${c.id}">
-        <span class="lead">${ic(due.has(c.id) ? UI.MASTERY[c.state].icon : 'task_alt')}</span>
-        <span class="body"><span class="hd card-q">${en(c.text)}</span><span class="sp">${due.has(c.id) ? `${UI.MASTERY[c.state].label}${SEP}${t(DO[c.state])}` : `${t('today.reviewedToday')}${SEP}${UI.MASTERY[c.state].label}`}${SEP}<span class="nowrap">${esc(COURSE(c.courseId).code)}</span></span></span></button></li>`).join('');
-    const ds = S.data.deviceState.tablet;
-    const cont = ds ? SRC(ds.sourceId) : null;
-    const pr = S.data.projects[0];
-    const mine = pr.questions.filter((x) => x.owner === 'You' && x.status !== 'resolved');
-    const econ = Domain.stateCounts(S.data.cards.filter((c) => c.courseId === 'econ'));
-    const oq = S.data.offlineQueue || [];
-    const nd = nextDue();
-    const n0 = S.data.cards.length;
-    // Nothing due: say when the next review is, not how cards are made (the student has cards).
-    const sub = q.length ? parts.join(SEP)
-      : n0 ? `${nd ? `${t('today.nextReview', { date: fmtDate(nd) })}${SEP}` : ''}${t('lib.countCards', { n: n0 })}`
-      : t('today.emptyCards');
-    // The queued task is stored as "Translate page 114"; its page number is all the UI needs.
-    const qpage = (o) => (/(\d+)\s*$/.exec(o.task) || [])[1] || '';
-    return `
-      <div class="lede"><h2 class="big" data-mk="today-count" data-mv="${q.length}">${q.length ? t('today.toReview', { n: q.length }) : t('today.nothingDue')}</h2>
-        <p class="t-bm muted">${sub}</p></div>
-      ${q.length ? `<div class="cta"><button class="btn filled sl primary-action" data-act="open-card" data-card="${q[0].id}" id="start-review">${ic('play_arrow')}${t('today.startReview')}</button></div>`
-        : `<div class="cta"><button class="btn tonal sl" data-act="nav" data-to="library">${ic('library_books')}${t('today.openLibrary')}</button></div>`}
-      ${rows.length ? `<div class="sec"><h2>${t('today.dueNow')}</h2></div>
-      <div class="group"><ul class="list">${items}</ul></div>` : ''}
-      ${cont ? `<div class="sec"><h2>${t('today.continue')}</h2></div>
-      <div class="group"><button class="li two sl" data-act="open-source" data-src="${cont.id}" data-page="${ds.page}">
-        <span class="lead">${thumb(cont)}</span>
-        <span class="body"><span class="hd">${en(cont.title)}</span><span class="sp">${t('today.page', { page: ds.page })}${SEP}${t('today.lastRead', { date: fmtDate(ds.date) })}</span></span>
-        <span class="trail">${ic('chevron_right')}</span></button></div>` : ''}
-      ${mine.length ? `<div class="sec"><h2>${t('today.assigned')}</h2></div>
-      <div class="group"><ul class="list">${mine.map((x) => `<li><button class="li two cq sl" data-act="open-project" data-project="${pr.id}" data-tab="board">
-        <span class="lead">${ic(BOARD[x.status].icon)}</span><span class="body"><span class="hd">${en(x.text)}</span><span class="sp">${t(BOARD[x.status].label)}${SEP}${esc(shortName(pr.name))}</span></span></button></li>`).join('')}</ul></div>` : ''}
-      ${oq.length ? `<div class="sec"><h2>${t('today.waiting')}</h2></div>
-      <div class="group">${oq.map((o) => `<div class="li two cq"><span class="lead">${ic('cloud_off')}</span><span class="body"><span class="hd">${t('today.offlineTask', { page: qpage(o), title: esc(SRC(o.sourceId).title) })}</span><span class="sp">${t('today.offlineAsked', { when: esc(fmtWhen(o.made)) })}</span></span></div>`).join('')}</div>` : ''}
-      <div class="sec"><h2>${t('today.afterUpdate')}</h2></div>
-      <div class="group"><button class="li two sl" data-act="snack" data-msg="snack.versionPlanned">
-        <span class="lead">${ic('difference')}</span><span class="body"><span class="hd">${t('today.newVersion', { title: 'Lecture 6' })}</span><span class="sp">${t('today.slideChanged', { n: 1 })}</span></span></button></div>
-      <div class="sec"><h2>Microeconomics</h2><button class="btn text sl" data-act="go" data-to="progress">${t('nav.progress')}</button></div>
-      <div class="progline">${Domain.STATES.map((st) => `<span class="ms" data-mk="prog:${st}" data-mv="${econ[st]}">${ic(UI.MASTERY[st].icon)}<b>${econ[st]}</b> ${I18n.lang === 'zh' ? UI.MASTERY[st].label : UI.MASTERY[st].label.toLowerCase()}</span>`).join('')}</div>`;
+    // On tablets the list keeps this visit's order: a card that just moved out of the queue stays.
+    return `<ul class="tlist">${todayIds().map(CARD).filter((c) => wide() || due.has(c.id)).map((c) => {
+      const label = due.has(c.id) ? `${UI.MASTERY[c.state].label}, ${t(DO[c.state])}` : t('today.reviewedToday');
+      return `<li><button class="trow sl ${wide() && sel === c.id ? 'sel' : ''} ${due.has(c.id) ? '' : 'past'}" data-act="open-card" data-card="${c.id}" ${wide() && sel === c.id ? 'aria-current="true"' : ''}>${en(Content.local(c.text))}<span class="vh">. ${label}</span></button></li>`;
+    }).join('')}</ul>`;
   }
-
-  // The earliest future review, for the "nothing due" states.
-  const nextDue = () => S.data.cards.filter((c) => c.due && c.due > TODAY && c.state !== 'new').map((c) => c.due).sort()[0];
-
+  // Nothing (more) to review: a status and the way back into the last book.
+  function todayDone() {
+    const ds = S.data.deviceState.tablet, src0 = ds && SRC(ds.sourceId);
+    return `<div class="tdone"><h2>${S.data.cards.length ? t('today.upToDate') : t('today.emptyCards')}</h2>
+      ${src0 ? `<button class="btn tonal sl" data-act="open-source" data-src="${src0.id}" data-page="${ds.page}">${t('today.continue')}</button>` : `<button class="btn tonal sl" data-act="nav" data-to="library">${t('today.openLibrary')}</button>`}</div>`;
+  }
   function today() {
+    const q = Domain.queue(S.data.cards, TODAY);
+    const bar = topbar({ title: t('nav.today'), actions: settingsBtn(), hero: true });
     if (wide()) {
-      const q = Domain.queue(S.data.cards, TODAY);
       // Resolve the card the detail pane shows before the list is built, so its row is selected on first load (SP-6).
-      const cid = S.route.cardId || (q[0] && q[0].id);
+      const cid = S.route.done ? null : S.route.cardId || (q[0] && q[0].id);
       if (cid) S.route.cardId = cid;
       const card = cid && CARD(cid);
-      const nd = nextDue();
-      const none = q.length ? `<div class="empty"><p>${t('today.selectCard')}</p></div>`
-        : `<div class="empty"><div class="stack"><p class="t-tm">${t('today.upToDate')}</p><p class="t-bm muted">${nd ? t('today.nextOn', { date: fmtDate(nd) }) : t('today.noneScheduled')}</p></div></div>`;
-      // The detail content is keyed by card, so choosing another card fades it through and
-      // its scroll position starts at the top.
-      return shell(`${topbar({ title: t('nav.today'), actions: settingsBtn() })}
-        <div class="panes"><div class="listpane"><div class="scroll" data-keep-scroll="today">${todayList()}</div></div>
-        <div class="detailpane">${card ? `<div class="scroll" data-keep-scroll="card:${card.id}"><div class="col-m" data-mk="detail:${card.id}" data-m="through">${cardDetail(card)}</div></div>${docked(card, true)}` : none}</div></div>`);
+      if (!card && !todayIds().length) return shell(bar + todayDone());
+      return shell(`${bar}<div class="panes"><div class="listpane"><div class="scroll" data-keep-scroll="today">${todayRows()}</div></div>
+        <div class="detailpane">${card ? Review.view(card, { pane: true }) : todayDone()}</div></div>`);
     }
-    return shell(`${topbar({ title: t('nav.today'), actions: settingsBtn() })}<div class="scroll" data-keep-scroll="today">${todayList()}</div>`);
+    if (!q.length) return shell(bar + todayDone());
+    return shell(`${bar}<div class="scroll" data-keep-scroll="today">${todayRows()}</div>
+      <div class="docked plain"><button class="btn filled sl primary-action" data-act="open-card" data-card="${q[0].id}" id="start-review">${t('today.startReview')}</button></div>`);
   }
 
   // =====================================================================
-  // CARD: help ladder, attempt, practice, check without help
+  // HELP LADDER in the reader (a passage marked "I don't get this", a question about a passage).
+  // The card itself is js/review.js.
   // =====================================================================
-  function cardHead(card, { sources = true } = {}) {
-    const course = COURSE(card.courseId);
-    const last = (card.history || []).slice(-1)[0];
-    return `<div class="cardhead">
-        <div class="cardmeta">${mastery(card.state, 'ms:' + card.id)}<span class="t-bs muted">${esc(course.code)}${SEP}${TYPE[card.type] ? t(TYPE[card.type]) : esc(card.type)}</span>
-          ${cardFlags(card).map(UI.flag).join('')}${card.origin === 'ai' ? aiTag('role.card', card.edited, card.anchors) : ''}</div>
-        <h2 class="q ${sources ? '' : 'sm'}">${en(card.text)}</h2>
-        ${card.note ? `<p class="note">${t('common.yourNote', { note: en(card.note.replace(/'/g, '’')) })}</p>` : ''}
-        ${sources && card.anchors.length ? sourceRows(card.anchors) : ''}
-        ${last ? `<div class="reason">${ic('info', 's20')}<span><span class="t-lm ovl">${t('card.whyState')}</span>${esc(whyText(last))}</span></div>` : ''}
-      </div>`;
-  }
-  function cardDetail(card) {
-    // Keep the check and its judged result on screen after it moves the card out of today's queue.
-    const checkDue = Domain.isCheckDue(card, TODAY) || !!((S.ui.check || {})[card.id] || {}).result;
-    let body = '';
-    if (checkDue) body = checkBlock(card);
-    else if (card.state === 'retained' || card.state === 'explained') body = `<div class="block"><p class="t-bm">${t('card.nextCheck', { date: fmtDate(card.due) })}</p></div>` + practiceBlock(card);
-    else body = helpBlock(card) + practiceBlock(card);
-    const foot = `<div class="block"><div class="exits">
-        <button class="btn text sl" data-act="override" data-card="${card.id}">${ic('edit')}${t('card.changeState')}</button>
-        <button class="btn text sl" data-act="history" data-card="${card.id}" aria-expanded="${S.ui.showHistory === card.id}">${ic('history')}${t('card.history', { n: (card.history || []).length })}</button></div>
-        ${S.ui.showHistory === card.id ? `<ul class="tb-list hist" data-mk="hist:${card.id}" data-m="reveal">${(card.history || []).map((h) => `<li>${ic(UI.MASTERY[h.to].icon)}<span><b>${fmtDate(h.date)}${SEP}${stateLabel(h.from)} → ${stateLabel(h.to)}${I18n.lang === 'zh' ? '。' : '.'}</b>${sentGap()}${esc(whyText(h))}</span></li>`).join('')}</ul>` : ''}</div>`;
-    return cardHead(card, { sources: !checkDue }) + body + foot;
-  }
-  // The one primary action of a card screen follows the card's state (research 05, PL-5).
-  // Compact: full width. Wider: content width, at the end of the text column (SP-9).
-  // keyed: in Today's detail pane the bar fades through with the card it belongs to.
-  function docked(card, keyed = false) {
-    if (Domain.isCheckDue(card, TODAY) || card.state === 'retained' || card.state === 'explained') return '';
-    // A judged check shows its own next step (Next card); no second primary action beside it.
-    if (((S.ui.check || {})[card.id] || {}).result) return '';
-    return `<div class="docked"${keyed ? ` data-mk="dock:${card.id}" data-m="through"` : ''}><div class="col-m dk"><button class="btn filled sl primary-action" data-act="start-teachback" data-card="${card.id}">${ic('record_voice_over')}${t('card.startTeachback')}</button></div></div>`;
-  }
-  function cardScreen() {
-    const card = CARD(S.route.cardId);
-    if (!card) return shell(topbar({ title: t('card.title'), back: true }), { nav: false });
-    // The review keeps the queue it started with, so a card that a check moves out of
-    // today's queue keeps its place and its "Next" button. A card opened from Library is not
-    // a review: no counter, no Next.
-    const ids = S.route.queue || [];
-    const i = ids.indexOf(card.id);
-    const next = i >= 0 && ids[i + 1];
-    const title = i >= 0 ? t('card.review', { i: i + 1, total: ids.length }) : t('card.title');
-    // One readable column on tablets (SP-9, FC-12). The column is keyed by card, so "Next"
-    // fades the next card through instead of swapping it in place.
-    return shell(`${topbar({ title, close: true, actions: next ? `<button class="btn text sl trail-btn" data-act="open-card" data-card="${next}" data-replace="1">${t('common.next')}${ic('chevron_right')}</button>` : '' })}
-      <div class="scroll" data-keep-scroll="card:${card.id}"><div class="col-m" data-mk="card:${card.id}" data-m="through">${cardDetail(card)}</div></div>${docked(card)}`, { nav: false });
-  }
-
   // Help ladder. Each level's output reveals in place under its row; the attempt and the
   // self-explanation are sub-sections of the same block, so the rhythm comes from CSS.
   function helpBlock(card) {
@@ -319,7 +228,7 @@
       const trail = st === 'open' ? '' : st === 'next' ? `<button class="btn text sl" data-act="ladder" data-card="${card.id}" data-level="${i}">${t('help.show')}</button>`
         : `<span class="t-bs muted">${st === 'needs-attempt' ? t('help.afterAttempt') : t('help.afterLevel', { n: i })}</span>`;
       const out = st === 'open' ? `<div class="hout" data-mk="hout:${card.id}:${i}" data-m="reveal" tabindex="-1" aria-label="${esc(t('help.' + lv.id))}"><div class="aibox"><div class="hdr">${aiTag('role.' + lv.id, false, (step && step.anchors) || card.anchors)}</div>
-          <p class="t-bm">${step ? en(step.text) : t('help.noCanned')}</p>
+          <p class="t-bm">${step ? en(Content.local(step.text)) : t('help.noCanned')}</p>
           ${step && step.anchors ? sourceRows(step.anchors) : ''}</div></div>` : '';
       return `<li class="${st}"><div class="hrow"><span class="num">${i + 1}</span><span class="hbody"><span class="hd">${t('help.' + lv.id)}</span><span class="sp">${t('help.' + lv.id + '.desc')}</span></span>${trail}</div>${out}</li>`;
     }).join('');
@@ -342,138 +251,6 @@
       ${attempt ? `<p class="t-bm muted iconline" data-mk="attempt-saved:${card.id}" data-m="reveal" tabindex="-1">${ic('check', 's20')}<span>${t('help.yourAttempt', { text: en(attempt) })}</span></p>` : ''}
       ${selfExplain}
     </div>`;
-  }
-
-  function practiceBlock(card) {
-    const item = S.data.practice.find((x) => x.cardId === card.id);
-    if (!item) return '';
-    const ans = (ui('answer'))[item.id];
-    return `<div class="block"><h3 class="tb-h lg">${t('practice.title')}</h3>
-      <div class="aibox"><div class="hdr">${aiTag('role.question', false, item.anchors)}<span class="t-bs muted">${t('practice.from', { anchor: esc(anchorLabel(item.anchors[0])) })}</span></div>
-      <p class="t-bl">${en(item.q)}</p>
-      <div class="mc">${item.options.map((o, i) => {
-        const cls = ans == null ? '' : i === item.answer ? 'right' : i === ans ? 'wrong' : '';
-        const mark = ans == null ? ic('radio_button_unchecked') : i === item.answer ? ic('check_circle') : i === ans ? ic('cancel') : ic('radio_button_unchecked');
-        return `<button class="opt sl ${cls}" data-act="answer" data-item="${item.id}" data-i="${i}" ${ans != null ? 'disabled' : ''}>${mark}<span>${en(o)}</span>${ans != null && i === item.answer ? '<span class="t-bs muted end" data-mk="right:' + item.id + '" data-m="fade">' + t('practice.correct') + '</span>' : ''}</button>`;
-      }).join('')}</div>
-      ${ans != null ? `<p class="t-bm" data-mk="why:${item.id}" data-m="reveal">${en(item.why)}</p>` : ''}
-      <div class="exits"><button class="btn text sl" data-act="snack" data-msg="snack.badQuestion">${ic('flag')}${t('practice.bad')}</button></div></div></div>`;
-  }
-
-  // Check without help (T6-T8): closed book, a prompt that differs from the practised one.
-  function checkBlock(card) {
-    const st = (ui('check'))[card.id] || {};
-    const prompt = (card.check && card.check.prompt) || t('check.prompt', { text: card.text });
-    // The judged result and its exits reveal together under the student's answer.
-    return `<div class="block"><div class="helpoff">${ic('visibility_off')}<span><b>${t('check.helpOff')}</b>${sentGap()}${t('check.helpOffBody')}</span></div></div>
-      <div class="block"><p class="prompt">${en(prompt)}</p>
-      ${langPicker(card.id)}
-      ${st.result ? answerView(st.text || '', langOf(card.id)) : `<div class="${tfCls('ck-' + card.id)}"><label for="ck-${card.id}">${t('common.yourAnswer')}</label>
-        <textarea id="ck-${card.id}" rows="4" style="--rows:4" data-input="check-text" data-card="${card.id}" ${tfAria('ck-' + card.id)}>${esc(st.text || '')}</textarea>${tfSup('ck-' + card.id)}</div>`}
-      ${st.result ? judgedView(st.result, card, 'check', `<div class="exits">${nextAfter(card)}<button class="btn text sl" data-act="dispute" data-card="${card.id}">${ic('gavel')}${t('check.dispute')}</button></div>`)
-        : `<div class="exits"><button class="btn filled sl primary-action" data-act="check-submit" data-card="${card.id}">${ic('fact_check')}${t('check.submit')}</button></div>`}</div>`;
-  }
-  // After a judged answer: go on to the next card of the review, or finish it.
-  // A review (phone: the route's queue) goes on in its order. Today's list-detail goes on to the
-  // next card still due in the list. A card opened from Library is not part of a review.
-  function nextAfter(card) {
-    let next = null;
-    if (S.route.queue) { const ids = S.route.queue; next = ids[ids.indexOf(card.id) + 1]; }
-    else if (S.route.name === 'today') {
-      const due = new Set(Domain.queue(S.data.cards, TODAY).map((c) => c.id));
-      const ids = todayIds(), i = ids.indexOf(card.id);
-      next = [...ids.slice(i + 1), ...ids.slice(0, Math.max(0, i))].find((x) => x !== card.id && due.has(x));
-    } else return '';
-    if (next) return `<button class="btn filled sl primary-action" data-act="open-card" data-card="${next}" data-replace="1">${ic('arrow_forward')}${t('check.nextCard')}</button>`;
-    return wide() ? '' : `<button class="btn filled sl primary-action" data-act="nav" data-to="today">${ic('done_all')}${t('check.finish')}</button>`;
-  }
-  // The answer language is the student's choice per card; the button for Chinese is marked
-  // lang="zh" only in the English UI (in the Chinese UI the whole app is zh-CN).
-  const langPicker = (id) => {
-    const l = (ui('lang'))[id] || 'en';
-    return `<div class="cg langpick" role="group" aria-label="${t('check.answerLang')}">${[['en', 'lang.en'], ['zh', 'lang.zh']].map(([k, label]) => cbtn(l === k, `data-act="lang" data-card="${id}" data-v="${k}" ${k === 'zh' && I18n.lang !== 'zh' ? 'lang="zh"' : ''}`, t(label), true, `lang:${id}:${k}`)).join('')}</div>`;
-  };
-
-  // =====================================================================
-  // TEACH-BACK: closed book, key points with quotes, one apply-or-why follow-up
-  // =====================================================================
-  function teachbackScreen() {
-    const card = CARD(S.route.cardId);
-    const st = (ui('tb'))[card.id] || {};
-    const sample = (S.data.ai.teachback[card.id] || {}).sample;
-    const fu = followUpFor(card);
-    let res = '';
-    if (st.result) {
-      res = judgedView(st.result, card, 'tb');
-      // The follow-up question and the final verdict each reveal when they first appear. Once
-      // answered, the field with its button collapses while the quoted answer reveals.
-      if (st.result.keyPass && fu && !st.assisted) {
-        res += `<section class="subsec" data-mk="fu:${card.id}" data-m="reveal"><h3 class="tb-h lg">${t('tb.oneMore')}</h3><p class="t-bl">${en(fu.q)}</p>
-          ${st.final ? `<div data-mk="fuans:${card.id}" data-m="reveal">${answerView(st.fuText || '', langOf(card.id))}</div>`
-            : `<div class="fgrp" data-mk="fuform:${card.id}" data-m="reveal"><div class="${tfCls('fu')}"><label for="fu">${t('common.yourAnswer')}</label><textarea id="fu" rows="2" style="--rows:2" data-input="fu-text" data-card="${card.id}" ${tfAria('fu')}>${esc(st.fuText || '')}</textarea>${tfSup('fu')}</div>
-          <div class="exits"><button class="btn filled sl primary-action" data-act="fu-submit" data-card="${card.id}">${ic('send')}${t('tb.answer')}</button></div></div>`}</section>`;
-      }
-      if (st.final) {
-        res += `<div class="final" data-mk="final:${card.id}" data-m="reveal" tabindex="-1"><div class="reason">${ic(UI.MASTERY[CARD(card.id).state].icon, 's20')}<span>${esc(finalText(st.final))}</span></div>
-          <div class="exits"><button class="btn outlined sl" data-act="back">${ic('arrow_back')}${t('tb.backToCard')}</button><button class="btn text sl" data-act="dispute" data-card="${card.id}">${ic('gavel')}${t('check.dispute')}</button></div></div>`;
-      }
-    }
-    return shell(`${topbar({ title: t('tb.title'), close: true })}
-      <div class="scroll" data-keep-scroll="tb"><div class="block col-m top">
-        <div class="card fill tbcard"><p class="t-bm muted">${t('tb.prompt')}</p><p class="prompt">${en(card.text)}</p></div>
-        <div class="helpoff">${ic('visibility_off')}<span>${t('tb.hidden')}${sentGap()}${st.assisted ? `<b>${t('tb.opened')}</b>` : `<button class="linkbtn" data-act="tb-peek" data-card="${card.id}">${t('tb.showSources')}</button>${sentGap()}${t('tb.thenPractice')}`}</span></div>
-        ${st.assisted ? `<div data-mk="tb-src:${card.id}" data-m="reveal">${sourceRows(card.anchors)}</div>` : ''}
-        ${langPicker(card.id)}
-        ${st.result ? answerView(st.text || '', langOf(card.id)) : `<div class="${tfCls('tb')}"><label for="tb">${t('tb.yourExplanation')}</label>
-          <textarea id="tb" rows="5" style="--rows:5" data-input="tb-text" data-card="${card.id}" ${tfAria('tb')}>${esc(st.text || '')}</textarea>${tfSup('tb')}</div>`}
-        <div class="exits">${st.result ? (CARD(card.id).state === "explained" ? "" : `<button class="btn outlined sl" data-act="tb-reset" data-card="${card.id}">${ic('replay')}${t('tb.tryAgain')}</button>`)
-          : `<button class="btn filled sl primary-action" data-act="tb-check" data-card="${card.id}">${ic('fact_check')}${t('tb.check')}</button>
-             <button class="ib sl" data-act="snack" data-msg="snack.voice" aria-label="${t('tb.speak')}">${ic('mic')}</button>
-             ${sample ? `<button class="btn text sl" data-act="tb-sample" data-card="${card.id}">${t('tb.sample')}</button>` : ''}`}</div>
-        ${res}
-      </div></div>`, { nav: false });
-  }
-  // The verdict under a teach-back: { why, reason } from Domain.transition, plus a lead
-  // sentence key (the follow-up was missed) or 'tb.notPassed' when nothing changed.
-  const finalText = (f) => {
-    if (typeof f === 'string') return f; // older in-memory state
-    const lead = f.lead ? t(f.lead) : '';
-    const body = whyText(f);
-    return [lead, body].filter(Boolean).join(sentGap());
-  };
-
-  // Shared result view for teach-backs and checks: quotes prove each decision.
-  // The quote that proves a decision sits on its own muted line under the key point (TY-21).
-  // kind keys the reveal ('check' or 'tb'); tail (the exits) reveals with the result.
-  function judgedView(r, card, kind, tail = '') {
-    return `<div class="judged" data-mk="judged:${kind}:${card.id}" data-m="reveal" tabindex="-1" aria-label="${t('common.result')}"><div class="aibox"><div class="hdr">${aiTag('role.check', false, card.anchors)}<span class="t-bs muted">${t('judged.compared')}</span></div>
-      <h4 class="tb-h">${t('judged.covered', { n: r.covered.length, total: r.covered.length + r.missing.length })}</h4>
-      <ul class="tb-list">${r.covered.map((k) => `<li>${ic('check')}<span><span class="kp">${en(k.text)}</span><span class="kq">${t('common.youWroteQ', { q: quote(en(k.quote)) })}</span></span></li>`).join('') || `<li class="muted">${t('common.noneYet')}</li>`}</ul>
-      ${r.missing.length ? `<h4 class="tb-h">${t('judged.missing')}</h4><ul class="tb-list">${r.missing.map((k) => `<li>${ic('radio_button_unchecked')}<span>${en(k.text)} ${src(1, k.anchor)}</span></li>`).join('')}</ul>` : ''}
-      <h4 class="tb-h">${t('judged.contradicts')}</h4>
-      <ul class="tb-list">${r.contradictions.length ? r.contradictions.map((x) => `<li>${ic('swap_horiz')}<span><span class="kp">${t('common.youWroteQ', { q: quote(en(x.quote)) })}</span><span class="kq">${t('judged.sourceSays', { q: quote(en(x.source)) })} ${src(1, x.anchor)}</span></span></li>`).join('') : `<li>${ic('check')}<span>${t('judged.noContra')}</span></li>`}</ul>
-      </div>
-      ${r.reason || r.why ? `<div class="reason">${ic(UI.MASTERY[CARD(card.id).state].icon, 's20')}<span>${esc(whyText(r))}</span></div>` : ''}${tail}</div>`;
-  }
-
-  // Mock grader. The app sends this to the "grade teach-back" task, one key point per
-  // request, and checks in code that every quote really appears in the student's text.
-  function grade(text, kps, lang) {
-    // Latin sentences end at . ! ? followed by a space (so "0.4" stays whole); Chinese at 。！？
-    const sentences = text.split(/(?<=[.!?])\s+|(?<=[。！？])\s*|\n+/).map((x) => x.trim()).filter(Boolean);
-    const hits = (sent, groups) => (groups || []).every((g) => g.some((w) => sent.toLowerCase().includes(w)));
-    const covered = [], missing = [];
-    kps.forEach((k) => {
-      const groups = lang === 'zh' ? (k.matchZh || k.match) : k.match;
-      const quote = sentences.find((s) => hits(s, groups)) || (hits(text, groups) ? text.slice(0, 120) : null);
-      if (quote) covered.push(Object.assign({}, k, { quote })); else missing.push(k);
-    });
-    const contradictions = [];
-    sentences.forEach((s) => {
-      if (/inelastic[^.]*(greater|more|bigger|above) than (1|one)/i.test(s) || /缺乏弹性[^。]*大于\s*1/.test(s)) contradictions.push({ quote: s, source: 'When it is less than 1, demand is inelastic.', anchor: 'p2' });
-      if (/slope[^.]*(is|equals|=) (the )?elasticity/i.test(s) || /斜率[^。]*(就是|等于)弹性/.test(s)) contradictions.push({ quote: s, source: 'Along a straight-line demand curve the slope is constant, but elasticity is not.', anchor: 'p4' });
-    });
-    return { covered, missing, contradictions };
   }
 
   // =====================================================================
@@ -504,9 +281,9 @@
       const f = S.route.filter || 'all';
       const fl = ['all', ...Domain.STATES].map((st) => `<button class="chip sl ${f === st ? 'on' : ''}" data-act="lib-filter" data-f="${st}" aria-pressed="${f === st}">${f === st ? ic('check') : ''}${st === 'all' ? t('lib.all') : UI.MASTERY[st].label}</button>`).join('');
       const list = S.data.cards.filter((c) => f === 'all' || c.state === f);
-      content = `<div class="optrow scrollx" role="group" aria-label="${t('lib.filter')}">${fl}</div><div class="group dense" data-mk="cards:${f}" data-m="through"><ul class="list">${list.map((c) => `<li>
+      content = `<div class="sec"><h2>${t('lib.countCards', { n: S.data.cards.length })}</h2><button class="btn text sl" data-act="go" data-to="progress">${t('nav.progress')}</button></div><div class="optrow scrollx" role="group" aria-label="${t('lib.filter')}">${fl}</div><div class="group dense" data-mk="cards:${f}" data-m="through"><ul class="list">${list.map((c) => `<li>
         <button class="li two cq sl" data-act="open-card" data-card="${c.id}" data-from="library"><span class="lead">${ic(UI.MASTERY[c.state].icon)}</span>
-        <span class="body"><span class="hd card-q">${en(c.text)}</span><span class="sp">${[UI.MASTERY[c.state].label, ...cardFlags(c).map((k) => t('flag.' + k))].join(SEP)}${SEP}${esc(COURSE(c.courseId).code)}${c.origin === 'ai' ? SEP + t('lib.aiProposed') + (c.edited ? t('lib.editedSuffix') : '') : ''}</span></span></button></li>`).join('') || `<li class="empty"><p>${t('empty.noCardsState')}</p></li>`}</ul></div>`;
+        <span class="body"><span class="hd card-q">${en(Content.local(c.text))}</span><span class="sp">${[UI.MASTERY[c.state].label, ...cardFlags(c).map((k) => t('flag.' + k))].join(SEP)}${SEP}${esc(COURSE(c.courseId).code)}${c.origin === 'ai' ? SEP + t('lib.aiProposed') + (c.edited ? t('lib.editedSuffix') : '') : ''}</span></span></button></li>`).join('') || `<li class="empty"><p>${t('empty.noCardsState')}</p></li>`}</ul></div>`;
     } else {
       const open = S.ui.glossOpen;
       content = `<div class="sec sec-stack"><h2>Microeconomics</h2><span class="t-bs muted">${t('lib.countTerms', { n: S.data.glossary.length })}${SEP}${t('lib.countLocked', { n: S.data.glossary.filter((g) => g.locked).length })}</span></div>
@@ -560,7 +337,7 @@
         <p class="t-bs muted">${t('lib.pctRead', { pct: Math.round(s.progress * 100) })}</p></div></div>
         <div class="exits"><button class="btn filled sl primary-action" data-act="open-source" data-src="${s.id}">${ic('menu_book')}${t('common.open')}</button></div>
         <div class="sec"><h2>${t('lib.cardsFrom', { n: cards.length })}</h2></div>
-        <ul class="list">${cards.map((c) => `<li><button class="li two cq sl" data-act="open-card" data-card="${c.id}" data-from="library"><span class="lead">${ic(UI.MASTERY[c.state].icon)}</span><span class="body"><span class="hd card-q">${en(c.text)}</span><span class="sp">${UI.MASTERY[c.state].label}</span></span></button></li>`).join('') || `<li class="t-bm muted">${t('empty.noCardsSource')}</li>`}</ul>
+        <ul class="list">${cards.map((c) => `<li><button class="li two cq sl" data-act="open-card" data-card="${c.id}" data-from="library"><span class="lead">${ic(UI.MASTERY[c.state].icon)}</span><span class="body"><span class="hd card-q">${en(Content.local(c.text))}</span><span class="sp">${UI.MASTERY[c.state].label}</span></span></button></li>`).join('') || `<li class="t-bm muted">${t('empty.noCardsSource')}</li>`}</ul>
         <div class="sec"><h2>${t('lib.termsFrom', { n: terms.length })}</h2></div>
         <div class="optrow">${terms.map((g) => `<span class="chip">${ic(g.locked ? 'lock' : 'lock_open')}${en(g.term)}${SEP}<span lang="zh">${esc(g.translation)}</span></span>`).join('') || `<span class="t-bm muted">${t('common.noneYet')}</span>`}</div>
       </div></div>`;
@@ -728,6 +505,7 @@
     return `<div class="exits">${kinds.map((k) => b[k]).join('')}</div>`;
   }
   function resultView(r) {
+    if (Review.sheets[r.kind]) return Review.sheets[r.kind](r); // a hint, a passage, about a card (review.js)
     const p = r.pid && P(r.pid);
     switch (r.kind) {
       case 'confused': {
@@ -886,10 +664,10 @@
     // Section headings are title-medium; bars pair a label-large state with a right-aligned
     // count (TY-16). The bar width is data, so it stays inline.
     return shell(`${topbar({ title: t('nav.progress'), back: true })}<div class="scroll"><div class="block col-m top">
-      ${confused.length ? `<h2 class="tb-h lg">${t('prog.still')}</h2><ul class="tb-list">${confused.map(({ c, days }) => `<li>${ic('help')}<span>${en(c.text)}${UI.NBSP}<span class="muted">· ${days === 0 ? t('prog.markedToday') : t('prog.markedAgo', { n: days })}</span></span></li>`).join('')}</ul>` : ''}
+      ${confused.length ? `<h2 class="tb-h lg">${t('prog.still')}</h2><ul class="tb-list">${confused.map(({ c, days }) => `<li>${ic('help')}<span>${en(Content.local(c.text))}${UI.NBSP}<span class="muted">· ${days === 0 ? t('prog.markedToday') : t('prog.markedAgo', { n: days })}</span></span></li>`).join('')}</ul>` : ''}
       ${by.map(({ c, n, total }) => `<h2 class="tb-h lg">${en(c.name)}${SEP}<span class="nowrap">${t('lib.countCards', { n: total })}</span></h2><div class="bars">${Domain.STATES.map((st) => `<div class="bar"><span class="ms">${ic(UI.MASTERY[st].icon)}${UI.MASTERY[st].label}</span><span class="trk"><i style="width:${total ? (n[st] / total) * 100 : 0}%"></i></span><span class="n">${n[st]}</span></div>`).join('')}</div>`).join('')}
       <h2 class="tb-h lg">${t('prog.moved')}</h2>
-      ${moved.length ? `<ul class="tb-list">${moved.map(({ c, h }) => `<li>${ic(UI.MASTERY[h.to].icon)}<span><span class="kp">${en(c.text)}</span><span class="meta">${fmtDate(h.date)}${SEP}${stateLabel(h.from)} → ${stateLabel(h.to)}</span></span></li>`).join('')}</ul>` : `<p class="t-bm muted">${t('prog.noMoves')}</p>`}
+      ${moved.length ? `<ul class="tb-list">${moved.map(({ c, h }) => `<li>${ic(UI.MASTERY[h.to].icon)}<span><span class="kp">${en(Content.local(c.text))}</span><span class="meta">${fmtDate(h.date)}${SEP}${stateLabel(h.from)} → ${stateLabel(h.to)}</span></span></li>`).join('')}</ul>` : `<p class="t-bm muted">${t('prog.noMoves')}</p>`}
       <div class="exits"><button class="btn filled sl primary-action" data-act="nav" data-to="today">${ic('play_arrow')}${t('prog.review')}</button></div>
       </div></div>`);
   }
@@ -1090,7 +868,7 @@
   // =====================================================================
   // ROUTER, OVERLAY, AFTER
   // =====================================================================
-  const ROUTES = { today, card: cardScreen, teachback: teachbackScreen, library, reader, ask: askScreen, progress: progressScreen, projects, project: projectScreen, settings: settingsScreen, fonttest: fontTest };
+  const ROUTES = { today, card: () => Review.screen(), library, reader, ask: askScreen, progress: progressScreen, projects, project: projectScreen, settings: settingsScreen, fonttest: fontTest };
 
   function render(state) {
     S = state;
@@ -1102,18 +880,20 @@
       // The student's own prose outside the reader (project draft) follows the reading font and size (TY-M3).
       S.root.style.setProperty('--rs-font-latin', FONT_LATIN[S.reading.fontLatin]);
       S.root.style.setProperty('--rs-size', S.reading.size + 'px');
+      // One stack for mixed text: the student's Latin face, then their Chinese face for the characters it lacks.
+      S.root.style.setProperty('--rv-font', `'${S.reading.fontLatin}', ${FONT_CJK[S.reading.fontCjk]}`);
       S.root.style.setProperty('--pane2-w', (PANE2_W[S.wc] || 400) + 'px');
     }
     return (ROUTES[S.route.name] || today)();
   }
 
   // Results that are decisions, not reading aids: modal, with a scrim (OV-11, MF-6).
-  const MODAL = ['override', 'capture-menu'];
+  const MODAL = ['override', 'capture-menu', 'about', 'quiz', 'passage', 'hint'];
   const OWN_ACTIONS = ['override']; // these views carry their own Cancel / confirm row
   // Forms and long results open at a taller partial height (OV-13)
-  const TALL = ['confused', 'ask', 'addterm', 'note', 'calc', 'reading', 'override', 'glossary', 'notes', 'capture-menu'];
+  const TALL = ['about', 'quiz', 'passage', 'confused', 'ask', 'addterm', 'note', 'calc', 'reading', 'override', 'glossary', 'notes', 'capture-menu'];
   const inReaderPane = () => wide() && S.route.name === 'reader' && S.ui.result && !['reading', ...MODAL].includes(S.ui.result.kind);
-  const RESULT_LABEL = { override: 'card.changeState', 'capture-menu': 'nav.capture', reading: 'reader.settings', note: 'res.note', addterm: 'res.addTerm' };
+  const RESULT_LABEL = { about: 'rv.about', quiz: 'practice.title', hint: 'help.hint', passage: 'common.details', override: 'card.changeState', 'capture-menu': 'nav.capture', reading: 'reader.settings', note: 'res.note', addterm: 'res.addTerm' };
   function overlay(state) {
     S = state;
     let h = '';
@@ -1493,7 +1273,6 @@
     const p = [...rs.querySelectorAll('.para[data-pid]:not([data-zh])')].find((x) => x.getBoundingClientRect().bottom > top + 1);
     if (p) S.ui.viewAnchor = { pid: p.dataset.pid, off: (p.getBoundingClientRect().top - top) / k };
   };
-  const langOf = (id) => (S.ui.lang || {})[id] || 'en';
 
   const act = {
     // A top-level destination switch: motion uses a fade-through, not a slide.
@@ -1551,6 +1330,7 @@
     'ai-info'(el) { S.ui.dialog = { kind: 'ai-info', role: el.dataset.role, anchors: (el.dataset.anchors || '').split(',').filter(Boolean) }; App.renderOverlay(); },
     'open-card'(el) {
       const id = el.dataset.card;
+      if (id !== S.route.cardId || S.route.name !== 'today') Review.enter(id);
       if (wide() && (el.dataset.from || 'today') === 'today' && S.route.name === 'today') { S.route = { name: 'today', cardId: id }; S.ui = {}; App.render(); return; }
       if (el.dataset.replace && S.route.name === 'card') { S.route = Object.assign({}, S.route, { cardId: id }); S.ui = {}; App.render(); return; }
       const from = el.dataset.from || 'today';
@@ -1755,61 +1535,6 @@
       S.data.sessions.push({ card: card.id, event: 'practice', correct: i === item.answer, date: TODAY });
       App.render();
     },
-    lang(el) { S.ui.lang = Object.assign({}, S.ui.lang, { [el.dataset.card]: el.dataset.v }); App.render(); },
-    'start-teachback'(el) { App.go('teachback', { cardId: el.dataset.card }); },
-    'tb-peek'(el) { const id = el.dataset.card; ui('tb')[id] = Object.assign({}, S.ui.tb[id], { assisted: true }); App.render(); },
-    'tb-sample'(el) { const id = el.dataset.card; ui('tb')[id] = Object.assign({}, S.ui.tb[id], { text: S.data.ai.teachback[id].sample }); App.render(); },
-    'tb-check'(el) {
-      const id = el.dataset.card; const card = CARD(id);
-      const st = (ui('tb'))[id] || {};
-      const text = (st.text || '').trim();
-      if (text.length < 20) { fieldFail('tb', 'err.tb'); return; }
-      if (!keyPointsFor(card).length) { App.snack('empty.noKeyPoints'); return; }
-      const r = grade(text, keyPointsFor(card), langOf(id));
-      r.keyPass = Domain.teachbackPasses(r);
-      const fu = followUpFor(card);
-      let final = null;
-      if (!r.keyPass || !fu || st.assisted) {
-        const { card: c2, reason, why } = Domain.transition(card, { type: 'teachback', pass: r.keyPass && !fu, assisted: !!st.assisted }, TODAY);
-        if (reason) updateCard(c2);
-        // Kept as { why, reason } (or a lead key), so the verdict follows the UI language.
-        final = reason ? { why, reason } : { lead: 'tb.notPassed' };
-      }
-      S.ui.tb[id] = Object.assign({}, st, { result: r, final });
-      S.data.sessions.push({ card: id, event: 'teach-back', keyPoints: r.covered.length + '/' + (r.covered.length + r.missing.length), assisted: !!st.assisted, date: TODAY });
-      App.log('teachback', { card: id, keyPass: r.keyPass });
-      App.focusAfter(`[data-mk="judged:tb:${id}"]`); App.render();
-    },
-    'fu-submit'(el) {
-      const id = el.dataset.card; const card = CARD(id); const st = S.ui.tb[id]; const fu = followUpFor(card);
-      const ans = (st.fuText || '').trim();
-      if (ans.length < 4) { fieldFail('fu', 'err.fu'); return; }
-      const groups = langOf(id) === 'zh' ? (fu.matchZh || fu.match) : fu.match;
-      const ok = groups.every((g) => g.some((w) => ans.toLowerCase().includes(w)));
-      const { card: c2, reason, why } = Domain.transition(card, { type: 'teachback', pass: ok }, TODAY);
-      if (reason) updateCard(c2);
-      S.ui.tb[id] = Object.assign({}, st, { final: ok ? { why, reason } : { lead: 'tb.fuMiss', why, reason } });
-      App.focusAfter(`[data-mk="final:${id}"]`); App.render();
-    },
-    'tb-reset'(el) { const id = el.dataset.card; S.ui.tb[id] = { text: S.ui.tb[id].text }; App.render(); },
-    'check-submit'(el) {
-      const id = el.dataset.card; const card = CARD(id);
-      const st = (ui('check'))[id] || {};
-      const text = (st.text || '').trim();
-      if (text.length < 10) { fieldFail('ck-' + id, 'err.check'); return; }
-      const kps = (card.check && card.check.keyPoints) || keyPointsFor(card);
-      if (!kps.length) { App.snack('empty.noKeyPointsCheck'); return; }
-      const r = grade(text, kps, langOf(id));
-      const pass = Domain.teachbackPasses(r);
-      const { card: c2, reason, why } = Domain.transition(card, { type: 'check', pass, missed: r.missing[0] && r.missing[0].text.toLowerCase() }, TODAY);
-      if (reason) updateCard(c2);
-      r.reason = reason; r.why = why;
-      S.ui.check[id] = Object.assign({}, st, { result: r });
-      S.data.sessions.push({ card: id, event: 'check', pass, date: TODAY });
-      App.log('check', { card: id, pass });
-      App.focusAfter(`[data-mk="judged:check:${id}"]`); App.render();
-    },
-    dispute(el) { openResult({ kind: 'override', cardId: el.dataset.card }); },
     override(el) { openResult({ kind: 'override', cardId: el.dataset.card }); },
     'do-override'(el) {
       const card = CARD(el.dataset.card);
@@ -1885,9 +1610,6 @@
     if (S.ui.result) delete S.ui.result.err;
   };
   const input = {
-    'tb-text'(el) { clearErr(el); const id = el.dataset.card; ui('tb')[id] = Object.assign({}, S.ui.tb[id], { text: el.value }); },
-    'fu-text'(el) { clearErr(el); const id = el.dataset.card; ui('tb')[id] = Object.assign({}, S.ui.tb[id], { fuText: el.value }); },
-    'check-text'(el) { clearErr(el); const id = el.dataset.card; ui('check')[id] = Object.assign({}, S.ui.check[id], { text: el.value }); },
     'attempt-text'(el) { clearErr(el); ui('attemptText')[el.dataset.card] = el.value; },
     'card-note'(el) { const c = CARD(el.dataset.card); if (c) c.note = el.value; },
     'lib-q'(el) { S.ui.q = el.value; },
@@ -1912,5 +1634,7 @@
     general(el) { S.ui.general = el.checked; App.snack(el.checked ? 'snack.generalOn' : 'snack.generalOff'); },
   };
 
-  window.Screens = { render, overlay, snack, after, act, input, change, onSelection, place, destOf };
+  // What review.js builds on.
+  const kit = { TODAY, CARD, P, en, whyText, anchorLabel, rsAttrs, helpOf, ladderFor, keyPointsFor, followUpFor, todayIds, updateCard, shell, topbar };
+  window.Screens = { kit, render, overlay, snack, after, act, input, change, onSelection, place, destOf };
 })();

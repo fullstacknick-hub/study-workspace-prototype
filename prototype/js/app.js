@@ -28,11 +28,11 @@
     { id: 'clay', name: 'Wallpaper: clay', h: 50, ...TONAL },
     { id: 'rose', name: 'Wallpaper: rose (frame turns reddish; red is not reserved in the frame)', h: 15, ...TONAL },
   ];
-  // v5: state-change reasons are stored as keys (why) so they follow the UI language, and the
-  // UI language is a harness setting. Older saved data would keep English-only reasons, so only
-  // the harness settings (device, variant, theme, wallpaper, reading, language) carry over.
-  const STORE = 'studyproto.v5';
-  const OLD_STORE = 'studyproto.v4';
+  // v6: the card page keeps its answers in data.review, and the sample cards carry key points that
+  // older saved data lacks. Only the harness settings (device, variant, theme, wallpaper, reading,
+  // language) carry over from v5; the sample data starts again.
+  const STORE = 'studyproto.v6';
+  const OLD_STORE = 'studyproto.v5';
   const MOTION_KEY = 'studyproto.motion';
 
   const saved = (() => {
@@ -134,6 +134,8 @@
     document.querySelectorAll('[data-seed]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seed === S.seed)));
     document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
     document.querySelectorAll('[data-motion]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.motion === MotionPref.pref)));
+    // Only while a page that waits for an answer is open (review.js, samples.js).
+    if (window.Review) $('fill-example').disabled = !Review.example();
   }
 
   // ---------- motion preference ----------
@@ -362,7 +364,6 @@
     applyLang();
     applyScheme();
     fit();
-    harnessButtons();
     const { w, h } = size();
     S.wc = widthClass(w);
     S.size = { w, h };
@@ -382,6 +383,7 @@
     placeSnack({ glide: !ctx.harness && !ctx.first });
     motion('after', ctx);
     applyInert();
+    harnessButtons();
     if (opts.focus) Focus.next = Focus.next || opts.focus;
     Focus.restore();
     firstRender = false;
@@ -581,6 +583,7 @@
     // A language switch is a harness change: no motion, and the open snack is reworded too.
     else if (b.dataset.lang) { S.lang = b.dataset.lang; render({ harness: true }); renderSnack(); App.log('ui-language', { to: S.lang }); }
     else if (b.dataset.motion) { MotionPref.set(b.dataset.motion); }
+    else if (b.id === 'fill-example') Review.fill();
   });
   window.addEventListener('resize', () => { if (S.dev === 'window') render({ harness: true }); else fit(); });
 

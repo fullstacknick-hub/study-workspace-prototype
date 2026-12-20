@@ -8,7 +8,7 @@
  *   owns the keyline; rows inside it add none.
  * - Vertical: 8 dp inside a group, 16 dp from a field or text to its actions, 24 dp (32 on
  *   tablets) between sections. Headings carry their own space above.
- * - Type: every text maps to an M3 role (tokens.css); nothing a student reads is below 12 px.
+ * - Type: every text maps to a role in tokens.css; nothing on screen is below 16 px.
  */
 
 .appbody { flex: 1; display: flex; min-height: 0; position: relative; background: var(--surface); }
@@ -22,10 +22,10 @@
 /* ---------- Vertical rhythm ---------- */
 /* Flowing containers stack their children 8 dp apart. Zero specificity: any component that
    sets its own margin (fields, action rows, answers, sub-sections, headings) wins. */
-:where(.block, .result, .pbody, .subsec, .aibox, .judged, .final, .gdetail, .srcd, .card) > :where(* + *) { margin-top: var(--gap-stack); }
+:where(.block, .result, .pbody, .subsec, .aibox, .gdetail, .srcd, .card) > :where(* + *) { margin-top: var(--gap-stack); }
 /* Section blocks: the screen margin left and right; sections 24 (tablets 32) apart */
 .block { padding: 0 var(--m); }
-.block + .block, .cardhead + .block { margin-top: var(--gap-section); }
+.block + .block { margin-top: var(--gap-section); }
 .block.top { padding-top: var(--s4); }   /* the first block of a single-column screen */
 .block .block { padding-inline: 0; }
 /* A sub-section inside a block (attempt, self-explanation, follow-up, claim results) */
@@ -33,7 +33,7 @@
 /* A field with its button, keyed so it collapses once answered (screens.js). The same 16 dp
    above the outline as a bare field, but 8 of it is padding, so the label's 8 dp overhang
    stays inside the box that the collapse clips. */
-.fgrp { margin-top: var(--s2); padding-top: var(--s2); }
+.fgrp { margin-top: var(--s2); padding-top: var(--s3); }
 .fgrp > .tf:first-child { margin-top: 0; }
 
 /* In-content headings (TY-6). Default title-small: a subheader right above a list or a
@@ -59,10 +59,6 @@
 .iconline { display: flex; gap: var(--s2); align-items: flex-start; }
 .iconline > .ic { margin-top: 0; color: var(--on-surface-variant); }
 
-/* Prompt of a check or a teach-back: title-large (TY-7) */
-.prompt { font: var(--type-title-l); letter-spacing: var(--ls-title-l); color: var(--on-surface); }
-.langpick { display: flex; width: fit-content; margin-top: var(--s4); }
-
 /* ---------- List-detail and supporting panes ---------- */
 .panes { flex: 1; display: flex; gap: var(--s6); padding: 0 var(--s6) var(--s6) 0; min-height: 0; }
 .panes > .listpane { width: 360px; flex: none; display: flex; flex-direction: column; min-height: 0; }
@@ -71,8 +67,7 @@
 .panes > .detailpane.plain { background: transparent; }
 /* One inset for every detail pane (SP-21); the content inside owns no extra keyline */
 .detailpane .scroll { padding: var(--s6); }
-.detailpane .scroll :is(.cardhead, .block, .sec, .empty) { padding-inline: 0; }
-.detailpane .cardhead { padding-top: 0; }
+.detailpane .scroll :is(.block, .sec, .empty) { padding-inline: 0; }
 /* Very wide windows: the detail never runs past a readable width (critic: xlarge) */
 :where(.detailpane .scroll > *) { max-width: 840px; }
 
@@ -81,9 +76,8 @@
 .sec h2 { flex: 1; font: var(--type-title-s); letter-spacing: var(--ls-title-s); color: var(--on-surface-variant); }
 .vb .sec h2 { font: var(--type-title-m); letter-spacing: var(--ls-title-m); color: var(--on-surface); }
 .sec > .btn.text:last-child { margin-right: calc(var(--s3) * -1); }   /* label on the right keyline */
-/* A trailing text button must not set the row's height, so the header measures 52 dp like the
-   others; it keeps its drawn 40 dp and its 48 dp target (::after), over the header's padding. */
-.sec > .btn.text { margin-block: -10px; }
+/* A trailing text button must not set the row's height: it stands over the header's padding. */
+.sec > .btn.text { margin-block: -12px; }
 /* Course header: name on its own line, counts as supporting text under it (TY-9) */
 .sec-stack { flex-direction: column; align-items: flex-start; gap: 2px; }
 .sec-stack > h2 { flex: none; }
@@ -91,16 +85,7 @@
 :is(.pbody, .sbody, .dialog) .sec { padding: var(--s4) 0 var(--s2); }
 :is(.pbody, .sbody, .dialog) .sec:first-child, .result > h3 + .sec { padding-top: 0; }
 
-/* Progress line: counts per state, icon + number + label, never colour alone */
-.progline { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); padding: var(--s2) var(--m) 0; }
-.progline .ms { color: var(--on-surface); }
-
-/* ---------- Today ---------- */
-.lede { padding: var(--s2) var(--m) 0; }
-.lede .big { font: var(--type-headline-m); letter-spacing: var(--ls-headline-m); }
-.vb .lede .big { font: var(--type-headline-l); letter-spacing: var(--ls-headline-l); }
-.lede .big + * { margin-top: var(--s1); }
-.cta { padding: var(--s4) var(--m) var(--s2); display: flex; gap: var(--s2); flex-wrap: wrap; }
+/* ---------- Card rows (Library; Today's list is in review.css) ---------- */
 /* Card questions are never cut (TY-10): the row grows; the icon lines up with the first line.
    .cq also goes on any other row whose text can wrap past two lines (M3: top-aligned from 3). */
 .li .hd.card-q { display: block; -webkit-line-clamp: unset; overflow: visible; }
@@ -148,52 +133,26 @@
 .src-row .body > .sp:first-child { color: var(--on-surface); }
 .li.sel.src-row .body > .sp:first-child { color: inherit; }
 
-/* ---------- Card screen ---------- */
-.cardhead { padding: var(--s4) var(--m) 0; display: grid; gap: var(--s2); }
-.cardhead .q { font: var(--type-title-l); letter-spacing: var(--ls-title-l); color: var(--on-surface); }
-.vb .cardhead .q { font: var(--type-headline-s); letter-spacing: var(--ls-headline-s); }
-/* During a check the prompt is the question to answer; the card's own title steps down to
-   title-medium, so the two never read as one level */
-.cardhead .q.sm, .vb .cardhead .q.sm { font: var(--type-title-m); letter-spacing: var(--ls-title-m); color: var(--on-surface-variant); }
-.cardhead .note { font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--on-surface-variant); }
-.cardhead .reason { margin: 0; }
+/* ---------- Card facts (About sheet, Progress). The card page itself is in review.css ---------- */
 .cardmeta { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
 .reason { display: flex; gap: var(--s2); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--secondary-container); color: var(--on-secondary-container); font: var(--type-body-m); letter-spacing: var(--ls-body-m); margin: var(--s4) 0 0; }
 .reason .ovl { display: block; margin-bottom: 2px; }
 .anchors { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
-.anchor-row { display: flex; gap: var(--s2); align-items: flex-start; font: var(--type-body-m); letter-spacing: var(--ls-body-m); color: var(--on-surface-variant); }
-.anchors-list { display: grid; gap: var(--s2); }
 /* Docked action: full width on phones; on wider windows content width at the end of the
    text column (SP-9; .appbody so the rule never matches on phones) */
-.docked .dk { display: flex; gap: var(--s2); }
-.appbody:not(.wc-compact) .docked .dk { justify-content: flex-end; }
 .appbody:not(.wc-compact) .docked .btn.primary-action { flex: none; min-width: 200px; }
 
-/* Help-off notice (check without help, teach-back) */
-.helpoff { display: flex; gap: var(--s2); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--surface-container); font: var(--type-body-m); letter-spacing: var(--ls-body-m); }
-.helpoff > .ic { flex: none; color: var(--on-surface-variant); }
-
-/* ---------- Judged results (check, teach-back) ---------- */
-.judged { margin-top: var(--s4); }
-.judged > .reason { margin-top: var(--s3); }
-.final { margin-top: var(--s4); }
-.final > .reason { margin: 0; }
+/* ---------- Lists of results (help, history) ---------- */
 .tb-list { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s2); }
 .tb-list:last-child { margin-bottom: 0; }
 .tb-list li { display: flex; gap: var(--s2); align-items: flex-start; font: var(--type-body-m); letter-spacing: var(--ls-body-m); }
-.tb-list .ic { font-size: 20px; }
-/* The quote that proves a decision: its own muted line, marked as a quote (TY-21) */
+.tb-list .ic { font-size: 24px; }
 .tb-list .kp { display: block; }
-.tb-list .kq { display: block; margin-top: var(--s1); padding-left: var(--s2); border-left: 2px solid var(--outline-variant); color: var(--on-surface-variant); }
 /* Small text keeps a readable measure in wide panes (about 70 characters) */
 .tb-list li > span, .aibox > p { max-width: 70ch; }
 /* A second, muted line under a list entry (date and state change in Progress) */
 .tb-list .meta { display: block; margin-top: 2px; font: var(--type-body-s); letter-spacing: var(--ls-body-s); color: var(--on-surface-variant); }
 .tb-list.hist { margin-top: var(--s3); }
-
-/* ---------- Teach-back ---------- */
-.tbcard { margin-bottom: var(--s4); }
-.tbcard > * + * { margin-top: var(--s1); }
 
 /* ---------- Reader ---------- */
 .reader { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
@@ -260,11 +219,11 @@ mark.hlkey.p { background: #F09ABB; }
 .preset.auto .plbl { background: var(--surface); color: var(--on-surface); padding: 0 4px; border-radius: var(--r-xs); }
 
 /* Code-computed calculation and other tables (TY-15) */
-.steps { width: 100%; border-collapse: collapse; font: 400 14px/20px var(--font-mono); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.steps { width: 100%; border-collapse: collapse; font: 400 16px/24px var(--font-mono); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .steps.prose { font-family: var(--font-ui); }
 .steps th { font: var(--type-label-l); letter-spacing: var(--ls-label-l); color: var(--on-surface-variant); text-align: left; padding: var(--s2) var(--s2) var(--s2) 0; border-bottom: 1px solid var(--outline); }
 .steps td { padding: var(--s2) var(--s2) var(--s2) 0; border-bottom: 1px solid var(--outline-variant); vertical-align: top; }
-.steps:not(.prose) td:first-child { color: var(--on-surface-variant); white-space: nowrap; }
+.steps:not(.prose) td:first-child { color: var(--on-surface-variant); }
 
 /* ---------- Ask ---------- */
 /* The question bar is a button back to the search. The question wraps, so all of it shows;
@@ -301,12 +260,12 @@ mark.hlkey.p { background: #F09ABB; }
 .claimres > * + * { margin-top: var(--s2); }
 .claimres .cr { display: grid; gap: var(--s1); padding: var(--s3) var(--s4); border-radius: var(--r-m); background: var(--surface); border: 1px solid var(--outline-variant); }
 .claimres .cr .st { display: inline-flex; gap: var(--s1); align-items: center; font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
-.claimres .cr .st .ic { font-size: 18px; }
+.claimres .cr .st .ic { font-size: 22px; }
 .claimres .cr .tx { font: var(--type-body-m); letter-spacing: var(--ls-body-m); }
 .claimres .cr .exits { margin-top: var(--s1); }
 /* Claim-status marker before each sentence: a small UI chip, never serif prose (TY-11) */
 .status { display: inline-flex; align-items: center; gap: var(--s1); font: var(--type-label-m); letter-spacing: var(--ls-label-m); color: var(--on-surface-variant); }
-.status .ic { font-size: 16px; }
+.status .ic { font-size: 20px; }
 /* Centred on the text line (middle = baseline + half the x-height), not on the icon's box */
 /* The marker owns the colour and the chip inherits it, so a status change's colour pulse on
    the keyed marker (motion.js) shows on the chip's text and icon. */
@@ -326,7 +285,7 @@ button.setrow { width: 100%; text-align: left; }
 .optrow { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s2) var(--m); }
 .settings > p.pad { margin-bottom: var(--s2); }
 /* 16 dp between a subhead and the first field outline under it (the label overhangs 8) */
-.subhead + .pad > .tf:first-child { margin-top: var(--s4); }
+.subhead + .pad > .tf:first-child { margin-top: 20px; }
 
 /* ---------- Font test (TY-15) ---------- */
 .ft-step { margin-bottom: var(--s1); }

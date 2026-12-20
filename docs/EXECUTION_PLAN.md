@@ -52,24 +52,24 @@ The layout instincts are right (4 dp grid, AI output beside the text, standard c
 
 | Part of the loop | Prototype behaviour | Research basis |
 |---|---|---|
-| First screen | "Today": cards due in review order (checks first, then confused, then practice), continue reading from the tablet, items assigned to you, requests waiting for a connection, a version-change check, per-course progress line | PL 6.1–6.2 |
+| First screen | "Today": the titles of the cards due, in review order (checks first, then confused, then practice), and one button, Start review. Nothing else. When all are done: "You're up to date" and Continue reading (changed on 19 Dec 2026) | PL 6.1–6.2 |
 | Navigation | Flexible bar on phones; collapsed rail with the Capture FAB on tablets; none in the reader, review, teach-back or settings | LY-6, LY table 3 |
 | Reader | Phone and tablet portrait open on Original; tap a paragraph to reveal its translation below it. Wide screens open on Both, side by side only while each column keeps 20 em, else stacked. Untranslated pages offer "Translate page"; a queued page says it is waiting for a connection | LY-2, LY-8, LY section 4 |
 | Translation layer | "AI translation" label once per page in Both; "Edited by you" with "Show AI original"; caution for formulas and low confidence; locked terms dotted-underlined; Chinese justified with a two-character indent | AI-4, AI-5, LY-15, EV item 6 |
 | Selection | Platform-style text-selection toolbar: I don't get this · Translate · Explain · overflow (glossary, breakdown, ask, calculate, highlight, note, related, copy) | LY-4, LY section 5 |
 | Results | Standard bottom sheet, partial height, no scrim, quote pinned on top (phone; max 640 dp on medium); supporting pane with Result · Related · Notes · Glossary tabs on wide screens; same result view in both | LY-10, LY section 7 |
 | Universal exits | Save as card · I still don't get this · Attach to… on every explanation and answer | PL-1 |
-| Help ladder | Vertical list; Hint and Pointer free; One step and Full explanation open only after a written attempt; a self-explanation prompt after level 4; the rule "help never lowers this card's state" shown before use | LS section 3, LY-5 |
+| Help ladder | On the card page: a sheet that shows one level at a time, with A little more for the next. In the reader: a vertical list. In both: Hint and Pointer free; One step and Full explanation open only after a written attempt; a self-explanation prompt after level 4; the rule "help never lowers this card's state" shown before use | LS section 3, LY-5 |
 | State machine | T1–T8 and T10 of LS section 7, with the reason for every change shown and logged; expanding intervals 2, 6, 14, 30, 60 days; retained after two unaided checks on different days; reviews logged in FSRS shape | LS section 7 |
-| Teach-back | Closed book (opening sources marks it assisted, so it counts as practice); English or Chinese; covered points with the student's own quote, missing points with a source number, contradictions quoted against the source; one apply-or-why follow-up before "explained" | LS sections 2 and 6 |
-| Check without help | Help and sources hidden; a prompt that differs from the practised one; result with quotes; next card, or dispute | LS T6–T8 |
+| Card page | One question on a page, in the reader's paper style: write, submit, see the result. The sentences that cover a key point are highlighted in the student's own text, then only the missing points are listed, each with a source number; a contradiction is underlined with the source sentence quoted. One apply-or-why follow-up before "explained". Opening help or a source makes the answer count as practice. English or Chinese, detected from the text. Sources, notes, quiz, state, history and the override are in the ⋯ sheet | LS sections 2 and 6 |
+| Check without help | The same card page with help and sources hidden, a prompt that differs from the practised one, and "I don't remember" in place of the hint | LS T6–T8 |
 | Ask my materials | Cited answer from two passages; "Use general knowledge" off by default; scope chips | PL-4 |
 | Projects | Draft with claim check (status marker at the start of each sentence); "No evidence found" leads to Create open question · Search all my sources · Mark as my own argument; board with resolve-with-evidence | PL-1 |
 | Settings | App colors Follow device / Neutral; provider with API style, base URL, extra headers (`x-opencode-session`), key in protected storage, fast and strong model; never-send per course; session-record export | AE rec. 1, ST section 7 |
 | Compare two fonts | Replaces the one-minute test: two fonts, A B B A A B B A, rotated passages, a question after each, suggestion only at 3 of 4 rounds with no fewer correct answers; a run with any passage over 600 words per minute suggests nothing | EV item 3 |
 | Student-test pilot | "Student test" in the harness bar: counterbalanced order × task set, auto-detected tasks, success yes/partial/no, assists, VisAWI-S, difficulty, "what would you change", the AI-look question, preference with reason, severity-rated issues, the pre-written decision rule | EV item 5, AI section 8 |
 
-**Known limits of the prototype:** text selection uses the browser's, not Android's; T9 (check due), T11 (dispute one graded item) and T12 (source changed) are not built (dispute goes through the logged override); the grader is a keyword stand-in for the model grader; only the elasticity chapter has canned help; the device frames are drawn, not real.
+**Known limits of the prototype:** text selection uses the browser's, not Android's; T9 (check due), T11 (dispute one graded item) and T12 (source changed) are not built (the student can only change the state by hand, which is logged); Today has no place yet for items assigned to you, requests waiting for a connection or version changes; the grader is a keyword stand-in for the model grader; only the elasticity chapter has canned help; the device frames are drawn, not real.
 
 ---
 
@@ -77,12 +77,13 @@ The layout instincts are right (4 dp grid, AI output beside the text, standard c
 
 **Destinations:** Today (first screen), Library, Projects. Settings sits in the top bar (PL 6.1).
 
-**Today's queue order:** checks without help, then confused cards (oldest first), then practice, then version checks and board items (PL 6.2). The count goes on the Today item's badge.
+**Today's queue order:** checks without help, then confused cards (oldest first), then practice (PL 6.2). The count goes on the Today item's badge. Today lists titles only; version checks and board items, which PL 6.2 also put here, need a place of their own before M2.
 
 **Where each feature lives:**
 - Library: search bar ("Search or ask your materials"; Ask turns the query into a cited answer), tabs Sources · Cards · Glossary, Capture FAB (FAB menu on phones, rail FAB on tablets).
 - Reader: selection toolbar; page toolbar with Original | Both, Ask, Glossary, Aa, overflow (Related, Notes, Find).
-- Card: opened from Today or Library; state, sources, reason for the state, help ladder, practice, teach-back, history, change state.
+- Card: opened from Today or Library; one question per page (ask, result, follow-up); hints in a sheet; sources, notes, quiz, state with its reason, history and change state in the ⋯ sheet.
+- Progress: opened from Library › Cards.
 - Projects: Draft · Board · Members (a project library tab follows in M3).
 
 **Closing the loop (PL-1, PL-3, PL-4):**
