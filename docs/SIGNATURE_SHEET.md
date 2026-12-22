@@ -148,10 +148,11 @@ The lowest value is pink on Sepia, 4.68:1.
 - **Page divider** ("Page 112"): the label, then a hairline to the end of the column. 24 px above it, 12 px below.
 - **Translation:** under its paragraph on phones and tablets held upright; beside it on wide windows while each column keeps at least 20 characters of Chinese.
 - **Selected paragraph,** side by side: ink at 6% behind the original and its translation.
+- **The passage to read after a miss:** ink at 6% behind it and a 3 px ink rule at its left, 12 px outside the text, which stays where it was. It is still and stays while the question is open. Never a highlighter: those are the student's. Screen readers hear "The passage for your question: …" / "这段就是要看的原文：…".
 - **Locked term:** dotted underline, 4 px below the baseline.
 - **Highlighters:** the text keeps the page's ink. Each colour has the student's own name for it ("Exam", "Definition"), shown in the menu and the notes and read by a screen reader.
 - **Margin marks:** the Confused glyph or a note sign, 24 px, in ink, at the start of the paragraph.
-- **Marked answer** on the card page: a sentence that covers a key point gets the yellow highlighter, and a screen reader hears which point. A sentence that the source contradicts gets a wavy underline, with the source's own sentence quoted below. No red and no green: the marks say where, the words say what. The student's answer is never set smaller than 18 px.
+- **Marked answer** on the card page: a sentence that covers a key point gets the yellow highlighter, and a screen reader hears which point. A sentence that the source contradicts gets a wavy underline, and the source's own sentence is quoted on request. No red and no green: the marks say where, the words say what. The student's answer is never set smaller than 18 px.
 
 ---
 
@@ -205,7 +206,7 @@ One style in answers, hints, cards and drafts. A chip is shown only for a passag
 
 - A square, 26 × 26 px, with a 1 px `outline` edge and the number in weight 700 with figures of equal width. Two digits make it wider. It does not change the line spacing.
 - The touch area is about 44 × 46 px. Where two chips touch, the border between their areas lies in the middle. Every chip's passage also has a row of at least 48 px in the list of sources (WCAG 2.5.8, inline exception).
-- **List of sources:** the same number, the place ("Chapter 5: Elasticity, p. 112") and the first nine words of the passage. The whole row is the control. The numbers match those in the text.
+- **List of sources:** the same number, the place ("Chapter 5: Elasticity, p. 112") and the first nine words of the passage. The whole row is the control. The numbers match those in the text. After a miss the passages of the missed points come first. The result page, the list and the panel beside the source use the same numbers. These rows name the page and the paragraph instead of the first words.
 - In the reader the chip goes to the passage. On the card page it opens the passage in a sheet or dialog, so the student's answer stays where it is.
 
 | State | Look |
@@ -213,6 +214,7 @@ One style in answers, hints, cards and drafts. A chip is shown only for a passag
 | Can be opened | As above |
 | Pointed at or pressed | Edge and number in green |
 | Keyboard focus | 3 px green ring, 2 px outside |
+| Open now, beside the source | 3 px green rule under the number; in the list the row's words are bold |
 | Passage or source removed | Dashed edge, number in ink. Can take focus, cannot be opened |
 
 Screen readers hear "Source 1: Chapter 5: Elasticity, p. 112" / "出处 1：Chapter 5: Elasticity，第 112 页", with ", unavailable" / "，已不可用" when it is gone.
@@ -227,6 +229,7 @@ Screen readers hear "Source 1: Chapter 5: Elasticity, p. 112" / "出处 1：Chap
 - With reduced motion the rule is simply there.
 - Screen readers hear "Opened source 2: Chapter 5: Elasticity, p. 112" (已打开出处 2：…).
 - The rule has at least 7.26:1 on every page.
+- After a miss the passage has the standing mark of (a) instead of the green rule. On phones the question lies in a sheet with two heights, and the passage is placed above it.
 
 ---
 

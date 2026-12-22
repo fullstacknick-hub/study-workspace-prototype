@@ -760,4 +760,30 @@
     same([judge('practicing', 'teachback', true, { assisted: true }).card.state, judge('explained', 'check', true, { assisted: true }).card.checksPassed], ['practicing', undefined], 'with help open it proves nothing');
     ok(!('self' in go(card('practicing'), { type: 'teachback', pass: true }).card.history[0]), 'a graded answer is not marked');
   });
+
+  // ---------- stage 4: back to the source after a miss (domain.js, return-source.js) ----------
+  add('back to the source', 'The same question answered again: after a failed check it is always practice; an explanation can still pass', () => {
+    const kinds = ['check', 'teach', 'free'];
+    same(kinds.map((live) => Domain.countsAs(undefined, live)), kinds, 'a first answer');
+    same(kinds.map((asked) => kinds.map((live) => Domain.countsAs(asked, live))), [['free', 'free', 'free'], ['free', 'teach', 'free'], ['free', 'free', 'free']], 'by what was asked, then what the card is due for');
+    same([undefined, ...kinds].flatMap((asked) => kinds.map((live) => Domain.countsAs(asked, live, true))), Array(12).fill('free'), 'later on the day of a failed check or of a look at the source');
+  });
+  add('back to the source', 'Sources have one order: missed points, then contradictions, then the rest of the card; each once, none without a passage', () => {
+    const at = (...ids) => ids.map((anchor) => ({ anchor })), has = (id) => id !== 'gone';
+    same(Domain.sourceOrder({ missing: at('b', 'a', 'b'), contradictions: at('c', 'a') }, ['d', 'a', 'gone'], has), ['b', 'a', 'c', 'd'], 'order');
+    same(Domain.sourceOrder({}, ['p1', 'p2']), ['p1', 'p2'], 'a missed follow-up: the card’s own');
+    same(Domain.sourceOrder({ missing: at('gone') }, ['gone'], has), [], 'every passage deleted');
+    const c = APP_DATA.cards.find((x) => x.id === 'c1');
+    same(Domain.sourceOrder(Grade.grade('', kpsOf(c)), c.anchors), ['p4', 'p-l14'], 'a card whose points stand in another source than its own');
+  });
+  add('back to the source', 'After a failed check only an explanation and two later checks, all without help, make the card retained', () => {
+    const states = [], step = (c, ev, day) => { const n = go(c, ev, day).card; states.push(n.state); return n; };
+    let c = step(card('explained', { checksPassed: 1, step: 1 }), { type: 'check', pass: false });
+    c = step(c, { type: 'teachback', pass: true, assisted: true });
+    same([c.due, c.checksPassed], [later(1), 0], 'after the answer with the source');
+    c = step(c, { type: 'teachback', pass: true }, later(1));
+    c = step(c, { type: 'check', pass: true }, later(3));
+    c = step(c, { type: 'check', pass: true }, later(9));
+    same(states, ['practicing', 'practicing', 'explained', 'explained', 'retained'], 'states');
+  });
 })();

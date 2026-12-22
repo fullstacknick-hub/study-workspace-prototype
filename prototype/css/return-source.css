@@ -1,0 +1,52 @@
+/*
+ * Back to the source after a miss (js/return-source.js): the offer on the card page, the marked passage,
+ * and the question beside the source. Loaded before reading.css and screens.css, whose rules win at the
+ * same weight.
+ */
+
+/* ---------- The card page ---------- */
+.srcoffer { margin-bottom: var(--s6); }
+.srcoffer .srcrows { margin-top: var(--s4); border-block: var(--hairline) solid var(--outline-variant); }
+.srcoffer .srcrows .li { padding-inline: 0; }
+.srcoffer > .facts { margin: var(--s3) 0 0; }
+.rv .srcrows .facts { margin: 0; }
+.rvp { margin-top: var(--s5); }
+.rv .rvn + .rvlab { margin-top: var(--s5); }
+.rvfoot .l { display: flex; gap: var(--s5); white-space: nowrap; }
+:is(.sheet, .dialog) .srcoffer { margin-top: var(--s4); }
+
+/* ---------- The passage ---------- */
+/* Ink behind it and an ink rule at its side, in the page's own colours. The text stays where it was. */
+.srcnow { margin-left: -12px; padding-left: 9px; border-left: var(--mark) solid var(--rs-ink); background: color-mix(in srgb, var(--rs-ink) 6%, transparent); }
+
+/* ---------- Tablets: the source, then the question ---------- */
+.srcsplit { --split: 57%; }
+.srcsplit > .reader > .rs { margin-left: -12px; padding-left: 12px; padding-right: var(--pane-pad); }   /* 12 px: room for the mark */
+.srcask > .scroll { padding-block: var(--s6); }
+.srcq { font: var(--type-title-l); }
+.srcask .rvs, .tasksheet .rvs { margin-top: var(--s6); }
+.srcfoot { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
+.srcask > .srcfoot { flex: none; justify-content: flex-end; margin: 0 var(--m) 0 var(--pane-pad); padding: var(--s3) 0; border-top: var(--hairline) solid var(--outline-variant); }
+:is(.srcask, .tasksheet) .srcrows { border-top: var(--hairline) solid var(--outline-variant); }
+:is(.srcask, .tasksheet) .srcrows .li { padding-inline: 0; }
+.srcnums { display: flex; gap: var(--s3); }
+/* The source that is open: a green rule under its number, and the row's words in bold. */
+.src[aria-current]::before, .srcrows [aria-current] .src::before { content: ""; position: absolute; inset: auto -1px -6px; height: var(--mark); background: var(--primary); }
+.srcrows [aria-current] .facts { font-weight: 700; }
+/* A result for selected text opens over the source, not over the question. */
+.screen:has(.srcsplit) #overlay .sheet { right: auto; width: calc(var(--m) + (100% - var(--m)) * .57); border-left: 0; }
+
+/* ---------- Phones: the question in a sheet of the page ---------- */
+.tasksheet { position: absolute; inset: auto 0 0; z-index: var(--z-readerbar); display: flex; flex-direction: column; max-height: 62%; padding: 0 var(--m); border-top: var(--heavy) solid var(--on-surface); background: var(--surface); }
+.srchead { flex: none; display: flex; align-items: flex-start; gap: var(--s5); padding-top: var(--s1); }
+.srchead .srcq { flex: 1; padding: 10px 0 var(--s2); font: var(--type-title-s); }
+.tasksheet:not(.high) .srcq { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0; margin-bottom: var(--s2); }
+.srcmore { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: var(--s4); }
+.srcmore > .rvs:first-child { margin-top: var(--s2); }
+.tasksheet > .srcfoot { flex: none; padding: var(--s2) 0 var(--s3); }
+.tasksheet.high > .srcfoot { border-top: var(--hairline) solid var(--outline-variant); }
+/* The last passage can be scrolled clear of the sheet at either height. */
+.reader:has(> .tasksheet) > .rs { padding-bottom: 240px; }
+.reader:has(> .tasksheet.high) > .rs { padding-bottom: 560px; }
+/* Like the reader's bar, it makes room for a result. */
+.screen:has(#overlay .sheet) .tasksheet { visibility: hidden; }

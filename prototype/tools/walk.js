@@ -27,6 +27,8 @@ const pasted = `(S) => {
   if (S.route.name === 'reader') S.route.sourceId = s.id;
   S.ui.revealed = { [a.id]: true, [b.id]: true }; S.ui.pasted = [a.id, b.id]; S.ui.art = s.id;
 }`;
+// Answers a card so that a point is missing, and opens its first source (return-source.js).
+const MISS = `() => { Review.fill(); document.querySelector('[data-act="rv-submit"]').click(); document.querySelector('.srcoffer .btn').click(); }`;
 const VIEWS = [
   ['today', { name: 'today' }],
   ['today, all reviewed', { name: 'today' }, { data: (S) => { S.data.cards.forEach((c) => { c.due = null; }); S.data.review.c2 = { date: '2026-12-17', page: 'done' }; } }],
@@ -139,6 +141,20 @@ const VIEWS = [
   ['menu of the reader', CH5, { then: () => document.querySelector('[data-act="reader-more"]').click() }],
   ['menu of a selection', CH5, { then: (S) => { S.ui.sel = { pid: 'p3', text: 'average', x: 200, y: 400, y2: 430 }; App.renderOverlay(); document.querySelector('[data-act="sel-more"]').click(); } }],
   ['toolbar of a selection', CH5, { then: (S) => { S.ui.sel = { pid: 'p3', text: 'average', x: 200, y: 400, y2: 430 }; App.renderOverlay(); } }],
+  // Stage 4: back to the source after a miss
+  ['back to the source', { name: 'card', cardId: 'c2', from: 'library' }, { then: MISS }],
+  ['back to the source, its points shown', { name: 'card', cardId: 'c2', from: 'library' }, { then: `(S) => { (${MISS})(S); if (S.wc === 'compact') document.querySelector('[data-act="src-size"]').click(); document.querySelector('[data-act="rv-points"]').click(); }` }],
+  ['back to the source, a result over it', { name: 'card', cardId: 'c2', from: 'library' }, { then: `(S) => { (${MISS})(S); Screens.kit.openResult({ kind: 'explain', pid: 'p2' }); }` }],
+  ['back to the source, from the follow-up', { name: 'card', cardId: 'c9', from: 'library' }, { data: (S) => { S.data.review.c9 = { date: '2026-12-17', page: 'done', mode: 'teach', text: 'x', fu: 'My answer', tries: 1, passed: false }; }, then: (S) => { document.querySelector('.srcoffer li:last-child .li').click(); if (S.wc === 'compact') document.querySelector('[data-act="src-size"]').click(); } }],
+  ['back to the source, from a practice question', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.ui.answer = { 'q-line': 1 }; }, then: () => { Screens.kit.openResult({ kind: 'quiz', cardId: 'c1' }); document.querySelector('#overlay .srcoffer .btn').click(); } }],
+  ['card, answer again', { name: 'card', cardId: 'c2', from: 'library' }, { then: `(S) => { (${MISS})(S); document.querySelector('[data-act="src-answer"]').click(); }` }],
+  ['card, answered again', { name: 'card', cardId: 'c2', from: 'library' }, { data: (S) => { S.data.cards[1].state = 'practicing'; S.data.cards[1].due = '2026-12-18'; S.data.review.c2 = { date: '2026-12-17', page: 'ask', text: SAMPLES.c2[I18n.lang].check[1], helped: true, tries: 1, asked: { mode: 'check', own: true, text: S.data.cards[1].check.prompt, points: S.data.cards[1].check.keyPoints } }; }, then: () => document.querySelector('[data-act="rv-submit"]').click() }],
+  ['card, words of the day before, written with help', { name: 'card', cardId: 'c2', from: 'library' }, { data: (S) => { S.data.review.c2 = { date: '2026-12-16', page: 'ask', helped: true, tries: 0, text: 'Half an answer' }; } }],
+  ['card, points shown', { name: 'card', cardId: 'c2', from: 'library' }, { data: (S) => { S.data.review.c2 = { date: '2026-12-17', page: 'ask', helped: false, tries: 0, text: 'Demand is inelastic because elasticity is greater than 1.' }; }, then: () => { document.querySelector('[data-act="rv-submit"]').click(); document.querySelector('[data-act="rv-points"]').click(); } }],
+  ['card, follow-up answered after the source', { name: 'card', cardId: 'c3', from: 'library' }, { data: (S) => { S.data.review.c3 = { date: '2026-12-17', page: 'done', mode: 'teach', text: 'x', fu: 'y', tries: 1, passed: false, answered: true, helped: true }; } }],
+  ['card, unclear, no key points', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.cards[0].ladderKey = null; }, then: () => document.querySelector('[data-act="rv-forgot"]').click() }],
+  ['sheet: practice, the explanation', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.ui.answer = { 'q-line': 1 }; }, then: sheet({ kind: 'quiz', cardId: 'c1', shown: true }) }],
+  ['progress, back to the source', { name: 'progress' }, { data: (S) => { S.data.sessions.push({ id: 's1', card: 'c2', event: 'help', level: 'Pointer', via: 'source', from: 'check', passages: ['p1'], ms: 1000, t: 1, date: '2026-12-17', by: 'guest' }); } }],
   ['notice', { name: 'library' }, { then: () => App.snack('snack.seSaved') }],
   // Daily reading (stage 3). Nepal: English, no picture, more than one course word; scrappage: a photo;
   // the delivery study: Chinese, with a long name of its site.
@@ -166,7 +182,7 @@ const VIEWS = [
 ];
 // What can lie over the reading page. Looked at on every page colour.
 const PRESETS = ['light', 'sepia', 'green', 'dark'];
-const OVER_TEXT = /^(reader|reader, both.*|reader, a pasted article.*|result: (confused|translation|explanation|calculation|new term).*|pane: (reading|notes|result)|dialog.*|menu.*|toolbar.*|card, (points|a contra|almost).*|sheet: (hint|about).*)$/;
+const OVER_TEXT = /^(back to the source.*|reader|reader, both.*|reader, a pasted article.*|result: (confused|translation|explanation|calculation|new term).*|pane: (reading|notes|result)|dialog.*|menu.*|toolbar.*|card, (points|a contra|almost).*|sheet: (hint|about).*)$/;
 
 // Sent into the page: fresh sample data, the view, and no motion left running.
 async function show(route, reading, data, then) {
@@ -269,6 +285,7 @@ async function run({ only = '', shots = '', each }) {
     await require('./journeys')(J);
     await require('./journeys-6')(J);
     await require('./journeys-3')(J);
+    await require('./journeys-4')(J);
   } finally { await chrome.close(); site.close(); }
 }
 

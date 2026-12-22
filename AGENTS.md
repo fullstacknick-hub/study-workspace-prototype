@@ -22,7 +22,7 @@ A study app for university students, in English and Chinese.
 
 1. **Source-linked.** Every AI output names its role ("AI hint") and links to the passages it was made from. Opening a link shows that passage.
 2. **The student can correct it.** Corrections are kept, marked "Edited by you", and never overwritten.
-3. **The student controls the help.** Asking for a hint never gives the answer. Help opens one level at a time, the last two levels only after an attempt. An answer given with help open is practice and never proves anything.
+3. **The student controls the help.** Asking for a hint never gives the answer. Help opens one level at a time, the last two levels only after an attempt. An answer given with help open is practice and never proves anything. After a miss the app says how much is missing and offers the source first; the missed points are shown only on request, and that is help too.
 4. **Built for small models.** The model gets one narrow job per request. Arithmetic, search, the schedule and graphs are done by code.
 5. **Local first.** Materials stay on the device. Only the passages a request needs are sent.
 
@@ -90,7 +90,7 @@ Classic scripts that share globals, in the order of `index.html`. Those before `
 | `tasks.js` | Group work: the states of a task, who may do what, the activity log and who sees it |
 | `articles.js`, `recommend.js`, `article-source.js` | Daily reading: the fixed list of articles, their order and reasons, an article in the library and its pasted paragraphs |
 | `checks.js` | The logic checks |
-| `screens.js`, `review.js`, `account.js`, `reading-list.js`, `project-work.js` | Pages, sheets and actions; the card page; the first page, Create account, Sign in; daily reading, the article page, articles in the reader; a project's tasks and activity |
+| `screens.js`, `review.js`, `return-source.js`, `account.js`, `reading-list.js`, `project-work.js` | Pages, sheets and actions; the card page; the source opened after a miss, with the question beside it; the first page, Create account, Sign in; daily reading, the article page, articles in the reader; a project's tasks and activity |
 | `app.js`, `motion.js` | State, rendering, history, saving; the motions |
 | `test.js` | The test panel, and the command of the checks |
 
@@ -99,7 +99,7 @@ Classic scripts that share globals, in the order of `index.html`. Those before `
 **To add a page, sheet or action,** write a new file, load it after `screens.js`, draw with `Screens.kit` and register once with `Screens.add({ routes, sheets, act, input, change, after })`. Its header in `screens.js` shows how. `after(route, root)` runs after every render. A route can have `up(route)`: the page Back goes to when there is no history, after a reload. Then add a row to `VIEWS` in `prototype/tools/walk.js`, and to `OVER_TEXT` if it can lie over the reading page.
 
 - Every page works on a phone (412 × 915), a tablet held upright (800 × 1280, which is `medium()` and not `wide()`) and a tablet on its side (1280 × 800), in both languages, light and dark, with full and reduced motion.
-- Two whole columns on a tablet are `.split` (`css/split.css`). An aside within a listing is `.withside` (`css/screens.css`).
+- Two whole columns on a tablet are `.split` (`css/split.css`). An aside within a listing is `.withside` (`css/screens.css`). While a source is open after a miss (`route.task`) the reader has no side pane: ask `hasPane()`, not `wide()`.
 - Put everything a student or a file wrote through `UI.esc()`.
 - Code style: compact plain JavaScript, HTML as strings, actions by `data-act`. Comments say why, briefly. No dead code, no new dependencies, LF line endings.
 - When a file changed, raise every `?v=` in `index.html` together, or browsers keep the old one.
@@ -123,7 +123,8 @@ What a student has is never lost or overwritten.
 - The page of an answer and the opened help belong to one day. Words that were not submitted move on to the next day; a submitted answer, attempt or explanation is also a record with its text in `S.data.sessions`.
 - `S.data.feed` is `{ likes: { articleId: date }, saves: { articleId: date } }`. An article in the library is a source with `type: 'article'` and `articleId`. Its passages have `kind: 'summary'` (ours) or `kind: 'pasted'` (from the student). Every translation of a pasted paragraph is the student's own and never carries the AI label. Deleting the paragraph deletes that translation too, and the question says so. Text in the paste box that is not added yet is `pasteDraft` of the source, kept like the words of a card page.
 - A passage can be deleted, so an anchor may lead nowhere. Use `anchorLabel`, which says so, and test that the passage exists before you offer a way back to it. A card without key points, whose passage is gone, says that there is nothing to compare with.
-- A card without key points is judged by the student after comparing the answer with the source: `S.data.review[cardId].self` is `null`, `'clear'` or `'notYet'`. The same rules apply, the history entry has `self: true`, the session record is `'self-assess'` with `{ pass, assisted }`. A comparison that was left comes back to the same page (`enter` in `review.js`), so reading the source and leaving never makes a new answer that counts as unaided.
+- A card without key points is judged by the student after comparing the answer with the source: `S.data.review[cardId].self` is `null`, `'clear'` or `'notYet'`. The same rules apply, the history entry has `self: true`, the session record is `'self-assess'` with `{ pass, assisted }`. A comparison that was left comes back to the same page (`enter` in `review.js`), so reading the source and leaving never makes a new answer that counts as unaided. "Not clear yet" is itself a miss: it offers the source, and because the comparison showed it, every further answer of that day is practice (`held`). "I don't know" on such a card is a miss too and offers the source.
+- After a miss the question is pinned in the review record (`asked`: mode, own, text, key points) until it is answered in full, because a failed check changes the card's state. In `review.js` ask for it with `askedOf`, elsewhere with `Review.questionOf`, never from the card's state alone. It lasts one day: the next day `rec()` drops it and the state decides again. `held` says that after a failed check, or after the source or the missed points were looked at, every answer of that day is practice.
 - A record the student makes gets its id from `Store.newId()`. Today is `Store.today(S.data)`, never the computer's clock.
 
 ## This repository is public

@@ -114,21 +114,22 @@ module.exports = async function journeys3(J) {
       const card = () => E(() => { const c = S.data.cards.slice(-1)[0]; return [c.state, c.due, c.checksPassed || 0, (c.history.slice(-1)[0] || {}).self || false]; });
       const write = async (text) => { await page.fill('#appbody .rvw', text); await click('rv-submit'); await page.until('document.querySelector("[data-act=rv-self]")'); };
       const nextDay = async (n) => { await E((k) => App.setDay(S.data.dayOffset + k), n); };
+      const open = async () => { await E(() => App.go('library', { tab: 'cards' })); await click('open-card', `[data-card="${await E(() => S.data.cards.slice(-1)[0].id)}"]`); };
       await write('My own words about it.'); await look('the comparison');
       ensure(await E((t) => document.querySelector('.rvsrc .rvq').textContent === t, EN), 'the source does not stand beside the answer');
       await click('rv-self', '[data-v="notYet"]'); equal(await card(), ['practicing', '2026-12-17', 0, true], 'not clear yet'); await look('not clear yet');
       await click('rv-again'); equal(await E(() => document.querySelector('#appbody .rvw').value), 'My own words about it.', 'the words kept for another try');
-      // With the source opened first it is practice.
-      await click('rv-about'); await click('rv-passage'); await page.click('button' + act('close')); await click('rv-submit'); await click('rv-self', '[data-v="clear"]');
-      equal((await card())[0], 'practicing', 'clear, with the source open');
-      await click('rv-again'); await click('rv-submit'); await click('rv-self', '[data-v="clear"]'); await look('clear');
-      equal(await card(), ['explained', '2026-12-19', 0, true], 'clear, without help');
-      await nextDay(2); const open = async () => { await E(() => App.go('library', { tab: 'cards' })); await click('open-card', `[data-card="${await E(() => S.data.cards.slice(-1)[0].id)}"]`); };
+      // The comparison showed the source, so for the rest of the day every answer is practice, however often.
+      await click('rv-submit'); await click('rv-self', '[data-v="clear"]'); equal((await card())[0], 'practicing', 'clear, right after the source');
+      await click('rv-again'); await write('Once more.'); await click('rv-self', '[data-v="clear"]'); equal((await card())[0], 'practicing', 'and once more');
+      await click('back'); await nextDay(1); await open(); await write('The next day.'); await click('rv-self', '[data-v="clear"]'); await look('clear');
+      equal(await card(), ['explained', '2026-12-20', 0, true], 'clear, without help');
+      await nextDay(2);
       // The source was shown: leaving and opening the card again leads back to the two buttons, not to an empty page.
       await open(); await write('Again, in my words.'); await click('back'); await click('open-card', `[data-card="${await E(() => S.data.cards.slice(-1)[0].id)}"]`);
-      equal(await E(() => [document.querySelectorAll('[data-act="rv-self"]').length, document.querySelectorAll('#appbody .rvw').length, document.querySelector('#appbody .rvtext').textContent]), [2, 0, 'Again, in my words.'], 'the comparison after Back'); await click('rv-self', '[data-v="clear"]'); equal(await card(), ['explained', '2026-12-25', 1, true], 'the first check');
-      await click('back'); await nextDay(6); await open(); await click('rv-forgot'); equal(await card(), ['practicing', '2026-12-26', 0, true], 'not remembered at the second'); await look('not remembered');
-      equal(await E(() => S.data.sessions.filter((s) => s.event === 'self-assess').map((s) => [s.pass, s.assisted])), [[false, false], [true, true], [true, false], [true, false], [false, false]], 'the records');
+      equal(await E(() => [document.querySelectorAll('[data-act="rv-self"]').length, document.querySelectorAll('#appbody .rvw').length, document.querySelector('#appbody .rvtext').textContent]), [2, 0, 'Again, in my words.'], 'the comparison after Back'); await click('rv-self', '[data-v="clear"]'); equal(await card(), ['explained', '2026-12-26', 1, true], 'the first check');
+      await click('back'); await nextDay(6); await open(); await click('rv-forgot'); equal(await card(), ['practicing', '2026-12-27', 0, true], 'not remembered at the second'); await look('not remembered');
+      equal(await E(() => S.data.sessions.filter((s) => s.event === 'self-assess').map((s) => [s.pass, s.assisted])), [[false, false], [true, true], [true, false], [true, false], [true, false], [false, false]], 'the records');
     });
   }
 };

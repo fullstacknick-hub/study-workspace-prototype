@@ -168,6 +168,7 @@
     'rv.noSource': ['The passage for this card was deleted, so there is nothing to compare with.', '这张卡片对应的段落已经删除，没有原文可以对照。'], // On the same page, in place of the source.
     'rv.selfClear': ['You judged it clear', '你觉得讲清了'], // Title after the verdict.
     'rv.selfNotYet': ['You judged it not clear yet', '你觉得还没讲清'],
+    'rv.unknown': ['Not explained yet', '还没讲出来'], // Title after “I don’t know”, on a card without key points.
     'rv.self': ['Judged by you', '自评'], // In the history of a card, beside a change that the student’s own verdict made.
     'why.tbPassSelf': ['Explained: you judged your explanation clear. First check without help on {date}.', '能讲清：你觉得自己讲清了。首次自测在 {date}。'],
     'why.tbFailSelf': ['Practising: you judged your explanation not clear yet.', '练习中：你觉得还没讲清。'],
@@ -216,13 +217,13 @@
     // ## Card page
     'rv.write': ['Explain it in your own words…', '用自己的话讲讲看……'], // Label of the answer field. Says the one thing to do; the only instruction on the page.
     'rv.submit': ['Submit', '提交'],
-    'rv.forgot': ['I don’t remember', '想不起来'], // Due check only, in place of the hint. Counts as not passed.
+    'rv.forgot': ['I don’t know', '不会'], // On every page that waits for an answer. Counts as not passed.
     'rv.follow': ['One more question', '再问一个问题'], // Every key point is there; opens the follow-up.
     'rv.again': ['Explain again', '再讲一遍'],
     'rv.finish': ['Done', '完成'], // Last card, or a card opened from Library.
     'rv.score': ['You covered {n} of {total}', '讲到了 {n}/{total}'],
     'rv.all': ['You covered every point', '要点都讲到了'],
-    'rv.points': ['What to remember', '要记住的要点'], // After 想不起来: the key points, with no score.
+    'rv.points': ['What to remember', '要记住的要点'], // After 不会, on request: the key points, with no score.
     'rv.missing': ['Still missing', '还差一点'],
     'rv.differs': ['Your source says otherwise', '原文不是这样说的'], // Heading over the source sentence that a wavy-underlined sentence contradicts.
     'rv.covers': ['Covers: {k}', '讲到了：{k}'], // Screen readers, on a highlighted sentence.
@@ -237,6 +238,26 @@
     'rv.prevHint': ['Previous', '上一条'],
     'rv.writeFirst': ['Submit an answer first, then you can see the next step.', '先写下你的想法并提交，就能看下一步。'],
     'rv.openBook': ['Open in the reader', '在阅读器中打开'],
+
+    // ## Back to the source
+    'src.back': ['Back to the source', '回到原文'], // Main button after a miss. Opens the passage with the question beside it.
+    'src.answer': ['Answer again', '回来再答'], // Beside the source: back to the same question, with what was written.
+    'src.missed': [['{n} point missing', '{n} points missing'], '还差 {n} 个要点'], // Headline of the result after a miss. Says how many, not which.
+    'src.points': ['Show the points', '查看要点'], // The missed points, on request. Seeing them is help, so the next answer is practice.
+    'src.wavy': ['The sentence with the wavy line does not match your source.', '画波浪线的句子和原文说的不一样。'],
+    'src.yours': ['Your answer', '你的回答'], // Heading beside the source.
+    'src.label': ['The question you are working on', '正在答的问题'], // Screen readers: the part of the page beside or over the source.
+    'src.here': ['The passage for your question: {anchor}', '这段就是要看的原文：{anchor}'], // Screen readers, on the marked passage.
+    'src.practiceOn': ['You looked at help or a source, so this counts as practice. Answer it without them on {date}.', '你看过提示或原文，这次算练习。{date}合上资料再答一次。'], // The card comes back on that day.
+    'src.practice': ['You looked at help or a source, so this counts as practice. Explain it once more without them, and the first check comes {n} days later.', '你看过提示或原文，这次算练习。合上资料再讲清一次，{n} 天后自测。'], // The card is due today already.
+    'src.again': ['A second try counts as practice. Answer it again on {date}.', '答过一次再答，只算练习。{date}再答一次。'], // Answered again on the day of a failed check, or of a look at the source, without help this time.
+    'src.old': ['You wrote this with help or a source open, so it counts as practice.', '这些内容是看过提示或原文后写的，提交后只算练习。'], // Over words of an earlier day that were not submitted.
+    'src.blank': ['Start on an empty page', '清空重写'], // After src.old. The old words stay in the learning records, and the new answer can count.
+    'src.answered': ['You answered the question', '这个问题答上了'], // A follow-up answered after looking at the source. The card is not explained yet.
+    'src.quizMiss': ['That option is not right.', '这一项不对。'], // A wrong practice answer, before the explanation.
+    'src.why': ['Show the explanation', '查看解释'],
+    'src.progress': ['Back to the source this week', '本周回过原文的'], // Heading in Progress over the cards that sent the student back to their source.
+    'src.times': [['{n} time', '{n} times'], '{n} 次'], // Under a card in Progress.
 
     // ## Results and universal exits
     'exit.save': ['Save as card', '存为卡片'], // Universal exit 1.

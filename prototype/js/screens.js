@@ -30,6 +30,8 @@
   const compact = () => S.wc === 'compact';
   const medium = () => S.wc === 'medium';
   const wide = () => !compact() && !medium();
+  // The reader's supporting pane. Beside a source opened after a miss stands the question instead (return-source.js).
+  const hasPane = () => wide() && !S.route.task;
   // Reader view: phones and medium widths open on the original, wide screens on both (research 08, section 4).
   const view = () => S.reading.view || (wide() ? 'both' : 'original');
   const anchorLabel = (pid) => {
@@ -175,8 +177,8 @@
     return `<div class="main">${sec && sec.id !== S.route.name ? masthead(t(sec.label), '', 'p') : ''}${inner}</div>`;
   }
   // Back names the section it returns to; from deeper pages it is just "Back".
-  // With no page before it (after a reload), Back goes to the page over it (up) or to its section.
-  const backTo = () => { const { up } = ROUTES[S.route.name] || {}; return S.history[S.history.length - 1] || (up ? up(S.route) : { name: destOf(S.route) || 'today' }); };
+  // With no page before it (after a reload), Back goes to the page it was opened from (back), to the page over it (up), or to its section.
+  const backTo = () => { const { up } = ROUTES[S.route.name] || {}; return S.history[S.history.length - 1] || (S.route.task || S.route).back || (up ? up(S.route) : { name: destOf(S.route) || 'today' }); };
   const backLabel = () => {
     const d = DEST.find((x) => x.id === backTo().name);
     return d ? t('common.backTo', { s: t(d.label) }) : t('common.back');
@@ -429,7 +431,7 @@
   // Side by side only when each column keeps at least 20 em (research 08, section 4).
   // Room = window - the page margins - the supporting pane; the two columns share a 32 px gutter.
   function sideBySideFits() {
-    if (!wide()) return false;
+    if (!hasPane()) return false;
     const avail = S.size.w - 64 - (S.ui.pane ? PANE2_W[S.wc] || 440 : 0);
     return (avail - 32) / 2 >= 20 * S.reading.size;
   }
@@ -449,12 +451,13 @@
     const article = s.type === 'article', ps = S.data.passages.filter((p) => p.sourceId === s.id && p.kind !== 'summary');
     const pages = [...new Set(ps.map((p) => p.anchor.page))];
     const { cls, style } = rsAttrs();
+    const mark = (p, x) => (ReturnSource.here(p.id) ? ReturnSource.mark(p.id, x) : x); // the passage of an open question
     const both = view() === 'both';
     const sbs = both && sideBySideFits();
     // The translation is labelled only where there is one, and the label names every passage it covers.
     const shownIn = (list) => list.filter((p) => showsTranslation(p) && aiTranslated(p)).map((p) => p.id), done = shownIn(ps), zh = s.language === 'zh', tongue = (l) => (article ? '' : `${SEP}${l === 'zh' ? `<span lang="zh">${t('lang.zh')}</span>` : t('lang.en')}`);
     let html = sbs && ps.length ? `<div class="colhead"><span>${t('reader.original')}${tongue(zh ? 'zh' : 'en')}</span><span>${t('reader.translation')}${tongue(zh ? 'en' : 'zh')}${done.length ? ` ${aiTag('ai.translation', false, done)}` : ''}</span></div>` : '';
-    if (article) html = ReadingList.readerTop(s, original) + html;
+    if (article) html = ReadingList.readerTop(s, (p) => mark(p, original(p))) + html;
     const slides = s.type === 'slides';
     pages.forEach((pg) => {
       const pp = ps.filter((p) => p.anchor.page === pg);
@@ -472,8 +475,8 @@
         const tr = showsTranslation(p);
         const orig = original(p);
         if (sbs) html += heading + `<div class="pair ${(S.ui.pairSel === p.id) ? 'sel' : ''}">${orig}${tr ? zhBlock(p) : '<div></div>'}</div>`;
-        else if (tr) { html += heading + `<div class="inter">${orig}${zhBlock(p, !both ? [p.id] : labeled ? null : shownIn(pp))}</div>`; labeled = labeled || aiTranslated(p); }
-        else html += heading + orig;
+        else if (tr) { html += heading + mark(p, `<div class="inter">${orig}${zhBlock(p, !both ? [p.id] : labeled ? null : shownIn(pp))}</div>`); labeled = labeled || aiTranslated(p); }
+        else html += heading + mark(p, orig);
       });
     });
     // A photographed source says what Library says about it (its text was read from the
@@ -486,6 +489,7 @@
       : t(slides ? 'reader.rangeSS' : 'reader.rangePP', { a: pages[0], b: pages[pages.length - 1] });
     // The whole screen is the page the student chose: its bars and the pane beside it too.
     const onPage = (inner) => shell(`<div class="readpage ${cls}" style="${esc(style)}">${topbar({ title: article ? ReadingList.publisher(s) : s.title, sub: range, inline: true })}${inner}</div>`, { nav: false });
+    if (S.route.task) return onPage(ReturnSource.page(col));
     // No page actions on a source without text: nothing to view, ask about or resize. The bar
     // keeps its scrolled-away state across renders (S.ui.rbAway, after()).
     const word = (act, label, attrs = '', on = false) => `<button class="word ${on ? 'on' : ''}" data-act="${act}" ${attrs}>${label}</button>`;
@@ -698,6 +702,7 @@
     return shell(`${topbar({ title: t('nav.progress') })}<div class="scroll" data-keep-scroll="progress"><div class="listing">
       ${confused.length ? group(t('prog.still'), t('lib.countCards', { n: confused.length }), `<ul>${confused.map(({ c, days }) => cardRow(c, [days === 0 ? t('prog.markedToday') : t('prog.markedAgo', { n: days })])).join('')}</ul>`) : ''}
       ${by.map(({ c, cards }) => group(courseName(c), t('lib.countCards', { n: cards.length }), bars(cards))).join('')}
+      ${ReturnSource.progress()}
       ${group(t('prog.moved'), '', moved.length ? `<ul>${moved.map(({ c, h }) => `<li class="row crd"><span class="head">${words(en(Content.local(c.text)))}</span>${facts([fmtDate(h.date), `${stateLabel(h.from)} → ${stateLabel(h.to)}`])}</li>`).join('')}</ul>` : `<p>${t('prog.noMoves')}</p>`)}
       <div class="exits"><button class="btn filled" data-act="nav" data-to="today">${t('prog.review')}</button></div>
       </div></div>`);
@@ -948,7 +953,7 @@
   const sheetOf = (kind) => SHEETS[kind] || {};
   // Shown beside the text on wide windows. Reading settings have a pane of their own there.
   const besideText = (kind) => kind !== 'reading' && !sheetOf(kind).modal;
-  const inReaderPane = () => wide() && S.route.name === 'reader' && S.ui.result && besideText(S.ui.result.kind);
+  const inReaderPane = () => hasPane() && S.route.name === 'reader' && S.ui.result && besideText(S.ui.result.kind);
   function overlay(state) {
     S = state;
     let h = '';
@@ -1042,8 +1047,7 @@
     let lim = A.b;
     const rb = root.querySelector('#appbody .readerbar');
     if (rb && !rb.classList.contains('away') && rb.offsetHeight) lim = Math.min(lim, layoutTop(rb, root));
-    const sh = root.querySelector('#overlay .sheet');
-    if (sh && sh.offsetHeight) lim = Math.min(lim, layoutTop(sh, root));
+    root.querySelectorAll('#overlay .sheet, #appbody .tasksheet').forEach((sh) => { if (sh.offsetHeight) lim = Math.min(lim, layoutTop(sh, root)); });
     return { x: A.x + 8, y: A.y + 8, r: A.r - 8, b: lim - 8 };
   }
   const selRect = (sel, root) => { const b = box(sel.getRangeAt(0), root); return { x: b.x + b.w / 2, y: b.y, y2: b.b }; };
@@ -1155,7 +1159,7 @@
       const p = rsEl.querySelector(`.para[data-pid="${CSS.escape(pid)}"]:not([data-tr])`);
       if (p) { rsEl.scrollTop += box(p, root).y - box(rsEl, root).y - off; S.route.at = { pid, off, put: rsEl.scrollTop }; progScroll(rsEl); }
     }
-    if (S.route.flash) { const pid = S.route.flash; delete S.route.flash; scrollTo(pid, true); }
+    if (S.route.flash) { const pid = S.route.flash; delete S.route.flash; scrollTo(pid, !ReturnSource.here(pid)); }
     if (S.ui.scrollToPid) { const pid = S.ui.scrollToPid; delete S.ui.scrollToPid; scrollTo(pid, false); }
     if (S.route.page && S.route.name === 'reader') {
       const pg = S.route.page; delete S.route.page;
@@ -1264,7 +1268,7 @@
     S.ui.result = r; S.ui.sel = null; S.ui.menu = null; S.ui.sheetFull = false; S.ui.dialog = null;
     clearResultForm();
     if (r.pid) S.ui.scrollToPid = r.pid;
-    if (wide() && S.route.name === 'reader' && besideText(r.kind)) { S.ui.pane = 'result'; App.focusAfter(PANE_FIRST); App.render(); }
+    if (hasPane() && S.route.name === 'reader' && besideText(r.kind)) { S.ui.pane = 'result'; App.focusAfter(PANE_FIRST); App.render(); }
     else if (r.kind === 'confused') App.render(); // the new confusion marker shows in the text at once
     else { App.renderOverlay(); if (r.pid) after(S, S.root); }
   };
@@ -1359,7 +1363,8 @@
       const n = el.classList.contains('src') ? el.textContent.trim() : '';
       announce(n ? t('anchor.opened', { n, anchor: anchorLabel(p.id) }) : t('anchor.openedRow', { anchor: anchorLabel(p.id) }));
       if (S.route.name === 'reader' && S.route.sourceId === p.sourceId) { S.ui.result = null; S.route.flash = p.id; App.render(); return; }
-      App.go('reader', { sourceId: p.sourceId, flash: p.id });
+      // From a source opened after a miss, the way back to it also survives a reload.
+      App.go('reader', { sourceId: p.sourceId, flash: p.id, back: S.route.task ? { ...S.route } : S.route.back });
     },
     'lib-tab'(el) { S.route = Object.assign({}, S.route, { tab: el.dataset.tab, sourceId: undefined, termId: undefined }); App.render(); },
     'lib-course'(el) { S.route = Object.assign({}, S.route, { course: el.dataset.v }); App.render(); },
@@ -1439,7 +1444,7 @@
       if (['breakdown', 'ask', 'calc', 'note'].includes(k)) { openResult({ kind: k, pid, text }); App.log('action', { k, passage: pid }); return; }
       if (k === 'addterm') { openResult({ kind: 'addterm', pid, text: text || (P(pid).terms || [''])[0] }); return; }
       // From the page menu these cover the whole source: a titled sheet, no paragraph quote.
-      if (k === 'related' || k === 'notes') { if (wide()) { anchorReading(); S.ui.pane = k; S.ui.sel = null; App.focusAfter(PANE_FIRST); App.render(); } else openResult({ kind: k, pid: m.kind === 'reader' ? undefined : pid }); return; }
+      if (k === 'related' || k === 'notes') { if (hasPane()) { anchorReading(); S.ui.pane = k; S.ui.sel = null; App.focusAfter(PANE_FIRST); App.render(); } else openResult({ kind: k, pid: m.kind === 'reader' ? undefined : pid }); return; }
       if (k === 'hl-y') { S.data.annotations.push({ id: Store.newId('a'), passageId: pid, color: 'y', quote: text || sentences(P(pid))[0] }); S.ui.sel = null; App.render(); App.snack('snack.highlighted', { m: quote(meaning('y')) }); return; }
       if (k === 'find') { App.renderOverlay(); App.snack('snack.find'); return; }
       if (k === 'copy') {
@@ -1545,7 +1550,7 @@
       const card = CARD(item.cardId);
       const { card: c2, reason, why } = Domain.transition(card, { type: 'attempt' }, TODAY());
       if (reason) { updateCard(c2); App.snack({ why, reason }); }
-      S.data.sessions.push({ card: card.id, event: 'practice', correct: i === item.answer, date: TODAY() });
+      S.data.sessions.push({ card: card.id, event: 'practice', correct: i === item.answer, ...((S.ui.result || {}).helped && { assisted: true }), date: TODAY() });
       App.focusAfter('#quiz-why'); // the option just used is disabled now
       App.render();
     },

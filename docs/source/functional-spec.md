@@ -35,7 +35,7 @@ All four functions read and write the same eight objects, which is what makes th
 | Glossary entry | A term card with its translation | Source term, chosen translation, definition, field, anchors, locked flag |
 | Course | A grouping of sources and cards | Name, term, language of instruction |
 | Project | A container for group work | Members, sources, cards, draft, open questions, *[Amended]* tasks, activity |
-| Session record | The log of one feedback session | Card, help levels used, result, date |
+| Session record | The log of one feedback session | Card, help levels used, result, date, the answer's text and whether help was open; for a source opened after a miss also the passages, the kind of question, the time it was open and who |
 
 *[Amended]* A glossary entry also belongs to a course: the one of the source it was taken from.
 
@@ -98,11 +98,11 @@ The student marks what they do not understand, chooses how much help to receive,
 | ID | Feature | Behavior |
 |---|---|---|
 | F2.1 | Confusion mark | Selecting any passage and choosing "I don't get this" creates a question card in the confused state, with an optional note on what is unclear. |
-| F2.2 | Help ladder | *[Amended]* Four levels, opened one after the other from the lowest. Levels 3 and 4 open only after the student has written an attempt. Each level used is logged. |
+| F2.2 | Help ladder | *[Amended]* Four levels, opened one after the other from the lowest. Levels 3 and 4 open only after the student has written an attempt. Each level used is logged. *[Amended]* Going back to the source after a miss is logged as the Pointer level and opens no further level. |
 | F2.3 | Step check | The student selects one line of a derivation, written with a stylus or photographed. The app says whether the step follows from the previous one and names the kind of error, without giving the correction unless asked. |
-| F2.4 | Teach-back | The student explains a card by voice or typing. The app checks the explanation against the source passages, asks a follow-up question when every key point is there *[Amended: was up to three]*, and shows the result. |
+| F2.4 | Teach-back | The student explains a card by voice or typing. The app checks the explanation against the source passages, asks a follow-up question when every key point is there *[Amended: was up to three]*, and shows the result. *[Amended]* When points are missing, the app says how many and offers the source first; the points are shown on request. An answer given after that is practice. |
 | F2.5 | Practice questions | Questions are generated from passages, each with its anchor: short answer, multiple choice, and apply-to-a-new-case. The student can flag a bad question. |
-| F2.6 | Delayed re-test | Two or more days after a teach-back passes, the card returns in the review queue with help switched off. *[Amended]* The intervals grow: 2, 6, 14, 30, 60 days. The student cannot change them yet. |
+| F2.6 | Delayed re-test | Two or more days after a teach-back passes, the card returns in the review queue with help switched off. *[Amended]* The intervals grow: 2, 6, 14, 30, 60 days. The student cannot change them yet. *[Amended]* After a failed check the student can go back to the source and answer the same question again at once, as practice. The card is Retained only after it is explained without help and passes two later checks on different days. |
 | F2.7 | Progress view | Per course: how many cards are in each mastery state and which moved this week. |
 
 ### The four help levels
@@ -114,7 +114,7 @@ The student marks what they do not understand, chooses how much help to receive,
 
 **How a teach-back is judged.** The result lists three things: key points covered, points missing, and statements that contradict the source. A pass needs all key points and no contradictions. *[Amended]* It also needs a good answer to the follow-up question, and no help or source open during the explanation.
 
-*[Amended]* A card without key points is judged by the student, who compares the answer with the source and chooses "Explained clearly" or "Not clear yet". The same schedule applies, help or an opened source makes it practice, and the history says "Judged by you". Leaving the comparison does not start a new answer: the student comes back to the same page. If the passage was deleted, the page says there is nothing to compare with.
+*[Amended]* A card without key points is judged by the student, who compares the answer with the source and chooses "Explained clearly" or "Not clear yet". The same schedule applies, help or an opened source makes it practice, and the history says "Judged by you". "Not clear yet" is a miss and offers the source, which makes the next answer of that day practice. Leaving the comparison does not start a new answer: the student comes back to the same page. If the passage was deleted, the page says there is nothing to compare with.
 
 ### Rules
 

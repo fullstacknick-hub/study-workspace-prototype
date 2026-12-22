@@ -296,7 +296,7 @@
     if (!sn) return;
     const H = screenEl.clientHeight;
     let top = H;
-    screenEl.querySelectorAll(screenEl.querySelector('#overlay .dialog') ? '.gesturebar' : '.navbar, .rvfoot, .readerbar:not(.away), .gesturebar, #overlay .sheet').forEach((el) => {
+    screenEl.querySelectorAll(screenEl.querySelector('#overlay .dialog') ? '.gesturebar' : '.navbar, .rvfoot, .readerbar:not(.away), .tasksheet, .srcask > .srcfoot, .gesturebar, #overlay .sheet').forEach((el) => {
       if (!el.closest('#ghosts') && visible(el)) top = Math.min(top, topIn(el));
     });
     sn.style.setProperty('--snack-b', H - top + 'px');
@@ -608,6 +608,7 @@
     else if (u.result && has('#overlay :is(.sheet, .dialog)')) Screens.act.close();
     else if (has('#appbody .pane2')) Screens.act.pane({ dataset: {} });
     else if (has('[data-act="close-pane"]')) Screens.act['close-pane']();
+    else if (S.route.task) Screens.act['src-close']();
     else return;
     ev.preventDefault();
   });

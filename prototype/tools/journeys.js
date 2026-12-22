@@ -49,7 +49,7 @@ module.exports = async function journeys(J) {
     equal((await here()).card, 'c3', 'the third card');
     const c3 = await sample('c3');
     await write(c3.teach[0]);
-    ensure(await E(() => document.querySelectorAll('#appbody .rvl .src').length) > 0, 'a missing point has no link to its source');
+    ensure(await E(() => document.querySelectorAll('#appbody .srcoffer .src').length) > 0, 'a missing point has no link to its source');
     await look('the missing points');
     await click('rv-again');
     equal(await E(() => document.querySelector('#appbody .rvw').value), c3.teach[0], 'the words kept for another try');

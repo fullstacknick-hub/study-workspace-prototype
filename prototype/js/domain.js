@@ -158,6 +158,18 @@
   }
   const isCheckDue = (c, today) => (c.state === 'explained' || c.state === 'retained') && c.due <= today;
 
+  /** An answer given again to the same question on the way back from a miss. A check has already said that
+   *  the card was forgotten, so answering it again is practice and can never earn a state. asked: the kind of
+   *  the pinned question (check, teach or free), or nothing for a first try; live: what the card is due for now.
+   *  held: a check was failed or the source looked at earlier that day, so nothing more can be earned on it. */
+  const countsAs = (asked, live, held) => (!held && (!asked || (asked === 'teach' && live === 'teach')) ? live : 'free');
+
+  /** The passages to go back to after a miss, each once: those of the missed points first, then of what was
+   *  contradicted, then the card's other sources. Their place in this list is their number everywhere. */
+  function sourceOrder({ missing = [], contradictions = [] } = {}, anchors = [], has = () => true) {
+    return [...new Set([...missing, ...contradictions].map((x) => x.anchor).concat(anchors))].filter(has);
+  }
+
   /** Pass rule: all essential key points covered (with a verified quote), no verified contradiction. */
   const teachbackPasses = (r) => r.missing.filter((k) => k.essential !== false).length === 0 && r.contradictions.length === 0;
 
@@ -207,5 +219,5 @@
   }
   const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / DAY);
 
-  window.Domain = { STATES, STEPS, CHECKS_FOR_RETAINED, LADDER, transition, queue, isCheckDue, teachbackPasses, levelState, midpointElasticity, stateCounts, addDays, daysBetween };
+  window.Domain = { STATES, STEPS, CHECKS_FOR_RETAINED, LADDER, transition, queue, isCheckDue, countsAs, sourceOrder, teachbackPasses, levelState, midpointElasticity, stateCounts, addDays, daysBetween };
 })();
