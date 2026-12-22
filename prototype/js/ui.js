@@ -2,11 +2,11 @@
    Every word on screen comes from i18n.js (window.t), so this file holds no UI text. */
 (function () {
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // A Material Symbol by its ligature name. "m:<state>" draws that mastery glyph from the sprite
-  // in index.html instead, so every call site that shows a state gets the drawn series.
+  // An icon of the sprite in index.html, so nothing has to be loaded before it shows. "m:<state>" is the
+  // glyph of a learning state.
   const ic = (name, cls = '') => (String(name).startsWith('m:')
     ? `<svg class="ic mg ${cls}" aria-hidden="true" focusable="false"><use href="#g-${name.slice(2)}"/></svg>`
-    : `<span class="ic ${cls}" aria-hidden="true">${name}</span>`);
+    : `<svg class="ic ${cls}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`);
 
   // The two drawn marks of the page heads: an arrow back and a cross.
   const stroke = (d) => `<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
@@ -16,9 +16,13 @@
   // "第八次" and "p-value" too. Takes and returns HTML; tags hold no Chinese text, so they stay as they are.
   const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null;
   const ORD = '第[一二三四五六七八九十百]+[\\u4e00-\\u9fff]', RUN = new RegExp(`${ORD}|(?:(?!第[一二三四五六七八九十百])[\\u4e00-\\u9fff]){2,}`, 'g');
+  // keep: words of the student's own courses that no dictionary has whole (标准差), from the glossary.
+  let known = null;
+  const keep = (list) => { const own = [...new Set(list)].filter((x) => /^[\u4e00-\u9fff]{2,7}$/.test(x)).sort((a, b) => b.length - a.length); known = own.length ? new RegExp(`(${own.join('|')})`) : null; };
+  const cut = (run) => (known ? run.split(known) : [run]).flatMap((x, i) => (i % 2 ? [{ segment: x }] : [...seg.segment(x)]));
   const words = (html) => {
     const s = String(html).replace(/\b\w-\w+/g, '<span class="nowrap">$&</span>');
-    return seg ? s.replace(RUN, (run) => (new RegExp('^' + ORD).test(run) ? [{ segment: run }] : [...seg.segment(run)])
+    return seg ? s.replace(RUN, (run) => (new RegExp('^' + ORD).test(run) ? [{ segment: run }] : cut(run))
       .map((w) => (w.segment.length > 1 ? `<span class="nowrap">${w.segment}</span>` : w.segment)).join('')) : s;
   };
 
@@ -71,7 +75,7 @@
   const num = (n) => String(n).replace(/^-/, '−');
   // Curly quotes around quoted text (student writing, passages, terms). Mainland Chinese uses
   // the same “ ” marks, so one helper serves both languages.
-  const quote = (s) => `“${s}”`;
+  const quote = (s) => `“${String(s).replace(/“/g, '‘').replace(/”/g, '’')}”`; // quotes inside are single
 
   // Where an element or a text range shows, in unscaled px relative to root (#screen): the device
   // frame is scaled to fit the window, so a rect is never used as it is.
@@ -81,5 +85,5 @@
     return { x, y, w, h, r: x + w, b: y + h };
   };
 
-  window.UI = { esc, ic, words, ARROW, CROSS, mastery, MASTERY, stateLabel, aiTag, caution, src, fmtDate, num, quote, NBSP, box };
+  window.UI = { keep, esc, ic, words, ARROW, CROSS, mastery, MASTERY, stateLabel, aiTag, caution, src, fmtDate, num, quote, NBSP, box };
 })();

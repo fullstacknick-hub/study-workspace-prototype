@@ -62,5 +62,5 @@
     p[p.lang === 'zh' ? 'en' : 'zh'] = String(text).trim() || null;
   }
 
-  window.ArticleSource = { find, pasted, add, paragraphs, paste, change, remove, translate };
+  window.ArticleSource = { find, number, pasted, add, paragraphs, paste, change, remove, translate };
 })();

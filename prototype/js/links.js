@@ -88,10 +88,10 @@
 
   // A note on a passage belongs to the course of its source until the student says otherwise.
   function courseOf(data, ref) {
-    const rec = recordOf(data, ref) || {};
-    if (rec.courseId !== undefined || !rec.passageId) return rec.courseId || null;
+    const rec = recordOf(data, ref) || {}, there = (id) => (data.courses.some((c) => c.id === id) ? id : null); // it may be deleted
+    if (rec.courseId !== undefined || !rec.passageId) return there(rec.courseId);
     const from = data.passages.find((p) => p.id === rec.passageId), src = from && data.sources.find((s) => s.id === from.sourceId);
-    return src ? src.courseId : null;
+    return src ? there(src.courseId) : null;
   }
 
   // ---------- reading a text ----------

@@ -112,7 +112,7 @@ The student marks what they do not understand, chooses how much help to receive,
 | F2.3 | Step check | The student selects one line of a derivation, written with a stylus or photographed. The app says whether the step follows from the previous one and names the kind of error, without giving the correction unless asked. |
 | F2.4 | Teach-back | The student explains a card by voice or typing. The app checks the explanation against the source passages, asks a follow-up question when every key point is there *[Amended: was up to three]*, and shows the result. *[Amended]* When points are missing, the app says how many and offers the source first; the points are shown on request. An answer given after that is practice. |
 | F2.5 | Practice questions | Questions are generated from passages, each with its anchor: short answer, multiple choice, and apply-to-a-new-case. The student can flag a bad question. |
-| F2.6 | Delayed re-test | Two or more days after a teach-back passes, the card returns in the review queue with help switched off. *[Amended]* The intervals grow: 2, 6, 14, 30, 60 days. The student cannot change them yet. *[Amended]* After a failed check the student can go back to the source and answer the same question again at once, as practice. The card is Retained only after it is explained without help and passes two later checks on different days. |
+| F2.6 | Delayed re-test | One or more days after a teach-back passes, the card returns in the review queue with help switched off. *[Amended]* The intervals grow: 1, 6, 14, 30, 60 days (the first was 2 until 22 December 2026). The student cannot change them yet. *[Amended]* After a failed check the student can go back to the source and answer the same question again at once, as practice. The card is Retained only after it is explained without help and passes two later checks on different days. |
 | F2.7 | Progress view | Per course: how many cards are in each mastery state and which moved this week. |
 
 ### The four help levels
@@ -278,7 +278,7 @@ The app passes when one student can complete this path in a single discipline, u
 2. Read the chapter in the bilingual view and lock five glossary terms.
 3. Mark one passage as confusing and work up the help ladder.
 4. Pass a teach-back on that card.
-5. Pass the first re-test two days later with help off. *[Amended]* The card then shows Explained, 1 of 2 checks; the second re-test, on a later day, makes it Retained.
+5. Pass the first re-test the next day with help off. *[Amended]* The card then shows Explained, 1 of 2 checks; the second re-test, on a later day, makes it Retained.
 6. Add the card to a project and write a paragraph that uses it.
 7. Run the claim check and see one unsupported sentence flagged.
 8. Open the same project on the second device and continue.

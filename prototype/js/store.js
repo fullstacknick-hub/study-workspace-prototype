@@ -7,9 +7,12 @@
   const START = '2026-12-17'; // the sample course's first day
   const clone = (x) => JSON.parse(JSON.stringify(x));
 
-  // The day moves only with the demo control (App.setDay), never with the clock. It is kept in the data,
-  // because every due date and record beside it was written on that day.
-  const today = (data) => Domain.addDays(START, data.dayOffset);
+  // The day the data is on. It begins at start (the sample's first day, or the day the student began with
+  // their own material) and moves on with the calendar from the day the data was made (since). The demo
+  // control moves it further (App.setDay, dayOffset). A clock that was set back never takes a day away: it
+  // stands still until it has caught up.
+  const calendar = { today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); } };
+  const today = (data) => Domain.addDays(data.start || START, Math.max(0, data.since ? Domain.daysBetween(data.since, calendar.today()) : 0) + data.dayOffset);
 
   // An id is never used twice, also after its record is deleted: a link to the old one must not open a new one.
   let made = 0;
@@ -39,6 +42,9 @@
     function ownersById(data) {
       data.projects.forEach((p) => p.questions.forEach((q) => { const m = p.members.find((x) => x.name === q.owner || (x.id === 'me' && q.owner === 'You')); if (m) q.owner = m.id; }));
     },
+    // 4: the day moved only with the demo control. From now on it follows the calendar, beginning today, so
+    // nothing becomes due by the days before the change.
+    (data) => { data.since = calendar.today(); },
   ];
 
   // The app's own content, which a student never changes: always the current version.
@@ -54,6 +60,9 @@
   // The sample's own records in the collections a student can change (cards, sources, passages …).
   const lists = (shipped) => Object.keys(shipped).filter((k) => Array.isArray(shipped[k]) && !SHIPPED.includes(k));
   const idsOf = (shipped) => Object.fromEntries(lists(shipped).map((k) => [k, shipped[k].map((x) => x.id)]));
+  // Data that begins with the student's own material (own) has the app's content and nothing of the sample
+  // course: no record of it, and no entry under the id of one.
+  const bare = (shipped) => Object.assign(clone(shipped), Object.fromEntries(lists(shipped).map((k) => [k, []])), { translatedPages: {}, reading: {}, deviceState: {} });
   // A sample record that is new since the data was saved is added after the one it follows in the sample.
   // data.given lists every record the data ever got, so one the student deleted does not come back. Data
   // without that list is older than any way to delete, so there a missing record is always a new one.
@@ -69,7 +78,8 @@
 
   // Runs at every load: the app's own content, new collections and fields, new sample records, then the
   // steps the data has not had yet.
-  function migrate(data, shipped) {
+  function migrate(data, sample) {
+    const shipped = data.own ? bare(sample) : sample;
     SHIPPED.forEach((k) => { data[k] = clone(shipped[k]); });
     fill(data, shipped);
     addNew(data, shipped);
@@ -77,10 +87,13 @@
     data.version = STEPS.length;
     return data;
   }
-  const fresh = (shipped) => Object.assign(clone(shipped), { version: STEPS.length, given: idsOf(shipped) });
+  const fresh = (shipped) => Object.assign(clone(shipped), { version: STEPS.length, given: idsOf(shipped), since: calendar.today() });
+  // To begin with own material: nothing of the sample, and today as the first day.
+  const empty = (shipped) => { const start = calendar.today(), base = bare(shipped); return Object.assign(base, { own: true, version: STEPS.length, given: idsOf(base), start, since: start }); };
 
-  // Whether the student has done anything on it: what nobody touched is not worth taking along.
-  const touched = (data, shipped) => JSON.stringify(data) !== JSON.stringify(fresh(shipped));
+  // Whether the student has done anything on it: what nobody touched is not worth taking along. To begin
+  // without the sample is a choice, so that is.
+  const touched = (data, shipped) => !!data.own || JSON.stringify(data) !== JSON.stringify({ ...fresh(shipped), since: data.since });
 
   // ---------- where it is kept ----------
   // JSON in a storage that can be blocked, full or damaged: a read then gives null, and a write says
@@ -129,6 +142,26 @@
     const { data, route } = (!to.has(keyOf(GUEST)) && to.read(KEY)) || {};
     return to.write(KEY, data ? { ...settings, data, route } : settings);
   }
+  // Takes a change back: was and now are the data before and after it. What was written since then stays, so
+  // only what the change itself touched returns: a record that went, at its old place, and a field with a
+  // new value. Lists of records are told by their ids.
+  function undo(data, was, now) {
+    const plain = (x) => !!x && typeof x === 'object' && !Array.isArray(x), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const records = (x) => Array.isArray(x) && x.every((y) => plain(y) && y.id);
+    new Set([...Object.keys(was), ...Object.keys(now)]).forEach((k) => {
+      const a = was[k], b = now[k];
+      if (same(a, b)) return;
+      if (plain(a) && plain(b) && plain(data[k])) undo(data[k], a, b);
+      else if ([a, b, data[k]].every(records)) {
+        data[k] = data[k].filter((x) => a.some((y) => y.id === x.id) || !b.some((y) => y.id === x.id));
+        a.forEach((x, i) => {
+          const here = data[k].find((y) => y.id === x.id), after = b.find((y) => y.id === x.id);
+          if (here) { if (after) undo(here, x, after); return; }
+          if (!after) { const before = i ? data[k].findIndex((y) => y.id === a[i - 1].id) : -1; data[k].splice(before + 1, 0, clone(x)); }
+        });
+      } else if (!same(data[k], b)) { /* changed again since then */ } else if (a === undefined) delete data[k]; else data[k] = clone(a);
+    });
+  }
   // Whether a record of the one is not in the other: only a reset removes any.
   const lost = (before, after) => lists(before).some((k) => before[k].some((x) => x.id && !after[k].some((y) => y.id === x.id)));
   // Nothing is removed before it stands in its new place.
@@ -137,5 +170,5 @@
     return !!all && on.write(keyOf(to), all) && on.remove(keyOf(from));
   }
 
-  window.Store = { today, newId, placeOf, migrate, fresh, touched, disk, memory, KEY, GUEST, keyOf, open, save, saveSettings, lost, move };
+  window.Store = { START, calendar, undo, today, newId, placeOf, migrate, fresh, empty, touched, disk, memory, KEY, GUEST, keyOf, open, save, saveSettings, lost, move };
 })();

@@ -1,71 +1,127 @@
 /*
- * Today's front page and the card page (js/review.js).
+ * Today (js/today.js) and the card page (js/review.js): the two pages where the margin does the most work.
  */
 
-/* ---------- Today ---------- */
-.front { padding: 0 var(--m); }
-.listpane .front { padding: 0; }
-.front li { position: relative; border-top: var(--hairline) solid var(--outline-variant); background: var(--surface); }
-/* The lead story: its headline is much larger than the rest, and the one button is under it */
-.due:not(.index) > .lead { border-top: 0; padding-bottom: var(--s4); }
-.due:not(.index) > .lead .row { padding-top: 0; }
-.due:not(.index) > .lead .head, .clear .head { font: var(--type-display-m); }
-.due:not(.index) > .lead .facts { margin-top: var(--s3); }
-.lead .btn { margin-top: var(--s2); }
-.wc-compact .lead .btn { width: 100%; }
-/* On a tablet held upright the rest stand in a second column behind a rule; on wide windows the second
-   column is the daily reading (reading-list.css) */
-.screen.wc-medium .due:not(.index):has(> li:nth-child(2)) {
-  display: grid; grid-template-columns: 1.6fr 1fr;
-  > .lead { grid-row: 1 / span 99; padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
-  > li:not(.lead) { grid-column: 2; margin-left: var(--pane-pad); }
-  > li:nth-child(2) { border-top: 0; }
-  > li:nth-child(2) .row { padding-top: 0; }
+/* ---------- A row with its notes in the margin ---------- */
+/* .note is the margin: why, the state, the course. Where there is no room for a margin it is one line over
+   the text. */
+.note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); font: var(--type-label-m); font-variant-numeric: tabular-nums; }
+.note b { font: var(--type-label-s); }
+.noted > .note { margin-bottom: 2px; }
+.wc-compact .note > .ms { order: 1; }   /* in one line the glyph stands between two facts */
+.today { container: today / inline-size; }
+@container today (min-width: 620px) {
+  .noted { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: 0 var(--side-gap); align-items: baseline; }
+  .noted > .note { display: grid; justify-items: start; gap: 2px 0; margin: 0; }
 }
-.due.index > .lead, .done li:first-child { border-top: 0; }
-.due.index > .lead .row { padding-top: var(--s2); }
-.done { margin-top: var(--s4); border-top: var(--heavy) solid var(--on-surface); }
-.clear { padding: var(--s8) 0; }
-.clear .btn { margin-top: var(--s6); }
+
+/* ---------- Today ---------- */
+.today { margin: 0 var(--m); padding-top: var(--s2); }
+.listpane .today { margin: 0; }
+.today li { position: relative; background: var(--surface); }   /* a row that travels covers what it passes */
+/* Three sizes for the three ranks of the schedule (plan.js), and no other reason for a size */
+.t1 .head { font: var(--type-lead); }
+.t2 .head { font: var(--type-second); }
+.t3 .head { font: var(--type-title-s); }
+.t1 + .t1 .head { font: var(--type-second); }   /* one card comes first; checks after it are second */
+/* Beside an open page the rows are an index: one size, so the open page is the only large thing. */
+.index :is(.t1, .t2) .head { font: var(--type-title-s); }
+.index .row { padding-block: 11px; }
+.start { padding: var(--s3) 0 var(--s6); }
+.wc-compact .start .btn { width: 100%; }
+.part { margin-top: var(--part-above); padding-top: var(--part-below); border-top: var(--part-line); }
+.part .row { padding-block: 10px; }
+.part > .noted > .note { padding-top: 0; }
+.part .sect { padding-top: 0; }
+.clear .head { font: var(--type-lead); }
+.clear + .start { padding-top: var(--s5); }
+.clear p { margin-top: var(--s3); max-width: 34em; font: var(--type-body-l); }
+.ahead p { font: var(--type-body-l); }
+.ahead p::first-letter { text-transform: uppercase; }
+.ahead .exits { margin-top: var(--s2); }
+@container today (min-width: 620px) {
+  .start { padding-left: calc(var(--side) + var(--side-gap)); }
+  .part > .sect { width: var(--side); }
+  .part:has(> .sect) { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: 0 var(--side-gap); align-items: baseline; }
+  .part > .sect { flex-direction: column; gap: 0; }
+  .part .noted { grid-template-columns: minmax(0, 1fr) auto; }
+  .part .noted > .note { order: 1; justify-items: end; text-align: end; }
+  .part li:first-child > .row { padding-top: 0; }
+}
+/* A long problem is read on its own page; in a list its first lines are enough */
+:is(.today .cards li:not(.lead), .crd) .head { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* What to read comes after what to do: its titles are not in bold, so the page has one front */
+.today .daily .head { font-weight: 400; }
+/* Wide windows: the reading of the day stands at the other side, in a column of its own */
+.screen:not(.wc-compact, .wc-medium) .today:not(.index) { display: grid; grid-template-columns: minmax(0, 1fr) 332px; gap: 0 40px; align-items: start; }
 
 /* ---------- The card page ---------- */
-/* A reading surface: it carries .rs, so it takes the page colours and fonts the student chose.
-   Rank comes from size and rules alone: the question, the place to write, one filled button. */
-.rv { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* A reading surface: it carries .rs, so it takes the page colours and fonts the student chose. The question,
+   the place to write, one filled button; the notes about the card stand in the margin. */
+.rv { flex: 1; min-height: 0; display: flex; flex-direction: column; container: card / inline-size; }
 .rv .scroll { display: flex; flex-direction: column; padding: 0; }
-.rvcol { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: 960px; padding: var(--s4) var(--m) var(--s6); }
-.rvname { margin-bottom: var(--s2); font: var(--type-label-m); }
-.rvh { font: var(--type-headline-l); }
-.rv .facts { margin: var(--s3) 0 var(--s5); }
-.rvlab { margin-bottom: var(--s2); font: var(--type-label-l); }
-/* The answer takes the height that is left: an empty page to write on. */
+.rvcol { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; padding: var(--s2) var(--m) var(--s6); }
+.rvcol > .note { margin-bottom: var(--s2); }
+.rvmain { flex: 1 0 auto; display: flex; flex-direction: column; max-width: 720px; }
+.rvmain:not(:has(> .rvw)) { display: block; }   /* a long note beside the answer does not push away what follows it */
+.rvname { margin-bottom: var(--s3); font: var(--type-label-m); }
+.rvh { margin-bottom: var(--s6); font: var(--type-headline-l); }
+.rvask { margin: calc(-1 * var(--s3)) 0 var(--s5); font: var(--type-body-l); }
+.rvname + .rvask { margin: calc(-1 * var(--s2)) 0 var(--s3); }
+.rvlab { font: var(--type-label-m); }
+/* The answer is written over a line that moves down with the words. The field takes all the free room of the page, so the
+   line stands over the buttons and every tap above it goes on writing. */
 .rvw {
-  flex: 1 0 auto; min-height: 200px; width: 100%; padding: var(--s3) var(--s4); border: var(--hairline) solid var(--outline); resize: none; background: transparent; field-sizing: content;
-  font-family: var(--rv-font); font-size: max(18px, var(--rs-size)); line-height: 1.7;
+  flex: 1 0 auto; width: 100%; min-height: calc(3 * 1.8em + 18px); padding: var(--s2) 0; border: 0; border-bottom: var(--hairline) solid var(--outline); resize: none; background: transparent; field-sizing: content;
+  font-family: var(--rv-font); font-size: max(18px, var(--rs-size)); line-height: 1.8;
 }
-.rvw:focus { outline: var(--mark) solid var(--primary); outline-offset: -2px; }
-.rvtext { max-width: 42em; white-space: pre-wrap; font-family: var(--rv-font); font-size: max(18px, var(--rs-size)); line-height: 1.8; }
+@media (hover: hover) and (pointer: fine) { .rvw:not(:focus):hover { border-color: currentColor; } }
+.rvw:focus { outline: none; border-color: var(--primary); box-shadow: inset 0 -2px var(--primary); }
+.rvtext { white-space: pre-wrap; font-family: var(--rv-font); font-size: max(18px, var(--rs-size)); line-height: 1.8; }
 .rvtext mark { padding: 2px 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .rvtext .contra { text-decoration: underline wavy; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-.rvs { margin-top: var(--s8); padding-bottom: var(--s2); font: var(--type-title-m); }
+.rvs { margin-top: var(--s8); padding-bottom: var(--s1); font: var(--type-part); }
+.rvs.yours { margin-top: var(--s6); font: var(--type-label-s); }
+.rvlegend { margin-bottom: var(--s1); font: var(--type-label-m); }
 .rvl { font-family: var(--rv-font); font-size: max(18px, var(--rs-size)); line-height: 1.7; }
-.rvl > li { padding: var(--s3) 0; border-top: var(--hairline) solid var(--outline-variant); }
-.rvn { margin-top: var(--s6); font: var(--type-body-l); }
-.facts + .rvn { margin-top: 0; }
-.rvq { max-width: 42em; margin-top: var(--s6); padding-left: var(--s4); border-left: var(--mark) solid var(--on-surface); font-family: var(--rs-font-latin); font-size: max(18px, var(--rs-size)); line-height: 1.6; }
+.rvl > li { padding: var(--s2) 0; }
+.rvn { margin-top: var(--s5); font: var(--type-body-l); }
+.rvh + .rvn { margin-top: 0; }
+.rvn + .rvn { margin-top: var(--s2); }
+.rvn + .rvlab { margin-top: var(--s5); }
+.rvq { max-width: 42em; margin-top: var(--s6); font-family: var(--rs-font-latin); font-size: max(18px, var(--rs-size)); line-height: 1.7; }
 .rvai { margin-top: var(--s5); }
 
-/* One row of controls: a quiet action, the place in the review, the main button */
-.rvfoot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: var(--s4); max-width: calc(960px - 2 * var(--m)); margin: 0 var(--m); padding: var(--s3) 0; border-top: var(--hairline) solid var(--outline-variant); }
-.rvfoot .c { font: var(--type-label-m); font-variant-numeric: tabular-nums; }
-.rvfoot .r { justify-self: end; white-space: nowrap; }
-.detailpane .rvcol { padding-left: var(--pane-pad); }
-.detailpane .rvfoot { margin-left: var(--pane-pad); }
+/* One row of controls: the quiet actions, then the main button */
+.rvfoot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin: 0 var(--m); padding: var(--s3) 0; }
+.rvfoot .r { white-space: nowrap; }
+.wc-compact .rvfoot .btn.filled { padding-inline: var(--s6); }
+.detailpane .rv .bar-top { margin-left: var(--s12); }
+.detailpane .rvcol { padding-left: var(--s12); }
+.detailpane .rvfoot { margin-left: var(--s12); }
+
+/* The notes stand in the margin, on the first line of the question */
+@container card (min-width: 700px) {
+  .rvcol { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: 0 var(--side-gap); }
+  .rvcol > .note { display: grid; align-content: start; justify-items: start; gap: 2px 0; margin: 0; padding-top: 9px; }
+  .rvfoot { margin-left: calc(var(--m) + var(--side) + var(--side-gap)); max-width: 720px; }
+  .detailpane .rvfoot { margin-left: calc(var(--s12) + var(--side) + var(--side-gap)); }
+}
+.detailpane .rv { --side: 128px; --side-gap: 24px; }
+
+/* What the app read in the answer stands beside the sentence, as a teacher's hand would write it. Under it,
+   where there is no margin. */
+.rvm { display: none; }
+@container card (min-width: 700px) {
+  .rvtext .rvm { display: block; float: left; clear: left; width: var(--side); margin: 3px 0 var(--s2) calc(-1 * (var(--side) + var(--side-gap))); white-space: normal; text-indent: 0; font: var(--type-label-m); }
+  .rvtext .rvm b { display: block; }
+  .rvlegend { display: none; }
+}
 
 /* ---------- Sheets: a hint, a passage, about this card ---------- */
 .rvhint, .rvpass { font-family: var(--rv-font); font-size: 20px; line-height: 1.6; }
 .rvpass { font-size: 18px; }
 :is(.rvpass, .rvq):lang(zh) { text-align: justify; text-indent: 2em; }
-.rvhint + .srcrows { margin-top: var(--s4); border-top: var(--hairline) solid var(--outline-variant); }
+.rvhint + .srcrows { margin-top: var(--s4); }
 :is(.sheet, .dialog) .rvn { margin-top: var(--s4); }
 .rvhx .grow { flex: 1; }

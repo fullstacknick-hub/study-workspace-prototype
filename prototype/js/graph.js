@@ -12,7 +12,7 @@
  * In S.data.graph.moved: the places of the points the student has moved.
  */
 (function () {
-  const { TODAY, COURSE, CARD, wide, topbar, shell, group, facts, courseName, courseShort, en, enAttr, announce } = Screens.kit;
+  const { TODAY, COURSE, CARD, wide, topbar, shell, group, facts, courseName, courseShort, en, enAttr, announce, nothing } = Screens.kit;
   const { esc, words, mastery, stateLabel } = UI;
   const TYPES = ['source', 'card', 'term', 'note'];
   const LIST = { source: 'sources', card: 'cards', term: 'glossary', note: 'notes' };
@@ -84,7 +84,7 @@
   }
 
   // ---------- around it ----------
-  const word = (on, attrs, mark, label) => `<button class="chip ${on ? 'on' : ''}" ${attrs} aria-pressed="${on}">${mark}<span class="w" data-word="${esc(label)}">${esc(label)}</span></button>`;
+  const word = (on, attrs, mark, label) => `<button class="pick chip${on ? ' on' : ''}" ${attrs} aria-pressed="${on}">${mark}<span class="w" data-word="${esc(label)}">${esc(label)}</span></button>`;
   // The choices are the key to the picture too: a shape for each type, a colour for each course.
   function tools() {
     const { course = '', off = [] } = S.route;
@@ -121,6 +121,7 @@
     if (!g.by.has(r.pick)) { delete r.pick; delete r.direct; }
     const seen = visible(g), at = places(g);
     now = { g, seen, at };
+    if (!g.points.length) return shell(`${topbar({ title: t('graph.title') })}<div class="scroll">${nothing('empty.graph')}</div>`);
     const as = `<button class="word" data-act="graph-list">${t(r.list ? 'graph.asMap' : 'graph.asList')}</button>`;
     return shell(`${topbar({ title: t('graph.title'), inline: true, actions: as })}<div class="graph${r.pick ? ' picked' : ''}">${tools()}<div class="gr-main">${r.list ? list(g, seen) : map(g, seen) + foot()}</div>${item(g)}</div>`);
   }

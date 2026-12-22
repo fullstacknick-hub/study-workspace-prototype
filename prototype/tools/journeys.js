@@ -58,7 +58,7 @@ module.exports = async function journeys(J) {
     await click('rv-follow');
     await look('the follow-up question');
     await write(c3.follow, 'rv-answer');
-    equal(await card('c3'), { state: 'explained', due: '2026-12-19', checks: 0 }, 'c3 after its teach-back');
+    equal(await card('c3'), { state: 'explained', due: '2026-12-18', checks: 0 }, 'c3 after its teach-back');
     await look('the verdict');
     await click('open-card', '[data-replace]');
     // c6: every point, but no answer to the follow-up. It stays in practice.
@@ -67,10 +67,13 @@ module.exports = async function journeys(J) {
     await click('rv-follow');
     await write(lang === 'zh' ? '我不知道' : 'I do not know', 'rv-answer');
     equal((await card('c6')).state, 'practicing', 'c6 after a wrong follow-up answer');
+    // The two new cards come last: nothing is known yet, and the review goes on.
+    for (const id of ['c8', 'c10']) { await page.click('#appbody .rvfoot .r button'); equal((await here()).card, id, 'a new card'); await click('rv-forgot'); }
+    await look('a new card nobody knew');
     await page.click('#appbody .rvfoot .r button');
     equal((await here()).route, 'today', 'the page after the last card');
     await page.until('!document.querySelector("#appbody .rv")');
-    equal(await E(() => [...document.querySelectorAll('.due .row, .done .row')].map((r) => `${r.closest('.due') ? 'due' : 'done'} ${r.dataset.card}`)), ['due c1', 'due c6', 'done c2', 'done c3'], 'Today after the review');
+    equal(await E(() => [...document.querySelectorAll('.due .row, .done .row')].map((r) => `${r.closest('.due') ? 'due' : 'done'} ${r.dataset.card}`)), ['done c1', 'done c2', 'done c3', 'done c6', 'done c8', 'done c10'], 'Today after the review');
     await look('Today after the review');
     if (dev === 'phone') await J.picture('journey', dev, lang, 'after the review');
   }
@@ -83,12 +86,12 @@ module.exports = async function journeys(J) {
   });
   const moves = () => E(() => [...new Set(MOVES.map((m) => m.what))].sort());
   for (const [dev, lang, theme] of [['phone', 'en', 'light'], ['tabletp', 'zh', 'light'], ['tablet', 'en', 'dark']]) {
-    await check('journey', `a complete review, ${dev}, ${lang}, full motion: only the three motions play`, async () => {
+    await check('journey', `a complete review, ${dev}, ${lang}, full motion: only the four motions play`, async () => {
       await setUp(dev, lang, theme, 'full'); await record();
       await review(dev, lang);
       const played = await moves();
       ensure(played.includes('clipPath'), 'no page or sheet unfolded, so nothing was tested');
-      equal(played.filter((m) => !['clipPath', 'transform', 'animationstart state', 'transitionrun background-color'].includes(m)), [], 'other motions');
+      equal(played.filter((m) => !['clipPath', 'inset', 'transform', 'animationstart state'].includes(m) && !/^transitionrun (background-color|text-decoration|border|box-shadow|outline)/.test(m)), [], 'other motions');
     });
   }
   for (const [dev, lang, theme] of [['phone', 'zh', 'dark'], ['tablet', 'zh', 'light']]) {
@@ -115,9 +118,9 @@ module.exports = async function journeys(J) {
       for (let i = 0; i < 4; i++) await page.key('ArrowRight');
       const want = { size: '21px', font: 'Merriweather', align: 'left', height: 1.5 }, wantZh = { size: '21px', font: 'Noto Serif SC', align: 'justify', height: 1.7 };
       equal([await styleOf(text), await styleOf(zh)], [want, wantZh], 'the paragraph and its translation after the choice');
-      equal(await E(() => getComputedStyle(document.querySelector('#rs .zt')).textIndent), '42px', 'the first-line indent of the Chinese');
+      equal(await E(() => getComputedStyle(document.querySelector('#rs .zh .zt')).textIndent), '42px', 'the first-line indent of the Chinese');
       await click('rs-measure', '[data-v="narrow"]');
-      equal(await E(() => getComputedStyle(document.querySelector('#rs .col')).maxWidth), 27 * 21 + 'px', 'the width of the text');
+      equal(await E(() => { const c = getComputedStyle(document.querySelector('#rs .col')); return parseFloat(c.maxWidth) - parseFloat(c.paddingLeft); }), 27 * 21, 'the width of the text');
       await page.reload();
       equal(await styleOf(text), want, 'the paragraph after a reload');
       // The card page and the passage in its sheet take the same choice.
@@ -242,18 +245,18 @@ module.exports = async function journeys(J) {
     const c3 = await sample('c3'), check2 = (c3.check || c3.teach)[1];
     const round = async () => {
       await write(c3.teach[1]); await click('rv-follow'); await write(c3.follow, 'rv-answer');
-      equal(await card('c3'), { state: 'explained', due: '2026-12-19', checks: 0 }, 'after the teach-back');
-      await nextDay(2); await libraryCard('c3'); await write(check2);
-      equal(await card('c3'), { state: 'explained', due: '2026-12-25', checks: 1 }, 'after the first check');
-      equal(await E(() => document.querySelector('#appbody .rvn').textContent.includes(I18n.date('2026-12-25'))), true, 'the next date on the page');
+      equal(await card('c3'), { state: 'explained', due: '2026-12-18', checks: 0 }, 'after the teach-back');
+      await nextDay(1); await libraryCard('c3'); await write(check2);
+      equal(await card('c3'), { state: 'explained', due: '2026-12-24', checks: 1 }, 'after the first check');
+      equal(await E(() => document.querySelector('#appbody .rvn').textContent.includes(I18n.date('2026-12-24'))), true, 'the next date on the page');
     };
     await libraryCard('c3'); await round();
-    await nextDay(3); await page.click('#d-first');
+    await nextDay(4); await page.click('#d-first');
     await libraryCard('c3'); await click('rv-about'); await click('override'); await click('pick-state', '[data-to="confused"]'); await click('do-override');
     equal((await card('c3')).state, 'confused', 'the state the student set');
     await click('back'); await click('back'); await click('go', '[data-to="progress"]');
     const progress = await E(() => document.getElementById('appbody').innerText);
-    ensure(!/-\d/.test(progress) && !progress.includes('19\u00a0Dec'), 'Progress counts back or lists a later day:\n' + progress);
+    ensure(!/-\d/.test(progress) && !progress.includes('18\u00a0Dec'), 'Progress counts back or lists a later day:\n' + progress);
     await libraryCard('c3'); await round();
   });
   await check('journey', 'the smaller actions do what their buttons say', async () => {
@@ -283,12 +286,25 @@ module.exports = async function journeys(J) {
     await click('back'); await click('nav', '[data-to="projects"]'); await click('open-project'); await page.click('#appbody .tb[data-tab="draft"]');
     await click('claim-check');
     const rows = () => E(() => document.querySelectorAll('#needs-evidence + ul > [data-m="item"]').length), n = await rows();
-    await click('claim-question'); await click('close-snack'); await click('claim-search'); await click('close-snack'); await click('claim-own');
+    await click('claim-question'); await click('close-snack');
+    // Other sources: nothing is attached by itself, and what the student attaches is called theirs.
+    const claim = () => E(() => { const c = S.data.projects[0].draft.flatMap((d) => d.claims || []).find((x) => /^Revenue keeps/.test(x.text)); return [c.status, c.evidence.length]; });
+    await click('claim-search'); await page.until('!!document.querySelector("#overlay [data-act=claim-attach]")'); equal(await claim(), ['none', 0], 'the sentence while its sources are shown');
+    await click('claim-attach'); await click('close-snack'); equal(await claim(), ['attached', 1], 'the sentence after a source was attached');
+    equal(await rows(), n, 'sentences that need evidence after the student attached a source'); await click('claim-own');
     equal(await rows(), n - 1, 'sentences that need evidence after one was marked as my own');
     await page.click('#appbody .tb[data-tab="board"]');
     const open = () => E(() => S.data.projects[0].questions.filter((q) => q.status === 'open').length), o = await open();
     equal(await E(() => S.data.projects[0].questions[0].fromClaim), true, 'the question from the claim check');
-    await click('resolve'); await click('close-snack'); equal(await open(), o - 1, 'open questions after one was resolved');
+    await click('resolve'); await page.until('!!document.querySelector("#overlay [data-act=resolve-with]")'); equal(await open(), o, 'open questions while the passages are shown');
+    await click('resolve-with'); await click('close-snack'); equal(await open(), o - 1, 'open questions after one was resolved');
+    // A pasted discussion puts its questions on the board, Undo takes them off, and the text stays until it is used.
+    await click('talk'); await page.fill('#tl-text', 'Lin Xiao: no question here.'); await click('talk-find'); equal(await E(() => !!document.querySelector('.tf.error #tl-text')), true, 'a text without a question');
+    await page.fill('#tl-text', 'Lin Xiao: Which year do we compare with? Zhou Zihan: 2020.\nWho writes the summary?'); await click('talk-find'); equal(await open(), o + 1, 'open questions after the discussion');
+    await click('undo'); equal([await open(), await E(() => Object.keys(S.data.taskNotes).length)], [o - 1, 1], 'after Undo');
+    // The export is a file with the draft.
+    const file = await E(async () => { let got = null; const real = URL.createObjectURL; URL.createObjectURL = (b) => { got = b; return real.call(URL, b); }; const go = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = () => {}; document.querySelector('[data-act="export-draft"]').click(); URL.createObjectURL = real; HTMLAnchorElement.prototype.click = go; return got.text(); });
+    equal([file.startsWith('# '), file.includes('[1]'), /\n1\. .*115/.test(file), file.includes('undefined')], [true, true, true, false], 'the exported file:\n' + file); await click('close-snack');
     // Settings.
     await click('back'); await click('go', '[data-to="settings"]'); await page.click('#appbody .setrow:has([data-course="stat"])');
     await catchFiles(); await click('export-sessions'); await page.until('FILES.length');
@@ -297,9 +313,22 @@ module.exports = async function journeys(J) {
     await click('reset'); await click('do-reset');
     equal(await E(() => [S.route.name, S.data.sessions.length]), ['today', 0], 'after the reset');
   });
-  await check('journey', 'library, phone: choosing a course or a state moves none of the words', async () => {
+  await check('journey', 'library, phone: a course and a state are chosen from one line, and the focus comes back to it', async () => {
     for (const lang of ['en', 'zh']) {
       await setUp('phone', lang); await open(['', { name: 'library', tab: 'cards' }]);
+      const line = () => E(() => [...document.querySelectorAll('.picks .word')].map((e) => [e.offsetTop, e.textContent.trim(), e.classList.contains('on')]));
+      const start = await line(); equal([start.length, new Set(start.map((x) => x[0])).size], [2, 1], `${lang}: two words on one line`);
+      await click('choose', '[data-do="lib-course"]'); await look('the menu of the courses');
+      await click('chosen', '[data-v="stat"]'); await rested();
+      equal(await E(() => [S.route.course, document.activeElement.dataset.do, document.querySelector('[data-do="lib-course"]').classList.contains('on')]), ['stat', 'lib-course', true], `${lang}: the course`);
+      await click('choose', '[data-do="lib-filter"]'); await page.key('Escape'); equal(await E(() => !!document.querySelector('#overlay .menu')), false, 'Escape closes the menu');
+      await click('choose', '[data-do="lib-filter"]'); await click('chosen', '[data-v="new"]');
+      equal(await E(() => [...document.querySelectorAll('#appbody .crd')].map((e) => e.dataset.ref)), await E(() => S.data.cards.filter((c) => c.courseId === 'stat' && c.state === 'new').map((c) => 'c:' + c.id)), `${lang}: the cards of both choices`);
+    }
+  });
+  await check('journey', 'library, tablet: choosing a course or a state moves none of the words', async () => {
+    for (const lang of ['en', 'zh']) {
+      await setUp('tabletp', lang); await open(['', { name: 'library', tab: 'cards' }]);
       const places = () => E(() => [...document.querySelectorAll('.picks .chip')].map((e) => [e.offsetLeft, e.offsetTop])), first = await places();
       for (let i = 0; i < first.length; i++) { await E((k) => document.querySelectorAll('.picks .chip')[k].click(), i); equal(await places(), first, `${lang}, after choice ${i + 1}`); }
       equal(await E(() => new Set([...document.querySelectorAll('.picks .optrow')[0].children].map((e) => e.offsetTop)).size), 1, `${lang}: lines of courses`);
@@ -553,10 +582,10 @@ module.exports = async function journeys(J) {
   const today = () => E(() => ({ day: Store.today(S.data), line: document.querySelector('.mast .line').textContent.replace(/\u00a0/g, ' '), due: [...document.querySelectorAll('.due .row')].map((r) => r.dataset.card) }));
   await check('test panel', 'demo controls: the day moves the reviews, survives a reload, goes back; reset starts again', async () => {
     await setUp('phone', 'en'); await part('demo');
-    equal(await today(), { day: '2026-12-17', line: 'Thu, 17 Dec', due: ['c2', 'c1', 'c3', 'c6'] }, 'the first day');
+    equal(await today(), { day: '2026-12-17', line: 'Thu, 17 Dec', due: ['c2', 'c1', 'c3', 'c6', 'c8', 'c10'] }, 'the first day');
     await page.click('#start-review'); await write((await sample('c2')).check[1]);
     await page.click('#d-next'); await page.click('#d-next');
-    equal(await today(), { day: '2026-12-19', line: 'Sat, 19 Dec', due: ['c7', 'c1', 'c3', 'c6', 'c9'] }, 'two days later');
+    equal(await today(), { day: '2026-12-19', line: 'Sat, 19 Dec', due: ['c7', 'c1', 'c3', 'c9', 'c6', 'c4', 'c8', 'c10'] }, 'two days later');
     await page.reload(); await part('demo');
     equal((await today()).day, '2026-12-19', 'after a reload');
     for (let i = 0; i < 4; i++) await page.click('#d-next');
@@ -569,7 +598,7 @@ module.exports = async function journeys(J) {
     await page.click('#d-reset');
     await page.until('S.data.cards[1].state === "explained"');
     equal(page.dialogs.length, 1, 'questions before the reset');
-    equal([(await card('c2')).state, (await today()).due], ['explained', ['c2', 'c1', 'c3', 'c6']], 'after the reset');
+    equal([(await card('c2')).state, (await today()).due], ['explained', ['c2', 'c1', 'c3', 'c6', 'c8', 'c10']], 'after the reset');
   });
   await check('test panel', 'a student test from start to saved result; the owner’s own data comes back', async () => {
     await setUp('phone', 'en', 'light', 'full');

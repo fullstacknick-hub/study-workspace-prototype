@@ -112,6 +112,8 @@
   // References to real items: { type: 'draft' | 'card' | 'source', id }. Nothing is copied.
   const same = (a, b) => a.type === b.type && a.id === b.id;
   const find = (data, project, { type, id }) => ({ draft: project.draft, card: data.cards, source: data.sources }[type] || []).find((x) => x.id === id) || null;
+  // The projects whose approved work contains this card. The card goes on in its review as before.
+  const usedIn = (data, cardId) => data.projects.filter((p) => isMember(p, 'me') && p.tasks.some((x) => x.state === 'approved' && x.items.some((y) => same(y, { type: 'card', id: cardId }))));
   const shared = (project) => project.tasks.flatMap((x) => x.timeline.flatMap((e) => e.items || [])).filter((x, i, all) => all.findIndex((y) => same(x, y)) === i);
   // The student hands in from the library of the course. It is private, so the others have the draft and
   // what the group already shares.
@@ -165,5 +167,28 @@
     return Array.from({ length: n }, (_, w) => Array.from({ length: 7 }, (__, d) => Domain.addDays(first, w * 7 + d)));
   }
 
-  window.Tasks = { STATES, RULES, OUTSIDER, current, isMember, refusal, step, create, run, add, now, find, choices, shared, turn, output, day, latest, counts, level, weeks };
+  // The questions in a pasted discussion: every sentence with a question mark, without who said it and when.
+  // Those that are on the board already are left out. A colon in a time, a ratio or an address ends no name, and
+  // the question mark of an address ends no sentence.
+  function questionsIn(text, have = []) {
+    const key = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), seen = new Set(have.map(key)), out = [];
+    String(text).split(/\n+/).forEach((line) => {
+      const said = line.trim().replace(/^[[(（【]?(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}[ ,T]*)?(?:\d{1,2}:\d{2}(?::\d{2})?(?: ?[AP]M)?)?[\])）】]?\s*/i, '').replace(/^[-*•>]\s+/, '').replace(/^[^:：?？.。!！]{1,30}(?:(?<!\d)[:：](?!\/\/)|[:：](?![\d/]))\s*/, '');
+      (said.match(/[^.。!！?？]*(?:(?:[.。](?=\S)|\?(?=[\w%&=]))[^.。!！?？]*)*[.。!！?？]*/g) || []).map((s) => s.trim()).filter((s) => /[?？]$/.test(s) && s.length > 3 && s.length <= 300).forEach((s) => {
+        const k = key(s);
+        if (k && !seen.has(k)) { seen.add(k); out.push(s); }
+      });
+    });
+    return out;
+  }
+  // The draft as Markdown, each sentence with the numbers of its sources and the sources in a list at the end.
+  // label: the name of a passage. words: { sources, none, mine } in the language of the app.
+  function markdown(p, label, words) {
+    const plain = (s) => String(s).replace(/([\\`*_[\]<>#])/g, '\\$1').replace(/\s+/g, ' ').trim(), ids = [];
+    const refs = (c) => c.evidence.map((id) => { if (!ids.includes(id)) ids.push(id); return `[${ids.indexOf(id) + 1}]`; }).join('');
+    const body = p.draft.map((d) => `## ${plain(d.section)}\n\n${d.claims.map((c) => plain(c.text) + (c.evidence.length ? ' ' + refs(c) : ` (${c.status === 'own' ? words.mine : words.none})`)).join('\n')}`);
+    return [`# ${plain(p.name)}`, ...body, ...(ids.length ? [`## ${words.sources}\n\n${ids.map((id, i) => `${i + 1}. ${plain(label(id))}`).join('\n')}`] : [])].join('\n\n') + '\n';
+  }
+
+  window.Tasks = { questionsIn, markdown, STATES, RULES, OUTSIDER, current, isMember, refusal, step, create, run, add, now, find, choices, shared, usedIn, turn, output, day, latest, counts, level, weeks };
 })();

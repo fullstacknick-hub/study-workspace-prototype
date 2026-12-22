@@ -3,13 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signature sheet: the Broadsheet look</title>
+<title>Signature sheet: the annotated page</title>
 <!-- Renders docs/SIGNATURE_SHEET.md. The specimens use the app's own CSS, words (i18n.js), helpers (ui.js), sample
      data and motion engine, so the sheet cannot drift from the app. Only the page around them is styled here. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..24,400,0,0&display=block">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@400;700;900&family=Source+Sans+3:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700;8..60,900&family=Literata:opsz,wght@7..72,400;7..72,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Noto+Serif+SC:wght@400;700&family=Source+Sans+3:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,700&family=Literata:opsz,wght@7..72,400;7..72,700&display=swap">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/reading.css">
@@ -23,11 +22,13 @@
   .x-page > .mast { margin-inline: 0; }
   .x-page > .mast .who { flex-wrap: wrap; }
   .x-ctl { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s8); align-items: center; margin-top: var(--s6); }
-  .x-ctl .cg { border-bottom: 0; }
-  .x-sec { margin-top: var(--s8); border-top: var(--heavy) solid var(--on-surface); }
-  .x-sec > h2 { font: var(--type-title-l); margin: var(--s3) 0 var(--s1); }
+  .x-sec { margin-top: 64px; }
+  .x-sec > h2 { font: var(--type-headline-l); margin: 0 0 var(--s2); }
   .x-sec > p { max-width: 46em; margin-bottom: var(--s4); }
-  .x-duo, .x-quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: var(--hairline) solid var(--on-surface); }
+  .x-duo, .x-quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .x-one { grid-template-columns: minmax(0, 1fr); }
+  .x-one .today:not(.index) { display: block; margin: 0; }
+  .x-duo.x-one > .x-col:first-child { padding-left: var(--s6); }
   .x-col { padding: var(--s5) var(--s6) var(--s6); }
   .x-duo > .x-col:first-child { padding-left: 0; }
   .x-cap { font: var(--type-label-m); }
@@ -40,21 +41,20 @@
   .x-sw i { height: 44px; border: var(--hairline) solid var(--outline-variant); }
   .x-rule { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--s2) var(--s4); align-items: center; }
   .x-rule i { display: block; width: 100%; background: var(--on-surface); }
-  .x-type > div { padding: var(--s3) 0; border-top: var(--hairline) solid var(--outline-variant); }
-  .x-type > div:first-child { border-top: 0; padding-top: 0; }
+  .x-type > div { padding: var(--s3) 0; }
   @media (max-width: 1000px) {
     .x-duo, .x-quad { grid-template-columns: minmax(0, 1fr); }
     .x-duo > .x-col { padding-inline: 0; }
     .x-duo > .scheme-dark { margin-inline: calc(-1 * var(--m)); padding-inline: var(--m); }
   }
   @media (max-width: 600px) {
-    body.app, .x-page .app { --m: 20px; --t-name: 40px; --t-lead: 29px; --t-title: 27px; }
+    body.app, .x-page .app { --m: 20px; --t-lead: 30px; --t-second: 22px; --t-title: 26px; }
     .x-quad { margin-inline: -20px; }
   }
 
   /* ---------- Specimens that the app places by position ---------- */
   .x-over { position: relative; padding: var(--s6); }
-  .x-over .dialog { position: relative; width: auto; max-width: var(--dialog-max); max-height: none; }
+  .x-over .dialog { position: relative; inset: auto; transform: none; width: auto; max-width: var(--dialog-max); max-height: none; }
   .x-hit :is(.x-col :not(.li) > .src, .tag.role, .linkbtn)::after { outline: 1px dashed var(--outline); outline-offset: -1px; }
   /* The app's default reading settings (app.js); there the page passes on the student's own. */
   .rs.x-spec {
@@ -72,15 +72,15 @@
   .x-demo .row { background: var(--surface); }
   .x-demo .panes { padding-left: 0; }
   .x-demo .detailpane { padding-left: var(--pane-pad); }
-  .x-demo .alone > .listpane { width: 100%; border-right: 0; }
+  .x-demo .alone > .listpane { width: 100%; }
   .x-scroll { overflow-x: auto; }
   .x-tab { width: 100%; border-collapse: collapse; font: var(--type-label-m); font-variant-numeric: tabular-nums; }
-  .x-tab :is(th, td) { padding: var(--s2) var(--s4) var(--s2) 0; border-bottom: var(--hairline) solid var(--outline-variant); text-align: start; white-space: nowrap; }
+  .x-tab :is(th, td) { padding: var(--s2) var(--s4) var(--s2) 0; text-align: start; white-space: nowrap; }
   .x-tab td:first-child { white-space: normal; min-width: 220px; }
-  .x-tab th { border-color: var(--on-surface); font: var(--type-label-s); }
+  .x-tab th { font: var(--type-label-s); }
   .x-tab .fail { color: var(--error); font-weight: 700; }
   .x-dont { columns: 2; column-gap: var(--s8); }
-  .x-dont li { break-inside: avoid; padding: var(--s2) 0; border-top: var(--hairline) solid var(--outline-variant); }
+  .x-dont li { break-inside: avoid; padding: var(--s2) 0; }
   @media (max-width: 800px) { .x-dont { columns: 1; } }
 </style>
 </head>
@@ -104,47 +104,60 @@
     <!-- App icon: the Practising glyph x 2.3 in a 108 dp canvas -->
     <path id="icon-glyph" fill-rule="evenodd" d="M54,31 A23,23 0 1,1 54,77 A23,23 0 1,1 54,31 Z M35.6,54 A18.4,18.4 0 0,1 72.4,54 Z"/>
     <clipPath id="m-circle"><circle cx="54" cy="54" r="36"/></clipPath>
+    <!-- The icons that stand beside words, and the signs of the phone's own status bar -->
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.4 15.4 21 21" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4 21.5 20.5H2.5ZM12 10v5.2M12 16.8v2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-sticky_note_2" viewBox="0 0 24 24"><path d="M4 4h16v10.5L14.5 20H4ZM20 14.5h-5.5V20M7.5 8.5h9M7.5 12h5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5 9.5 17.5 19.5 7" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-signal_cellular_alt" viewBox="0 0 24 24"><path d="M5 14h3v6H5ZM10.5 9h3v11h-3ZM16 4h3v16h-3Z"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20 1.5 8.5a15.5 15.5 0 0 1 21 0Z"/></symbol>
+    <symbol id="i-battery_5_bar" viewBox="0 0 24 24"><path d="M10 2h4v2h3v18H7V4h3ZM9 6v3h6V6Z" fill-rule="evenodd"/></symbol>
   </defs>
 </svg>
 
 <div class="x-page" id="page">
-  <header class="mast"><div class="who"><h1 class="name">Signature sheet</h1><p class="line">The Broadsheet look, 19 December 2026</p></div></header>
+  <header class="mast"><div class="who"><h1 class="name">Signature sheet</h1><p class="line">The annotated page, 22 December 2026</p></div></header>
   <div class="x-ctl">
     <div class="cg" role="group" aria-label="Language of the specimens"><button class="cb" data-set="lang" data-v="en">English</button><button class="cb" data-set="lang" data-v="zh" lang="zh-CN">中文</button></div>
     <div class="cg" role="group" aria-label="Motion"><button class="cb" data-set="motion" data-v="full">Full motion</button><button class="cb" data-set="motion" data-v="reduced">Reduced motion</button></div>
     <div class="cg" role="group" aria-label="Touch areas"><button class="cb" data-set="hit" data-v="off">Touch areas hidden</button><button class="cb" data-set="hit" data-v="on">Touch areas shown</button></div>
   </div>
 
-  <section class="x-sec"><h2>Colour, rules and type</h2>
-    <p>Paper, ink, rules and white space. All text is ink, none is grey. One green marks three things only: the current section, the main action, and marks of progress or state. Corners are square. Nothing has a shadow or a gradient, and only selected text in the reader has a tint.</p>
+  <section class="x-sec"><h2>The idea</h2>
+    <p>The text column holds only what is to be read or written. The margin beside it says why today, from where, how far. On a phone the margin folds into one line above the text.</p>
+    <div class="x-duo x-one" data-duo="idea"></div></section>
+
+  <section class="x-sec"><h2>Colour, lines and type</h2>
+    <p>All text is ink, none is grey. One green marks three things only: the current place or choice, the main action, and a change that has just happened. Rows are parted by space, the parts of a page by a pale line; a line has one of the six meanings below.</p>
     <div class="x-duo" data-duo="look"></div></section>
 
   <section class="x-sec"><h2>(a) Reading page</h2>
     <p>The student chooses the page, the font and the size. The page can differ from the app’s light or dark theme, and the bars and the side pane around it take the page’s colours. Chinese is justified, with a first-line indent of two characters.</p>
     <div class="x-quad" id="presets"></div></section>
 
-  <section class="x-sec"><h2>(b) AI marker and “Edited by you”</h2>
-    <p>Model output stands between two rules and starts with a box that names the AI’s job. The box opens the details: model, task, date, glossary terms and the passages sent. What the student wrote has no marker.</p>
+  <section class="x-sec"><h2>(b) AI label and “Edited by you”</h2>
+    <p>Model output starts with an underlined word that names the AI’s job, or has it in the margin. The word opens the details: model, task, date, glossary terms and the passages sent. What the student wrote has no marker.</p>
     <div class="x-duo" data-duo="ai"></div></section>
 
   <section class="x-sec"><h2>(c) Mastery glyphs</h2>
     <p>One ring that fills as the card is learnt. The glyph always has its label beside it and takes the colour of the text. It is never red.</p>
     <div class="x-duo" data-duo="glyphs"></div></section>
 
-  <section class="x-sec"><h2>(d) Numbered source chip</h2>
-    <p>The same square number in answers, hints, cards and drafts. It opens the passage it stands for, and the numbers match the list of sources under the text.</p>
+  <section class="x-sec"><h2>(d) Source number</h2>
+    <p>The same number on a line in answers, hints, cards and drafts. It opens the passage it stands for, and the numbers match the list of sources under the text.</p>
     <div class="x-duo" data-duo="chips"></div></section>
 
   <section class="x-sec"><h2>(e) Opening a source</h2>
-    <p>The page goes to the passage and a green rule is drawn under it, left to right. The rule stays until the next change on the page.</p>
-    <p><button class="btn outlined" id="b-flash">Draw the rule again</button></p>
+    <p>The page goes to the passage and a green line is drawn under it, left to right. The line stays until the next change on the page.</p>
+    <p><button class="btn outlined" id="b-flash">Draw the line again</button></p>
     <div class="x-quad" id="flashes"></div></section>
 
   <section class="x-sec"><h2>(f) App icon</h2>
     <p>The Practising glyph. The icon files still have the teal of the earlier look. The paper and green version is a proposal, and no file has it yet.</p>
     <div class="x-icons" id="icons"></div></section>
 
-  <section class="x-sec"><h2>Three motions</h2>
+  <section class="x-sec"><h2>Four motions</h2>
     <p>Played by the app’s own engine (js/motion.js) with the times and curves of css/motion.css. Choose a headline to open it beside the list, and Close to fold it back.</p>
     <div class="x-duo"><div class="x-col"><div class="exits" style="margin-bottom:var(--s4)"><button class="btn outlined" id="b-move">Move the first item down</button><button class="btn outlined" id="b-state">Change its state</button></div>
       <div id="demo"><div id="appbody" class="appbody"></div><div id="overlay"></div><div id="ghosts" aria-hidden="true"></div></div></div>
@@ -159,13 +172,14 @@
       <li>No filled cards, rounded corners, shadows, pills or floating buttons.</li>
       <li>No gradients, glass, blur, textures or background patterns.</li>
       <li>No second accent colour, and no green for decoration.</li>
-      <li>No tinted box for what is selected: a green rule and weight mark it.</li>
+      <li>No line without one of the six meanings, and no bar for progress.</li>
+      <li>No streak, ranking or points.</li>
       <li>No sparkle, wand, robot or brain, on markers or on buttons that call a model.</li>
       <li>No mascot, avatar, persona name or greeting.</li>
       <li>No colour as the only signal, and no red for a mastery state.</li>
-      <li>No grey text, and no text under 14 px.</li>
-      <li>No motion other than the three, and none while the student reads.</li>
-      <li>No AI output without its marker, and no such marker on anything else.</li>
+      <li>No grey text, and none of the app under 16 px.</li>
+      <li>No motion other than the four, and none while the student reads.</li>
+      <li>No AI output without its label, and no such label on anything else.</li>
     </ul></section>
 </div>
 
@@ -195,30 +209,37 @@
   // The same control in a state that only a pointer or a key can give it (see "states" below).
   const as = (html, cls) => html.replace('class="', `class="is-${cls} `);
 
-  const ROLES = [['--surface', 'paper'], ['--on-surface', 'ink: all text, and rules'], ['--outline', 'the edge of a control'], ['--outline-variant', 'hairlines between columns and items'],
-    ['--primary', 'the green'], ['--primary-press', 'the main button while it is pressed'], ['--on-primary', 'text on the green'], ['--error', 'errors, always in words too'], ['--caution', 'the three caution phrases']];
-  const RULES = [['--heavy', 'starts a part of the page, a sheet or a dialog'], ['--mark', 'green: under the chosen word, or under what changed'], ['--hairline', 'between items and columns; in ink, the edge of a bar']];
-  const TYPES = [['--type-display-l', 'nav.today', 'the name of a page'], ['--type-display-m', 'c1', 'the lead headline'], ['--type-headline-l', 'c3', 'the title of an open page'], ['--type-headline-s', 'ai.translation', 'the title of a sheet or dialog'], ['--type-title-m', 'today.due', 'a section, a headline in a list'], ['--type-title-s', 'practice.title', 'a small heading, a row'],
-    ['--type-body-l', 'help.rule', 'text to read'], ['--type-body-m', 'help.rule', 'other text'], ['--type-label-l', 'today.openLibrary', 'controls'], ['--type-label-m', 'state.practicing', 'facts and states']];
+  const ROLES = [['--surface', 'paper'], ['--on-surface', 'ink: all text'], ['--outline', 'write here; a word that can be tapped'], ['--outline-variant', 'the edge of a sheet on the same paper'],
+    ['--primary', 'the green'], ['--primary-press', 'the green under the finger'], ['--on-primary', 'text on the green'], ['--error', 'errors, always in words too'], ['--caution', 'the three caution phrases']];
+  const LINES = [['var(--mark) solid var(--primary)', 'here you are; or this has just changed'], ['var(--hairline) solid var(--outline)', 'this word can be tapped; or write here'], ['var(--part-line)', 'here another part begins'], ['var(--hairline) dashed var(--on-surface)', 'not possible now'], ['var(--hairline) solid var(--on-surface)', 'the edge of a sheet of paper']];
+  const TYPES = [['--type-lead', 'c1', 'the question that comes first today'], ['--type-second', 'c5', 'the questions after it'], ['--type-headline-l', 'c3', 'the title of an open page'], ['--type-headline-s', 'ai.translation', 'the title of a sheet or dialog'], ['--type-title-m', 'c3', 'a question or title in a list'], ['--type-title-s', 'practice.title', 'a small one, a row'], ['--type-name', 'nav.library', 'the name of a page'], ['--type-part', 'today.reviewedToday', 'the name of a part'],
+    ['--type-body-l', 'help.rule', 'text to read'], ['--type-body-m', 'help.rule', 'other text'], ['--type-label-l', 'today.startReview', 'controls'], ['--type-label-m', 'state.practicing', 'facts and states']];
 
+  const pick = (l, on, attrs = '') => `<button class="pick chip${on ? ' on' : ''}" data-word="${l}" ${attrs}>${l}</button>`;
   const SECTIONS = {
+    // Drawn like Today: the margin with the reason, the state and the course, and the question beside it.
+    idea() {
+      const note = (id, why) => `<div class="note"><b>${why}</b>${mastery(C(id).state)}<span>${esc(Content.local(D.courses.find((c) => c.id === C(id).courseId).name))}</span></div>`;
+      return `<div class="today x-idea"><div class="noted">${note('c1', t('due.check'))}<p class="lead" style="font:var(--type-lead)">${words(loc(C('c1').text))}</p></div>
+        <div class="noted" style="margin-top:44px">${note('c5', t('due.practice'))}<p style="font:var(--type-second)">${words(loc(C('c5').text))}</p></div></div>`;
+    },
     look() {
       const main = `<button class="btn filled">${t('today.startReview')}</button>`;
       return `${sub('Colours')}<div class="x-sw">${ROLES.map(([v, use]) => `<i style="background:var(${v})"></i>${cap(`<b>${v.slice(2)}</b> <span data-hex="${v}"></span>, ${use}`)}`).join('')}</div>
-        ${sub('Rules')}<div class="x-rule">${RULES.map(([v, use]) => `<i style="height:var(${v})${v === '--mark' ? ';background:var(--primary)' : ''}"></i>${cap(`<b data-px="${v}"></b> ${use}`)}`).join('')}</div>
+        ${sub('Lines')}<div class="x-rule">${LINES.map(([v, use]) => `<i style="border-top:${v}"></i>${cap(use)}`).join('')}</div>
         ${sub('Type')}<div class="x-type">${TYPES.map(([v, k, use]) => `<div><p style="font:var(${v})">${C(k) ? words(loc(C(k).text)) : t(k)}</p><span class="x-cap" lang="en" data-type="${v}">, ${use}</span></div>`).join('')}</div>
-        ${sub('Controls')}<nav class="nav" style="margin-bottom:var(--s8);border-bottom:var(--heavy) solid var(--on-surface)" aria-label="Specimen"><button aria-current="page">${t('nav.today')}</button><button>${t('nav.library')}</button><button>${t('nav.projects')}</button></nav>
+        ${sub('Controls')}<nav class="nav" style="margin-bottom:var(--s8)" aria-label="Specimen">${['today', 'library', 'projects'].map((k, i) => `<button class="pick" data-word="${t('nav.' + k)}"${i ? '' : ' aria-current="page"'}>${t('nav.' + k)}</button>`).join('')}</nav>
         <div class="x-cells">${cell(main, 'main action')}${cell(as(main, 'active'), 'pressed')}${cell(as(main, 'focus-visible'), 'keyboard focus')}${cell(`<button class="btn filled" disabled>${t('rv.submit')}</button>`, 'not available')}
         ${cell(`<button class="btn outlined">${t('exit.save')}</button>`, 'second action')}${cell(`<button class="btn text">${t('help.hint')}</button>`, 'quiet action')}${cell('<input type="checkbox" class="sw" checked aria-label="On"><input type="checkbox" class="sw" aria-label="Off">', 'on and off')}</div>
-        <div class="cg" style="margin:var(--s5) 0">${['original', 'both'].map((k, i) => `<button class="cb ${i ? 'on' : ''}">${t('reader.' + k)}</button>`).join('')}</div>
-        <div class="optrow">${STATES.slice(0, 3).map((k, i) => `<button class="chip ${i === 1 ? 'on' : ''}">${t('state.' + k)}</button>`).join('')}</div>`;
+        <div class="cg" style="margin:var(--s5) 0">${['original', 'both'].map((k, i) => `<button class="pick cb ${i ? 'on' : ''}" data-word="${t('reader.' + k)}">${t('reader.' + k)}</button>`).join('')}</div>
+        <div class="optrow">${STATES.slice(0, 3).map((k, i) => pick(t('state.' + k), i === 1)).join('')}</div>`;
     },
     ai() {
       const p = P('p2'), tag = aiTag('ai.translation');
       return `${sub('In a result')}
         <div class="aibox"><div class="hdr">${aiTag('role.full')}</div><p class="t-bl">${loc(D.ai.ladder.measure[3].text)} ${src(1, 'p1')}${src(2, 'p2')}</p></div>
         <div class="exits"><button class="btn outlined">${t('exit.save')}</button><button class="btn outlined">${t('action.stillDontGet')}</button></div>
-        ${sub('The box, and what can follow it')}<div class="x-cells">${cell(tag, 'a button')}${cell(tag.replace('"tag', '"is-focus-visible tag'), 'keyboard focus')}
+        ${sub('The label, and what can follow it')}<div class="x-cells">${cell(tag, 'a button')}${cell(tag.replace('"tag', '"is-focus-visible tag'), 'keyboard focus')}
         ${cell(`<span class="tag edited">${t('ai.editedByYou')}</span>`, 'not a button')}${cell(`<button class="linkbtn">${t('ai.showOriginal')}</button>`, 'shows the AI’s version')}</div>
         ${sub('Caution: three phrases only')}<div class="x-cells">${['image', 'low', 'none'].map((k) => caution(k)).join('')}</div>
         ${sub('The details, over a plain scrim')}<div class="x-over"><div class="scrim"></div><section class="dialog" aria-label="Specimen of the AI details"><div class="result"><h3>${t('ai.translation')}</h3>
@@ -228,14 +249,14 @@
     glyphs() {
       const listed = [['c2', 'flag.checkDue'], ['c3', 'flag.sourceChanged'], ['c8', 'flag.setByYou']];
       return `${sub('The series at 48, 24 and 20 px')}<div class="x-glyphs">${STATES.map((k) => `<div>${ic('m:' + k)}${ic('m:' + k, 'g24')}${ic('m:' + k, 'g20')}<span>${t('state.' + k)}</span></div>`).join('')}</div>
-        ${sub('Under a headline, with a flag as words')}<ul class="list">${listed.map(([id, f]) => `<li class="row"><span class="head">${words(loc(C(id).text))}</span><span class="facts">${mastery(C(id).state)}<span>${t(f)}</span></span></li>`).join('')}</ul>
-        ${sub('After a change: a rule under the state')}<span class="ms changed">${ic('m:practicing')}${t('state.practicing')}</span>
-        ${sub('Choosing a state: the green rule is over the chosen row')}<ul class="list">${STATES.slice(1, 4).map((k) => `<li><button class="li ${k === 'practicing' ? 'sel' : ''}"><span class="lead">${ic('m:' + k)}</span><span class="body"><span class="hd">${t('state.' + k)}</span>${k === 'practicing' ? `<span class="sp">${t('res.current')}</span>` : ''}</span></button></li>`).join('')}</ul>`;
+        ${sub('Under a question, with a flag as words')}<ul class="list">${listed.map(([id, f]) => `<li class="row"><span class="head">${words(loc(C(id).text))}</span><span class="facts">${mastery(C(id).state)}<span>${t(f)}</span></span></li>`).join('')}</ul>
+        ${sub('After a change: a line under the state')}<span class="ms changed">${ic('m:practicing')}${t('state.practicing')}</span>
+        ${sub('Choosing a state: the line stands beside the chosen row')}<ul class="list">${STATES.slice(1, 4).map((k) => `<li><button class="li ${k === 'practicing' ? 'sel' : ''}"><span class="lead">${ic('m:' + k)}</span><span class="body"><span class="hd">${t('state.' + k)}</span>${k === 'practicing' ? `<span class="sp">${t('res.current')}</span>` : ''}</span></button></li>`).join('')}</ul>`;
     },
     chips() {
       const a = D.ai.ask.answer, ids = [...new Set(a.flatMap((x) => x.anchors))], one = src(3, 'p3');
       return `${sub('In running text')}<div>${a.map((x) => `<p class="t-bl">${loc(x.text)} ${x.anchors.map((id) => src(ids.indexOf(id) + 1, id)).join('')}</p>`).join('')}</div>
-        ${sub('States')}<div class="x-cells">${cell(one, 'opens its passage')}${cell(as(one, 'hover'), 'pointed at, pressed')}${cell(as(one, 'focus-visible'), 'keyboard focus')}${cell(src(3, 'gone'), 'passage removed')}${cell(src(12, 'p3'), 'two digits')}</div>
+        ${sub('States')}<div class="x-cells">${cell(one, 'opens its passage')}${cell(as(one, 'hover'), 'pointed at')}${cell(as(one, 'active'), 'pressed')}${cell(as(one, 'focus-visible'), 'keyboard focus')}${cell(src(3, 'gone'), 'passage removed')}${cell(src(12, 'p3'), 'two digits')}</div>
         ${sub('The same numbers in the list of sources')}${rows(ids)}`;
     },
   };
@@ -246,9 +267,9 @@
     const trans = LOCKED.reduce((h, g) => h.split(g.translation).join(`<span class="term-locked">${g.translation}</span>`), p2.zh);
     return `<div class="rs x-spec ${cls}" data-preset="${id}" style="--rv-font:var(--rs-font-${zh() ? 'cjk' : 'latin'})">
       ${cap(`<b>${t('rs.' + id)}</b> <span data-ratio></span>`)}
-      <div class="pg"><span>${t('reader.page', { n: p1.anchor.page })}</span><hr></div>
+      <div class="pg"><span>${t('reader.page', { n: p1.anchor.page })}</span></div>
       <div lang="en"><h3 class="rsh">${p1.heading}</h3><p class="para">${esc(p1.text).replace(a.quote, `<mark class="g">${a.quote}</mark>`)}</p>
-      <p class="para"><span class="pmark">${ic('m:confused')}</span>${esc(p2.text)}</p></div>
+      <p class="para"><span class="marks own"><span class="pmark">${ic('m:confused')}</span></span><span class="zt">${esc(p2.text)}</span></p></div>
       <div class="inter"><div class="para zh" lang="zh"><div class="marks" lang="${zh() ? 'zh-CN' : 'en'}">${aiTag('ai.translation')}<span class="tag edited">${t('ai.editedByYou')}</span><button class="linkbtn">${t('ai.showOriginal')}</button></div><span class="zt">${trans}</span></div></div>
       <div class="x-legend">${Object.entries(D.highlighterMeaning).map(([k, v]) => `<mark class="hlkey ${k}">${esc(Content.local(v))}</mark>`).join('')}</div>
       ${sub('The student’s answer, after it is marked')}<p class="rvtext"><mark class="y">${esc(right)}</mark>${zh() ? '' : ' '}<span class="contra">${esc(wrong)}</span></p>
@@ -276,12 +297,12 @@
   $('#b-move').addEventListener('click', () => { demo.order.push(demo.order.shift()); drawDemo(); });
   $('#b-state').addEventListener('click', () => { const id = demo.order[0]; demo.state[id] = STATES[(STATES.indexOf(stateOf(id)) + 1) % STATES.length]; drawDemo(); });
   $('#b-flash').addEventListener('click', () => $$('#flashes .para').forEach((p) => { p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); }));
-  const MOTIONS = [['Position: an item travels along its column', 'position'], ['Level in: a page or pane unfolds from its opener', 'level-in'], ['Level out: it folds back', 'level-out'], ['State: a rule is drawn under what changed', 'state'], ['Press: the main button darkens', 'press']];
+  const MOTIONS = [['Answer: a control lets go after a press', 'press'], ['Unfold: a page or pane opens from its opener', 'level-in'], ['Unfold, back: it returns into it', 'level-out'], ['Shift: an item travels along its column', 'position'], ['Stroke: a line is drawn under what changed', 'state']];
   function motionTable(rm) {
     const css = getComputedStyle($('#demo')), v = (n) => css.getPropertyValue(n).trim();
     $('#motions').innerHTML = `<thead><tr><th>Motion</th><th>Time</th><th>Curve</th></tr></thead><tbody>${MOTIONS.map(([name, k]) => {
-      const still = rm && !k.startsWith('level');
-      return `<tr><td>${name}</td><td>${still ? 'none' : v(`--${k}-d`)}</td><td>${still ? '' : rm ? 'a fade, linear' : v(`--${k}-e`)}</td></tr>`;
+      const still = rm && k !== 'level-in';
+      return `<tr><td>${name}</td><td>${still ? 'none' : v(`--${k}-d`)}</td><td>${still ? '' : rm ? 'a fade, linear' : v(`--${k}-e`) || 'linear'}</td></tr>`;
     }).join('')}</tbody>`;
   }
 
@@ -293,8 +314,8 @@
   const ratio = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const resolve = (host, v) => { const el = document.createElement('i'); el.style.color = v.startsWith('--') ? `var(${v})` : v; host.append(el); const c = getComputedStyle(el).color; el.remove(); return c; };
   const PAIRS = [['Text', '--on-surface', '--surface', 4.5], ['Edge of a control', '--outline', '--surface', 3],
-    ['Green on paper: rules, focus ring, chosen words', '--primary', '--surface', 4.5], ['Text on the main button', '--on-primary', '--primary', 4.5], ['Text on the main button, pressed', '--on-primary', '--primary-press', 4.5],
-    ['Error text', '--error', '--surface', 4.5], ['Caution text', '--caution', '--surface', 4.5], ['Hairline (decorative)', '--outline-variant', '--surface', 0],
+    ['Green on paper: lines, focus, chosen words', '--primary', '--surface', 4.5], ['Text on the main button', '--on-primary', '--primary', 4.5], ['Text on the main button, pressed', '--on-primary', '--primary-press', 4.5],
+    ['Error text', '--error', '--surface', 4.5], ['Caution text', '--caution', '--surface', 4.5], ['Edge of a sheet (decorative)', '--outline-variant', '--surface', 0],
     ['Text of the selected paragraph', '--rs-ink', 'color-mix(in srgb, var(--rs-ink) 6%, var(--rs-bg))', 4.5], ...['yellow', 'green', 'blue', 'pink'].map((h) => [`Text on the ${h} highlighter`, '--rs-ink', '--hl-' + h, 4.5])];
   function contrastTable() {
     const hosts = [['App, light', $('[data-duo="look"] .scheme-light')], ['App, dark', $('[data-duo="look"] .scheme-dark')], ...$$('#presets .rs').map((rs) => ['Page, ' + rs.dataset.preset, rs])];
@@ -317,13 +338,12 @@
     $$('[data-duo]').forEach((h) => { h.innerHTML = ['light', 'dark'].map((s) => `<div class="x-col wc-medium scheme-${s} ${cls}" lang="${lang}">${SECTIONS[h.dataset.duo]()}</div>`).join(''); });
     $('#presets').innerHTML = PRESETS.map((p) => `<div class="${cls}" lang="${lang}">${specimen(p)}</div>`).join('');
     $('#flashes').innerHTML = PRESETS.map(([p]) => `<div class="${cls}" lang="${lang}"><div class="rs x-spec ${p}"><div lang="en"><p class="para flash">${esc(P('p4').text)}</p></div></div></div>`).join('');
-    $('#icons').innerHTML = [['#CAE9E9', '#1C4E50', 'The files today'], ['#ffffff', 'var(--primary)', 'Proposal, green on paper'], ['var(--primary)', '#ffffff', 'Proposal, paper on green']].map(([bg, fg, label]) =>
+    $('#icons').innerHTML = [['#CAE9E9', '#1C4E50', 'The files today'], ['var(--surface)', 'var(--primary)', 'Proposal, green on paper'], ['var(--primary)', 'var(--surface)', 'Proposal, paper on green']].map(([bg, fg, label]) =>
       `<figure><svg width="96" height="96" viewBox="17 17 74 74" aria-hidden="true"><g clip-path="url(#m-circle)"><rect width="108" height="108" fill="${bg}"/><use href="#icon-glyph" fill="${fg}"/></g><circle cx="54" cy="54" r="36" fill="none" stroke="var(--outline-variant)"/></svg><figcaption>${label}</figcaption></figure>`).join('');
     const d = $('#demo'); d.className = `x-demo wc-medium scheme-light ${cls}`; d.lang = lang;
     Motion.reset(); $('#appbody').innerHTML = ''; drawDemo();
     motionTable(rm);
     $$('[data-hex]').forEach((e) => { e.textContent = hex(resolve(e, e.dataset.hex)); });
-    $$('[data-px]').forEach((e) => { e.textContent = getComputedStyle(e).getPropertyValue(e.dataset.px).trim(); });
     $$('[data-type]').forEach((e) => { const c = getComputedStyle(e.previousElementSibling), size = parseFloat(c.fontSize); e.prepend(`${e.dataset.type.slice(7)}: ${size} px, weight ${c.fontWeight}, line ${(parseFloat(c.lineHeight) / size).toFixed(2)}`); });
     contrastTable();
   }

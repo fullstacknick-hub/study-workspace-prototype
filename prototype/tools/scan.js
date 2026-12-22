@@ -13,9 +13,11 @@
  *              page around it is marked with its lang
  *   source     every mark of an AI output names the passages it was made from, and every translation
  *              stands under such a mark, or says that the student wrote it
+ *   lines      at most six dividing lines on one screen
  *   controls   every button and field leads to a handler, and every field has a name
  */
 module.exports = function scan() {
+  const MOST_LINES = 6;
   const faults = new Set(), screen = document.getElementById('screen') || document.body, edge = screen.getBoundingClientRect();
   if (Math.abs(edge.width - screen.offsetWidth) > 0.5) return ['the device frame is scaled, so nothing was measured'];
   const name = (el) => { const c = el.closest('[class]'), s = el.textContent.trim() || el.value || el.placeholder || ''; return `${c === el ? '' : el.tagName.toLowerCase() + ' in '}${c ? '.' + c.getAttribute('class').trim().split(/\s+/).join('.') : ''} “${s.slice(0, 40)}”`; };
@@ -127,5 +129,17 @@ module.exports = function scan() {
       screen.querySelectorAll('button:not([data-act])').forEach((el) => { if (shown(el)) fault('a button without data-act', el); });
     }
   } finally { all.remove(); inert.forEach((e) => { e.inert = true; }); }
+  // ---------- lines ----------
+  // Lines part a page into its parts and nothing smaller, so there are few of them (--part-line).
+  const line = (el) => { const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;color:var(--outline-variant)'; el.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; };
+  const at = document.querySelector('#screen .main');
+  if (at) {
+    const colour = line(at), lines = [...screen.querySelectorAll('.main, .main *')].filter((el) => {
+      const r = el.getBoundingClientRect(), c = css(el);
+      if (['Top', 'Right', 'Bottom', 'Left'].every((s) => parseFloat(c[`border${s}Width`]))) return false; // a square, not a line
+      return r.width && r.top < edge.bottom && r.bottom > edge.top && [['Top', r.top], ['Left', edge.top + 1]].some(([side, y]) => parseFloat(c[`border${side}Width`]) && c[`border${side}Color`] === colour && y > edge.top && y < edge.bottom);
+    });
+    if (lines.length > MOST_LINES) fault(`${lines.length} dividing lines on one screen, at most ${MOST_LINES}`, lines[0]);
+  }
   return [...faults];
 };

@@ -1,0 +1,20 @@
+/* Adding material (js/add.js) and courses (js/courses.js). */
+
+/* A file held over the page: the whole page takes it, so its edge shows. */
+.addpage.over { outline: var(--mark) solid var(--primary); outline-offset: 12px; }
+.addpage :is(#add-step, .failed) { margin-top: var(--s4); max-width: 36em; overflow-wrap: anywhere; }
+.addpage .tf:first-child { margin-top: 0; }
+/* The list of courses and the way to a new one stand in one line where there is room. */
+.addcourse { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s6); }
+.tf.error .fieldgroup:focus { outline: none; }
+.addcourse .optrow { margin: 0; }
+/* Beside the parts of the page, whose names stand in the margin. */
+@container listing (min-width: 620px) {
+  .addcheck > :is(.form, .exits, .failed), .listing > [role="tabpanel"] > .empty { margin-left: calc(var(--side) + var(--side-gap)); }
+}
+.listing .empty { padding-inline: 0; }
+#co-day { display: block; }
+/* A student's course can have a long name and no short one, and a title no space: they take another line. */
+:is(.picks, .addcourse, .fieldgroup, .gr-tools) .pick { flex: none; max-width: 100%; padding-block: 12px; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+:is(.file, .hang, .topbar) :is(.head, h2, .title), .facts { min-width: 0; overflow-wrap: anywhere; }
+.tf .word[hidden] { display: none; }

@@ -236,7 +236,8 @@
   ].sort((a, b) => a.at.localeCompare(b.at)).map((e, i) => ({ id: 'act' + (i + 1), ...e }));
 
   window.APP_DATA = {
-    dayOffset: 0, // days since the sample course's first day (store.js)
+    start: '2026-12-17', // the first day of this data, and the days the demo control added (store.js, today)
+    dayOffset: 0,
     actingAs: 'me', // who acts in Projects, for a demonstration (tasks.js)
     student: { id: 'me', name: 'You' },
 
@@ -1063,6 +1064,7 @@
       },
     ],
 
+    adding: { text: '' }, // pasted text that is not in the library yet (add.js)
     // The daily reading: the articles the student likes or saved, by article id, with the day.
     feed: { likes: {}, saves: {} },
     sessions: [],

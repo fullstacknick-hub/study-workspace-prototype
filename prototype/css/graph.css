@@ -11,30 +11,29 @@
 
 /* Phones and tablets held upright: choices, picture, the chosen item under it */
 .graph { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.gr-tools { position: relative; flex: none; margin: 0 var(--m); padding-bottom: var(--s1); border-bottom: var(--hairline) solid var(--outline-variant); }
+.gr-tools { position: relative; flex: none; margin: 0 var(--m); padding-bottom: var(--s1); }
 .gr-main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.gr-item { flex: none; display: flex; flex-direction: column; max-height: 46%; margin: 0 var(--m); border-top: var(--heavy) solid var(--on-surface); background: var(--surface); }
-.gr-item.hint { padding: var(--s3) 0; border-top-width: var(--hairline); }
+.gr-item { flex: none; display: flex; flex-direction: column; max-height: 46%; margin: 0 var(--m); border-top: var(--hairline) solid var(--on-surface); background: var(--surface); }   /* a sheet of paper over the picture */
+.gr-item.hint { padding: var(--s3) 0; border-top: 0; }
 .wc-medium .gr-item { max-height: 38%; }
 .wc-compact .graph.picked .gr-tools { display: none; }   /* the picture needs the room */
 /* Wide windows: the choices and the item stand beside the picture */
 :is(.wc-expanded, .wc-large, .wc-xlarge) .graph { display: grid; grid-template: "map tools" auto "map item" minmax(0, 1fr) / minmax(0, 1fr) 400px; margin: 0 var(--m); }
-:is(.wc-expanded, .wc-large, .wc-xlarge) .gr-main { grid-area: map; border-right: var(--hairline) solid var(--outline-variant); }
+:is(.wc-expanded, .wc-large, .wc-xlarge) .gr-main { grid-area: map; }
 :is(.wc-expanded, .wc-large, .wc-xlarge) .gr-tools { grid-area: tools; margin: 0 0 0 var(--pane-pad); }
 :is(.wc-expanded, .wc-large, .wc-xlarge) .gr-item { grid-area: item; max-height: none; margin: 0 0 0 var(--pane-pad); border-top: 0; }
 
 /* ---------- The choices ---------- */
-.gr-tools .chip { gap: 6px; min-height: 44px; font: var(--type-label-m); }
+.gr-tools .chip { display: inline-flex; align-items: center; gap: 6px; font: var(--type-label-m); }
+.gr-tools .chip::before { content: none; }   /* the word inside keeps the room (.w) */
 .gr-tools .chip.on { font-weight: 700; }
-.gr-tools .chip.on::after { bottom: 5px; }
 .gr-tools .optrow:has(> .chip) { gap: 0 var(--s4); }
 /* Room for the bold form, so a choice never moves the words after it */
 .gr-tools .w { display: grid; }
 .gr-tools .w::before { content: attr(data-word) / ""; height: 0; visibility: hidden; font-weight: 700; }
 .sign { flex: none; width: 22px; height: 22px; }
 .sw1 { flex: none; width: 14px; height: 14px; border: var(--hairline) solid var(--on-surface); background: var(--hue, transparent); }
-.gr-found { position: absolute; z-index: 3; inset: 52px 0 auto; max-height: 320px; overflow-y: auto; background: var(--surface); border: var(--hairline) solid var(--on-surface); border-top: 0; padding: 0 var(--s3); }
-.gr-found li + li { border-top: var(--hairline) solid var(--outline-variant); }
+.gr-found { position: absolute; z-index: 3; inset: 52px 0 auto; max-height: 320px; overflow-y: auto; background: var(--surface); border: var(--hairline) solid var(--on-surface); padding: 0 var(--s4); }
 .gr-found p { padding: var(--s3) 0; }
 .gr-row { display: flex; align-items: baseline; gap: var(--s3); }
 .gr-row .sign { align-self: center; }
@@ -61,7 +60,7 @@
 :is(.wc-expanded, .wc-large, .wc-xlarge) .gr-main .listing { margin: 0 var(--pane-pad) 0 0; }
 .gr-main > .empty { flex: 1; align-content: start; }
 
-.gr-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s5); margin: 0 var(--m); border-top: var(--hairline) solid var(--outline-variant); font: var(--type-label-m); }
+.gr-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s5); margin: 0 var(--m); font: var(--type-label-m); }
 :is(.wc-expanded, .wc-large, .wc-xlarge) .gr-foot { margin: 0 var(--pane-pad) 0 0; }
 .gr-foot ul, .gr-foot div { display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
 .gr-foot li { display: flex; align-items: center; gap: var(--s2); }
@@ -76,18 +75,9 @@
 .gr-item .listing { margin: 0; }
 .gr-item .scroll > .listing > p { margin-top: var(--s2); }
 .gr-item .scroll > .listing > .exits { margin-top: var(--s3); }
-.gr-item ul:has(.gr-row) { border-top: var(--hairline) solid var(--outline-variant); }
 .gr-item [data-act="graph"] { display: none; }   /* the way to the page this is */
 :is(.wc-compact, .wc-medium) .gr-item .scroll { padding-bottom: var(--s4); }
 
-/* The way in, beside Library's tabs */
-.tabrow { display: flex; align-items: center; justify-content: space-between; gap: var(--s5); }
-.tools .tabrow { grid-area: 1 / 1; }
-/* Five words are wider than the column of the hanging names; the choices below stay in line with the rows */
-@container listing (min-width: 1000px) {
-  .tools { grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--s8); }
-  .tools .picks { grid-column: 1 / -1; margin-left: calc(280px + var(--s6)); }
-}
 /* Phones: the five English words just fit */
 .wc-compact .tabrow { gap: var(--s3); }
 .wc-compact .tabrow .tabs { gap: var(--s4); }

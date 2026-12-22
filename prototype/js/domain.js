@@ -16,13 +16,14 @@
  * Help never lowers a state. Assisted attempts can start practice (T3) but can
  * never pass a teach-back or count as a check. Every change returns its reason.
  *
- * Scheduling: expanding intervals 2, 6, 14, 30, 60 days (report 04, option B).
+ * Scheduling: expanding intervals 1, 6, 14, 30, 60 days (report 04, option B, with the
+ * first check on the next day).
  * Reviews are logged in the shape FSRS uses (card, time, rating 1-4, state), so
  * java-fsrs / ts-fsrs can replace the interval table without migrating data.
  */
 (function () {
   const STATES = ['new', 'confused', 'practicing', 'explained', 'retained'];
-  const STEPS = [2, 6, 14, 30, 60];
+  const STEPS = [1, 6, 14, 30, 60];
   const CHECKS_FOR_RETAINED = 2;
 
   const DAY = 86400000;

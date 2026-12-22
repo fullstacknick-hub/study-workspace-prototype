@@ -30,34 +30,42 @@ A card's state never changes without a reason the student can read.
 
 ## Type
 
-- **No text under 14 px, anywhere:** app, toolbar, test panel, `signature.html`.
-- **App text is 16 px or more,** lines of facts too.
+- **App text is 16 px or more,** lines of facts and notes in the margin too. The owner's firm rule. Toolbar and test panel: 14 px or more.
 - **There is no grey text.** What matters is in ink (`--on-surface`) at normal size. What only some need goes to the detail page. What only decorates is deleted. Do not bring back a role for muted text, and do not fade text with `opacity`.
 - An empty field has a label, not example text. Only the search field shows its name inside.
 - **Exception:** the size of the reading text is the student's choice (12 to 28 px). It covers the reader, the project draft and the card page, where an answer is never under 18.
 - Chinese reading text is justified, and a paragraph starts with a 2-character indent. Latin text is never justified. Chinese is never slanted.
 
-## The look: Broadsheet (版面)
+## The look: the annotated page (旁批)
 
-A newspaper page: paper, ink, rules, columns, one green. The owner chose it from the samples in `prototype/directions/`, which stay as a record and are not changed. Only their sample articles were replaced, in stage 3, with verified ones. Use the tokens, never raw values:
+> The text column holds only what is to be read or written. The margin beside it says why today, from where, how far.
+
+A textbook with notes in its margin: paper, ink, one green. On a phone the margin folds into one line above the text. It grew out of Broadsheet, which the owner chose from the samples in `prototype/directions/`; those stay as a record and are not changed. Only their sample articles were replaced, in stage 3, with verified ones. Use the tokens, never raw values:
 
 | For | Token | File in `prototype/css/` |
 |---|---|---|
 | Page background, text | `--surface`, `--on-surface` | `tokens.css` |
-| Edge of a control; hairline between items | `--outline`; `--outline-variant` | `tokens.css` |
-| The green: current section or choice, main action, progress or a change. Nothing else | `--primary`, `--on-primary`, `--primary-press` | `tokens.css` |
+| "Write here", a word that can be tapped; the edge of a sheet on the same paper | `--outline`; `--outline-variant` | `tokens.css` |
+| The green: current place or choice, main action, a change that just happened. Nothing else | `--primary`, `--on-primary`, `--primary-press` | `tokens.css` |
 | Errors and a loss to confirm; the three caution phrases | `--error`; `--caution` | `tokens.css` |
-| Weight of a rule: part of a page, mark, divider | `--heavy`, `--mark`, `--hairline` | `tokens.css` |
+| Weight of a line: here you are or just changed, all others; the line that opens a part | `--mark`, `--hairline`; `--part-line` | `tokens.css` |
+| The margin and the space to the text | `--side`, `--side-gap` | `tokens.css` |
 | Colour of a course, in the graph only | `--course-1` to `--course-3` | `graph.css` |
 | Text: size, weight and family together | `font: var(--type-…)` | `tokens.css` |
-| Space | `--s1` to `--s8`, `--m` (page margin), `--pane-pad` | `tokens.css` |
+| Space | `--row`, `--gap-stack`, `--part-above`, `--part-below`, `--m` (page margin), `--pane-pad`, then `--s1` to `--s12` | `tokens.css` |
 | Paper, ink and highlighters of the reading page | `--rs-…`, `--hl-…` | `reading.css` |
 | Every duration and curve | see below | `motion.css` |
 
-- **Three motions and no fourth.** *Position*: an item travels to its new place (`data-mk`, `data-m="item"`). *Level*: a page, pane, sheet or menu unfolds from the control that opened it and folds back (`data-m="level"`). *State*: a rule is drawn under what changed (`data-mk` with `data-mv`). Nothing moves while the student reads. With reduced motion there are only short fades.
+- **A line means one of six things:** here you are, this has just changed, this word can be tapped, write here, the edge of a sheet of paper, here another part begins. The last one (`--part-line`) is a pale hairline over each part of a page but the first, and between two columns that stand side by side. The owner asked for it: few lines, but enough to tell the parts apart. Never put one between rows: leave space, at least twice as much between two items as inside one. At most six of them on one screen; a check counts them. Progress is a number, never a bar.
+- **The serif is for what is read or answered, the sans is the app speaking.** On Today the size of a question is its rank in the schedule (`plan.js`) and nothing else.
+- **What is chosen** is bold with a 3 px green line under the word, or at the side of a row. A word that can become bold has `data-word`, which keeps the room, so nothing beside it moves.
+- **Every control has its states:** pointed at (only inside `@media (hover: hover) and (pointer: fine)`), pressed (heavy and green at once), focus, not possible now (dashed, with the reason), working (`…` after 300 ms in room kept free). A touch area is 48 px high or more.
+- **Four motions and no fifth.** *Answer*: a press, and 120 ms to let go. *Unfold*: a page, pane, sheet or menu opens out of the control that was used and goes back the same way (`data-m="level"`). *Shift*: an item travels to its new place (`data-mk`, `data-m="item"`). *Stroke*: a line is drawn under what changed (`data-mk` with `data-mv`). The next card, a tab, a choice and anything from the keyboard appear without motion. Nothing moves while the student reads. With reduced motion a new page or sheet only fades in.
+- **Deleting has Undo, not a question.** `App.undoable(text, params, change)` makes the change and shows the notice, which stays until the page is left. Ask first only where nothing can be brought back (reset, giving up a form).
+- **The idea is for us.** No word of it on screen: no "margin", no "annotation".
 - **Not allowed:** cards, fills (one exception: the squares of the activity page), rounded corners, shadows, gradients, pills, floating buttons, tinted boxes for what is selected, a second accent colour (the three course colours, `--course-1` to `--course-3` in `graph.css`, stand only in the graph, only as a fill with an edge in ink, always beside the course's name), colour as the only signal, red for a learning state, mascots, sparkle icons.
-- **Icons.** A control is a word. Material Symbols Sharp stands only where the signature sheet lists it. The learning states use the five drawn glyphs (`UI.mastery`) with their label, always.
-- **A control that cannot be used yet** keeps its word in ink and has a dashed edge.
+- **Icons.** A control is a word. An icon stands only where the signature sheet lists it, and is drawn as a `<symbol>` in `index.html`, never taken from a font. The learning states use the five drawn glyphs (`UI.mastery`) with their label, always.
+- **A control that cannot be used yet** keeps its word in ink and has a dashed line.
 - The reader has one `.rs` inside another. Never set `--rs-size`, line height, gap or a font on `.rs` in the CSS: the inner one would undo the student's settings. The defaults are in `app.js` and reach the page through `rsAttrs()`.
 
 ## Words
@@ -86,19 +94,23 @@ Classic scripts that share globals, in the order of `index.html`. Those before `
 | `data.js`, `content-zh.js`, `samples.js` | The sample course with the topic words of each course, its Chinese, sample answers |
 | `i18n.js`, `ui.js` | Strings and dates; small drawing helpers |
 | `domain.js`, `grade.js` | Learning rules, schedule, arithmetic; grading of an answer |
+| `plan.js` | Today: which cards, in what order, for what reason; new cards a day; a passage that is missed again and again |
+| `finder.js` | Search in the student's own material: words in both languages, ranking, what is marked in a result |
+| `import.js` | Reading a file or pasted text into pages and paragraphs; draws and saves nothing |
 | `layout.js` | The arithmetic of the graph: places of the points, which labels fit, where an arrow key goes |
 | `store.js` | Saved data: the day, ids, migration, and the place of each person's data |
 | `links.js` | Links between sources, cards, terms and notes: parsing, backlinks, mentions, rename |
 | `auth.js` | Accounts: `Auth.repo`, simulated on this device |
 | `tasks.js` | Group work: the states of a task, who may do what, the activity log and who sees it |
 | `articles.js`, `recommend.js`, `article-source.js` | Daily reading: the fixed list of articles, their order and reasons, an article in the library and its pasted paragraphs |
-| `checks.js` | The logic checks |
+| `checks.js`, `checks-find.js`, `checks-add.js` | The logic checks; those of search; those of import, courses and an empty start |
 | `screens.js`, `review.js`, `return-source.js`, `account.js`, `reading-list.js`, `graph.js`, `project-work.js` | Pages, sheets and actions; the card page; the source opened after a miss, with the question beside it; the first page, Create account, Sign in; daily reading, the article page, articles in the reader; the graph; a project's tasks and activity |
+| `today.js` | Today, and the page of a day that is done |
+| `add.js`, `courses.js` | Adding material, what was read before it goes into the library, deleting a source; the form of a course with its exam date |
+| `ask.js`, `problem.js` | Library's search results, Ask, the sources for a sentence or a question; a problem the student can't solve |
 | `link-pages.js`, `link-list.js` | The page of a source, card, term and note, their forms; the list that opens at `[[` |
 | `app.js`, `motion.js` | State, rendering, history, saving; the motions |
 | `test.js` | The test panel, and the command of the checks |
-
-`covers.js`, `covers.css`, `finder.js`, `import.js` and `terms.js` are written but not loaded yet. They still have the old look. The covers of articles do not use `covers.js` or `covers.css`; they are in `css/reading-list.css`.
 
 **To add a page, sheet or action,** write a new file, load it after `screens.js`, draw with `Screens.kit` and register once with `Screens.add({ routes, sheets, act, input, change, after })`. Its header in `screens.js` shows how. `after(route, root)` runs after every render. A route can have `up(route)`: the page Back goes to when there is no history, after a reload. Then add a row to `VIEWS` in `prototype/tools/walk.js`, and to `OVER_TEXT` if it can lie over the reading page.
 
@@ -134,7 +146,16 @@ What a student has is never lost or overwritten.
 - `drafts` holds the forms that are not saved yet, each with only the fields that were changed (`now`) and what the item had when the first of them was changed (`was`), so saving writes nothing else and asks where the item has changed since. `gone` holds the names of deleted notes and cards, so texts that link to them stay readable.
 - A card whose question the student rewrote, or that has own key points, is compared by the student like one without key points: its check, key points, hints and quiz were made for the old question and are not used (`checkOf`, `keyPointsFor`, `ladderFor` in `screens.js`). Rewriting the question also unpins the question kept after a miss.
 - `S.data.graph.moved` holds the places of the points the student moved on the graph page.
-- A record the student makes gets its id from `Store.newId()`. Today is `Store.today(S.data)`, never the computer's clock.
+- A record the student makes gets its id from `Store.newId()`. Today is `Store.today(S.data)`, never the computer's clock: the sample course begins on 17 December 2026 and moves on with the real days that pass.
+- `S.data.own` is true when the student began with their own material: the data then holds nothing of the sample (`App.startOwn`, `Store.empty`), and today is the real day. The text in the paste field that is not added yet is `S.data.adding.text`; one the storage has no room for is only on the page (`S.pasted`), because in the data it would keep everything done later from being saved. A source that was added has `file` (its name, never the file), its passages `kind: 'added'`.
+- `asks` on a card says that its note is the question the student wrote when they marked the passage. It then stands under the card's question. Rewriting the note clears it, because the note may hold the answer.
+- `marked` on a card holds the words it was marked by, so the same words marked again, in either language, open that card.
+- Midnight can pass while a card is open. A verdict or a follow-up question goes on with its page (`goOn` in `review.js`); an answer that was not submitted is kept, and today's question is asked (`stale`).
+- A page passed today opens as it was only while the card still holds that state. Marking the card again, setting its state or rewriting its question ends it.
+- Only an answer starts a new card or counts as reviewed; saving one does neither.
+- A card made after the last one of the day is due the next day (`Plan.firstDay`), so a day that is done stays done. A passage marked as not understood still comes at once.
+- The order of Today, the reasons beside the cards and the five new cards a day are in `plan.js`. `Domain.queue` is not used for them. A card that was answered is done for the day.
+- `Store.undo(data, was, now)` puts back what a deletion changed and keeps everything that was written since.
 
 ## This repository is public
 
@@ -149,7 +170,7 @@ jwebserver -b 127.0.0.1 -p 5173 -d prototype
 node prototype/js/test.js
 ```
 
-Any static server does. The checks need Node 18 or later and Chrome or Edge, and take eight to ten minutes; `README.md` lists the options. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
+Any static server does. The checks need Node 18 or later and Chrome or Edge, and take about five minutes with the two browsers they start (`--one` for one); `README.md` lists the options. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
 
 Before every commit:
 

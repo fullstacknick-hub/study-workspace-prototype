@@ -107,9 +107,11 @@ module.exports = async function journeys(J) {
     const fresh = await last();
     equal([await E(() => S.route.noteId), (await note(id)).text.includes(`[[n:${fresh.id}]]`)], [id, true], 'back on the first note, and its link');
     // Deleted: the name stays and says that it is gone.
-    await click('open-link', `[data-ref="n:${fresh.id}"]`); await rested(); await click('edit'); await rested(); await click('delete'); await look('before deleting');
-    ensure(/1/.test(await text('#overlay .result')), 'the question does not count what links to it');
-    await click('do-delete'); await rested();
+    await click('open-link', `[data-ref="n:${fresh.id}"]`); await rested(); await click('edit'); await rested(); const whole = () => E(() => JSON.stringify({ notes: S.data.notes, gone: S.data.gone, drafts: S.data.drafts, cards: S.data.cards })), was = await whole();
+    await click('delete'); await rested(); await look('the notice after deleting');
+    ensure(/1/.test(await text('.snack')), 'the notice does not count what links to it');
+    await click('undo'); await rested(); equal(await whole(), was, 'after Undo');
+    await click('open-link', `[data-ref="n:${fresh.id}"]`); await rested(); await click('edit'); await rested(); await click('delete'); await rested();
     equal([await E(() => [S.route.name, S.route.noteId]), await E(() => document.querySelector('#appbody .lk.miss').firstChild.textContent)], [['note', id], 'Income effect'], 'the page that linked to it');
     await look('a link to something deleted');
     await page.reload(); equal(await E(() => document.querySelector('#appbody .lk.miss').firstChild.textContent), 'Income effect', 'after a reload');

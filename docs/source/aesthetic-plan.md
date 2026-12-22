@@ -1,8 +1,8 @@
 # Learning app aesthetic plan
 
-Dec 16, 2026 · @fazzi · **Amended on 19 December 2026.** This is no longer a verbatim copy of the brief. The owner chose a new visual direction that day, and the parts about look, colour, type, components and motion were rewritten to it. The first version is in git at commit `2b2816b`.
+Dec 16, 2026 · @fazzi · **Amended on 19 December 2026.** This is no longer a verbatim copy of the brief. The owner chose a new visual direction that day, and the parts about look, colour, type, components and motion were rewritten to it. On 22 December 2026 that direction became the annotated page, and those parts were changed again. The first version is in git at commit `2b2816b`.
 
-The app looks like a newspaper page: black on white, divided by rules and columns, with one bottle green. The reading page stays the student's own: they choose its paper, font and size. The exact values are in `docs/SIGNATURE_SHEET.md`; this document says what the look is and why.
+The app looks like a textbook with notes in its margin: ink on paper, one bottle green, and space instead of lines. The text column holds only what is to be read or written. The margin says why today, from where, how far. The reading page stays the student's own: they choose its paper, font and size. The exact values are in `docs/SIGNATURE_SHEET.md`; this document says what the look is and why.
 
 The web prototype has this look. The Android code still has the earlier Material 3 look.
 
@@ -20,6 +20,8 @@ On 19 December 2026 three directions were built as clickable samples of Today an
 
 **The owner chose direction one.** It suits what this app is made of: long questions as headlines, passages to read, and a student's own writing. It also lets structure do the work that colour and boxes do elsewhere.
 
+**What changed on 22 December 2026.** In use it had too many lines: 13 to 30 on one screen of Library, about 74 on the activity page. And large serif headlines with hairlines and columns had become a common default of generated design, so pushing it further would have made the app look less like itself. Paper, ink, green and the ranks of size stayed. The newspaper went, and the margin of a textbook came, because it grows out of the principles of this app: a source that can be opened, a state with its reason, and always clear who wrote what. Whether something belongs in the look is asked with three questions: Could another app have it unchanged? What information is lost without it? Does it grow out of what this app is about?
+
 ## Evidence behind each decision
 
 | Decision | Basis |
@@ -30,7 +32,7 @@ On 19 December 2026 three directions were built as clickable samples of Today an
 | One main action on a page, and it is the only filled shape | Users find the main control faster when it stands out. The figure in the first plan (33% faster) comes from Google's test of its own Material 3 Expressive, so it supports the principle and not this look |
 | The look is checked with students by a questionnaire | VisAWI measures four facets: simplicity, diversity, colourfulness, craftsmanship (Moshagen and Thielsch, 2010) |
 
-No study shows that a newspaper look helps students learn. It is a design decision, and the student test checks whether people can use it and like it.
+No study shows that this look helps students learn. It is a design decision, and the student test checks whether people can use it and like it.
 
 ### Apps to study
 
@@ -43,10 +45,11 @@ No study shows that a newspaper look helps students learn. It is a design decisi
 
 ## Layout
 
-Columns, rules and white space make the structure. There are no cards and no boxes around content.
+A text column, a margin beside it and white space make the structure. There are no cards and no boxes around content.
 
-- **One lead.** The first due card is the lead headline of Today, much larger than the others, with the one filled button under it. The rest stand in a column beside it, or below it on phones.
-- **Rules have ranks.** A heavy rule starts a part of the page. A hairline divides items and columns. A green rule marks what is chosen or has just changed.
+- **One lead.** The first card is the largest question of Today, with the one filled button under it. The rest follow in the size of their rank in the schedule.
+- **The margin** stands at the left from about 620 px of width. On a phone it folds into one line above the text.
+- **A line means one of six things:** here you are, this has just changed, this word can be tapped, write here, the edge of a sheet of paper, here another part begins. Items are parted by space, at least twice as much as inside one. Progress is a number, not a bar.
 - **Spacing** is a multiple of 4.
 - **One left edge** on every screen, shared by titles, text and lists.
 
@@ -55,7 +58,7 @@ Columns, rules and white space make the structure. There are no cards and no box
 | Width | Typical device | Columns | Page margin |
 |---|---|---|---|
 | Under 600 | Phone | One. Results open in a sheet from the bottom | 20 |
-| 600 to 839 | Tablet held upright | Today has two columns; other pages have one. Results open in a sheet | 32 |
+| 600 to 839 | Tablet held upright | One, with the margin beside it. Results open in a sheet | 32 |
 | 840 and over | Tablet on its side, desktop window | Two: what is opened stands beside its list. Results stand beside the text | 32 |
 
 The window decides, not the device.
@@ -72,15 +75,15 @@ The window decides, not the device.
 
 ## Typography
 
-Headlines are set in a serif, text and controls in a sans. The serif carries the newspaper; the sans keeps the interface plain.
+Two voices: the serif is for what is read or answered, the sans is the app speaking.
 
 | | Latin | Chinese |
 |---|---|---|
 | Headlines | Source Serif 4 | Noto Serif SC |
 | Text and interface | Source Sans 3 | Noto Sans SC |
 
-- The size of a headline shows its rank. The lead headline is about twice the size of a headline in a list.
-- No text is smaller than 14. The app's own text is 16 or more. All text is in ink; there is no grey for text.
+- The size of a headline shows its rank. On Today there are three sizes, one for each rank of the schedule, and no other reason for a size.
+- No text of the app is smaller than 16. All text is in ink; there is no grey for text.
 - Emphasis is weight. Chinese is never slanted, and no label is set in capitals.
 
 ### Reading fonts offered
@@ -114,10 +117,10 @@ All are published under open font licences; confirm each licence file before bun
 
 ## Colour
 
-Paper, ink, two weights of rule and one green. No information depends on colour alone.
+Paper, ink and one green. No information depends on colour alone.
 
-- **The green marks three things:** the current section or choice, the main action, and progress or a change of state. It is never decoration.
-- **Light and dark** are the same page: black on white, and off-white on near-black with a lighter green.
+- **The green marks three things:** the current place or choice, the main action, and a change that has just happened. It is never decoration.
+- **Light and dark** are the same page: green-black ink on a paper just off white, and the reverse with a lighter green.
 - **No colours from the wallpaper.** The first plan took the frame's colours from the device. That is gone, because the palette is now part of the identity.
 - **Errors and cautions** have colours of their own and are always in words too. Red is for errors and destructive actions. A low mastery state is not an error and is never red.
 
@@ -125,10 +128,10 @@ Paper, ink, two weights of rule and one green. No information depends on colour 
 
 | Page | Paper | Ink | Use |
 |---|---|---|---|
-| Light | #FFFFFF | #151716 | Default by day |
+| Light | #F9FBF9 | #15201A | Default by day |
 | Sepia | #F4ECD8 | #5B4636 | Long sessions |
 | Green | #D3EBCF | #1F2E22 | Comfort |
-| Dark | #121413 | #E4E7E3 | Default when the app is dark |
+| Dark | #111513 | #DFE5E0 | Default when the app is dark |
 
 **Highlighters.** Four fixed colours (yellow, green, blue, pink), each with a version for every page, so highlighted text stays readable. The student can name what each colour means.
 
@@ -147,10 +150,10 @@ Markers look and behave the same wherever they appear.
 | Origin | Marker |
 |---|---|
 | Written by the student | No marker; this is the plain default |
-| Generated by AI | A part of the page between two rules that starts with a small box: "AI" and the job it did. The box opens the model, task, date and passages sent |
-| AI output corrected by the student | The same, with "Edited by you" in a dashed box; the original stays viewable |
+| Generated by AI | A bold underlined word in the margin or on the line above: "AI" and the job it did. It opens the model, task, date and passages sent |
+| AI output corrected by the student | The same, with "Edited by you" beside it; the original stays viewable |
 
-The AI marker is words in a box, not a sparkle or a robot.
+The AI label is words, not a sparkle or a robot.
 
 ### Mastery state
 
@@ -162,11 +165,11 @@ The AI marker is words in a box, not a sparkle or a robot.
 | Explained | Disc with a check | Explained |
 | Retained | Disc with a double check | Retained |
 
-**Source link.** One style of numbered square, used in answers, hints, cards and drafts. It opens the source at the passage and draws a green rule under it.
+**Source link.** One style of number on a line, used in answers, hints, cards and drafts. It opens the source at the passage and draws a green line under it.
 
 **Caution labels.** A small warning triangle with a short phrase, for three cases only: "Read from image, verify", "Lower confidence", and "No evidence found".
 
-**Placement.** The AI marker and a claim's status stand at the start of what they describe. A card's state stands under its headline.
+**Placement.** The AI marker and a claim's status stand at the start of what they describe. A card's state stands in the margin beside its question, or in the line of facts.
 
 ## Components
 
@@ -174,18 +177,18 @@ The prototype draws its own few controls from the tokens, because the standard o
 
 | Need | Phone | Tablet on its side |
 |---|---|---|
-| Main navigation: Today, Library, Projects | Three words at the bottom | Three words in the masthead |
-| Add, Settings | Words in the masthead | The same |
+| Main navigation: Today, Library, Projects | Three words at the bottom | Three words on the first line of the page |
+| Add, Settings | Words on the first line of the page | The same |
 | List to item | A new page | The item beside its list |
 | Actions on selected text | A bar of words at the selection | The same |
 | Results of such an action | Sheet from the bottom | Beside the text |
 | Help | One level at a time in a sheet; in the reader, a numbered list | A dialog; in the reader, beside the text |
-| A choice of a few | Words, the chosen one on a green rule | The same |
+| A choice of a few | Words, the chosen one on a green line; many answers fold into one word that opens them | Words, the chosen one on a green line |
 | Reading settings | Sheet | Beside the text |
 
-A tablet held upright has the masthead of the tablet and the sheets of the phone.
+A tablet held upright has the first line of the tablet and the sheets of the phone.
 
-**Emphasis.** One filled button on a page: Start review on Today, Submit on a card, Run claim check in a draft. A second action has an outline. A quiet one is an underlined word.
+**Emphasis.** One filled button on a page: Start review on Today, Submit on a card, Run claim check in a draft. A second action is a bold underlined word, a quiet one an underlined word.
 
 **On Android** these have to be built in Compose or set on standard components without their shapes and colours. The first plan's promise that the build needs no custom widgets no longer holds.
 
@@ -193,17 +196,19 @@ A tablet held upright has the masthead of the tablet and the sheets of the phone
 
 ### Motion
 
-Three fixed motions, and nothing else moves:
+Four motions, and nothing else moves:
 
-1. **Position.** An item that changes place travels along its column.
-2. **Level.** What is opened unfolds from the control that opened it, and folds back.
-3. **State.** A rule is drawn under what changed.
+1. **Answer.** A control changes the moment it is pressed, and takes a little time to let go.
+2. **Unfold.** What is opened comes out of the control that was used, and goes back the same way.
+3. **Shift.** An item that changes place travels along its column, and back on Undo.
+4. **Stroke.** A green line is drawn under what has just changed.
 
-- Opening a source goes to the passage and draws the rule under it.
+- Opening a source goes to the passage and draws the line under it.
+- The next card, a tab, a choice and anything done from the keyboard appear without motion.
 - Nothing moves on the reading page while the student is reading. Model output appears beside the text or in a sheet, not over the passage.
 - With the device's "remove animations" setting there is no movement, only short fades.
 
-**Icons.** A control is a word. Icons (Material Symbols, sharp, one weight) stand only where they add something. The mastery glyphs are drawn.
+**Icons.** A control is a word. Icons stand only where they add something. They are drawn in the page, like the mastery glyphs, so none depends on a font.
 
 ### Imagery
 

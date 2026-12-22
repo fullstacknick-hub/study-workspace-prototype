@@ -35,28 +35,34 @@
   // sent by the browser itself (app.js); method says that its fields would not go into the address even then.
   const formPage = (name, title, send, body, rows = '', aside = '') => shell(page('account', topbar({ title: t(title) }), `<div class="listing">${closed() ? `<div class="formside">${notice()}<div class="exits"><button class="btn filled" data-act="look-around">${t('acc.guestGo')}</button></div></div>` : `<div class="withside formside"><div><form class="form" method="post" data-submit="${name}" novalidate aria-busy="${busy()}">${body}
         ${S.ui.failed ? `<p class="failed" id="acc-failed" role="alert" tabindex="-1">${t(S.ui.failed)}</p>` : ''}
-        <div class="exits"><button class="btn filled" data-act="${name}"${busy() ? ' aria-disabled="true"' : ''}>${t(busy() ? send[1] : send[0])}</button></div></form>${rows}</div>
+        <div class="exits"><button class="btn filled" data-act="${name}"${busy() ? ' aria-disabled="true" aria-busy="true"' : ''}>${t(send)}</button></div></form>${rows}</div>
       <aside><h2 class="sect">${t('acc.about')}</h2><p>${t('acc.demo')}</p>${aside}</aside></div>`}</div>`));
 
   // ---------- pages ----------
   const worked = () => S.user.guest && Store.touched(S.data, APP_DATA);
   function signIn() {
-    return formPage('sign-in', 'acc.signIn', ['acc.signIn', 'acc.signingIn'], email('in-email', 'username') + password('in-password', 'current-password'),
+    return formPage('sign-in', 'acc.signIn', 'acc.signIn', email('in-email', 'username') + password('in-password', 'current-password'),
       `<div class="rows"><button class="setrow" data-act="go" data-to="signup"><span class="body"><span class="t-bl">${t('acc.needOne')}</span></span></button>${missing('acc-forgot', 'acc.forgot')}</div>`,
       worked() ? `<p>${t('acc.guestStays')}</p>` : '');
   }
   function signUp() {
     const take = worked() ? `<label class="setrow take"><span class="body"><span class="t-bl">${t('acc.take')}</span><span>${t('acc.takeSub')}</span></span><input type="checkbox" class="sw" data-change="form" data-k="take" ${F('take', true) ? 'checked' : ''}${busy() ? ' disabled' : ''}></label>` : '';
-    return formPage('sign-up', 'acc.signUp', ['acc.signUp', 'acc.signingUp'],
+    return formPage('sign-up', 'acc.signUp', 'acc.signUp',
       field('up-name', 'acc.name', `type="text" name="name" autocomplete="name" maxlength="40" ${typed('name')}`) + email('up-email', 'email') + password('up-password', 'new-password', t('acc.passwordHint')) + take,
       `<div class="rows"><button class="setrow" data-act="go" data-to="signin"><span class="body"><span class="t-bl">${t('acc.haveOne')}</span></span></button></div>`);
   }
-  // Set like the front page: looking around is the lead, the two forms stand beside it.
+  // What the app is for, in the size of the first question on Today, and the two ways to begin. The account
+  // comes after them: nobody needs one.
+  const way = (part, i) => t('acc.' + part + i);
   function welcome() {
     const story = (to, title, text) => `<li>${entry(to, title, 'row', `<span class="twin"><span class="head">${t(title)}</span>${closed() ? NA() : ''}</span><span class="facts">${t(text)}</span>`)}</li>`;
-    const head = `<header class="mast"><div class="who"><h1 class="name" tabindex="-1">${t('common.start')}</h1></div></header>`;
-    return shell(page('welcome', head, `<div class="front welcome"><ul class="due"><li class="lead"><h2 class="head">${words(t('acc.lead'))}</h2>${closed() ? '' : `<p>${t(worked() ? 'acc.leadGuest' : 'acc.leadText')}</p>`}<button class="btn filled" data-act="look-around">${t('acc.look')}</button></li>
-      ${story('signup', 'acc.signUp', 'acc.signUpText')}${story('signin', 'acc.signIn', 'acc.signInText')}</ul><div class="done">${notice()}${closed() ? '' : `<h2 class="sect">${t('acc.what')}</h2><ul>${[1, 2, 3].map((n) => `<li class="row"><span class="head">${t('acc.what' + n)}</span><span class="facts">${t(`acc.what${n}Text`)}</span></li>`).join('')}</ul>`}</div></div>`));
+    const head = `<header class="mast"><div class="who"><h1 class="name" tabindex="-1">${t('common.start')}</h1></div></header>`, { own } = S.data;
+    // Who has just signed out finds the way back in before the rest.
+    const account = group(t('acc.title'), '', `<ul>${story('signup', 'acc.signUp', 'acc.signUpText')}${story('signin', 'acc.signIn', 'acc.signInText')}</ul>${notice()}`);
+    return shell(page('welcome', head, `<div class="welcome listing"><section class="lead"><h2 class="head">${words(t('acc.lead'))}</h2><p>${t(closed() ? 'acc.leadClosed' : own ? 'own.goOn' : worked() ? 'acc.leadGuest' : 'acc.leadText')}</p>
+      <div class="exits"><button class="btn filled" data-act="look-around">${t(own || worked() ? 'acc.guestGo' : 'acc.look')}</button>${own ? '' : `<button class="btn outlined" data-act="own-start">${t('own.title')}</button>`}</div></section>
+      ${S.route.left ? account : ''}<h2 class="vh">${t('acc.what')}</h2><ol class="can">${[1, 2, 3, 4].map((i) => `<li><b>${way('step', i)}</b><p>${i < 3 ? `<q>${way('show', i)}</q>` : way('show', i)}</p></li>`).join('')}</ol>
+      ${S.route.left ? '' : account}</div>`));
   }
   // The first part of Settings.
   function settings() {
@@ -100,12 +106,20 @@
     const r = await Auth.repo[call]();
     if (!r.ok) { App.snack(r.error); return; }
     App.enter(r.user, { page });
+    if (page === 'welcome') { S.route.left = true; App.render(); }
     if (said) App.snack(said);
+  }
+
+  // Nothing is replaced before it is clear who goes on.
+  async function beginOwn() {
+    if (S.user.guest) { const r = await Auth.repo.guest(); if (!r.ok) { App.snack(r.error); return; } }
+    App.startOwn();
   }
 
   Screens.add({
     routes: { welcome: { view: welcome, bare: true }, signin: { view: signIn, bare: true }, signup: { view: signUp, bare: true } },
-    sheets: Object.fromEntries(['forgot', 'verify'].map((k) => ['acc-' + k, { label: 'acc.' + k, modal: true, view: () => `<div class="result"><h3>${t('acc.' + k)}</h3><p class="t-bl">${t(`acc.${k}Text`)}</p></div>` }])),
+    sheets: Object.assign({ 'own-start': { label: 'own.title', modal: true, own: true, view: () => `<div class="result"><h3>${t('own.q')}</h3><p class="t-bl">${t('own.warn')}</p>${S.user.guest && !closed() ? `<p class="t-bl">${t('own.keep')}</p>` : ''}
+      <div class="exits"><button class="btn text" data-act="close">${t('common.cancel')}</button><button class="btn danger" data-act="do-own-start">${t('own.yes')}</button></div></div>` } }, Object.fromEntries(['forgot', 'verify'].map((k) => ['acc-' + k, { label: 'acc.' + k, modal: true, view: () => `<div class="result"><h3>${t('acc.' + k)}</h3><p class="t-bl">${t(`acc.${k}Text`)}</p></div>` }]))),
     act: {
       'sign-in'() { send('login', { email: 'in-email', password: 'in-password' }, (user) => { App.enter(user); App.snack(S.unreadable ? 'snack.unreadable' : 'snack.signedIn', { name: user.name }); }); },
       'sign-up'() {
@@ -117,6 +131,9 @@
       },
       'sign-out'() { leave('logout', 'welcome', 'snack.signedOut'); },
       'look-around'() { leave('guest', 'today'); },
+      // Own material takes the place of what is there, so where something was done the app asks first.
+      'own-start'() { if (Store.touched(S.data, APP_DATA)) openResult({ kind: 'own-start' }); else beginOwn(); },
+      'do-own-start': beginOwn,
       'acc-closed'() { announce(t(closed())); },
       'acc-forgot'() { openResult({ kind: 'acc-forgot' }); },
       'acc-verify'() { openResult({ kind: 'acc-verify' }); },
@@ -130,5 +147,5 @@
     },
     input: { 'acc-secret': clearErr },
   });
-  window.Account = { settings };
+  window.Account = { settings, missing };
 })();

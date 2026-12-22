@@ -27,11 +27,23 @@ const pasted = `(S) => {
   if (S.route.name === 'reader') S.route.sourceId = s.id;
   S.ui.revealed = { [a.id]: true, [b.id]: true }; S.ui.pasted = [a.id, b.id]; S.ui.art = s.id;
 }`;
+// Data that begins with the student's own material. With text: one course and a source with that text, open.
+const OWN_TEXT = 'Week 2: supply\n\nThe supply curve shows how much sellers offer at each price. It slopes upwards when a higher price covers the cost of a further unit.\n\n供给曲线说明在每个价格下卖方愿意卖多少。';
+const OWN = (S) => { S.data = Store.empty(APP_DATA); };
+const ownText = (more = '') => `(S) => {
+  S.data = Store.empty(APP_DATA);
+  S.data.courses.push({ id: 'k1', name: 'Labour economics', short: 'Labour', code: 'EC3353', exam: Domain.addDays(Store.today(S.data), 12), written: ['name', 'short'] });
+  S.data.sources.push({ id: 'sx', courseId: 'k1', type: 'text', file: 'paste', title: 'Week 2: supply', detailKey: 'src.ownPaste', pages: 1, language: 'en', outline: [], progress: 0, imported: Store.today(S.data), lastOpened: Store.today(S.data) });
+  ${JSON.stringify(OWN_TEXT.split('\n\n').slice(1))}.forEach((text, i) => S.data.passages.push({ id: 'px' + (i + 1), sourceId: 'sx', anchor: { page: 1, para: i + 1 }, text, kind: 'added', lang: i ? 'zh' : 'en' }));
+  ${more}
+}`;
+const HOSTILE = 'const bad = `"><img src=x onerror="console.error(1)"><h1>${"x".repeat(90)}`; S.data.sources[0].title = bad; S.data.passages[0].text = bad; Object.assign(S.data.courses[0], { name: bad, short: bad.slice(0, 30), code: "<b>" });';
+const READ = `async (S) => { S.data.adding.text = ${JSON.stringify(OWN_TEXT)}; await Adding.take({ text: S.data.adding.text }); }`;
 // Answers a card so that a point is missing, and opens its first source (return-source.js).
 const MISS = `() => { Review.fill(); document.querySelector('[data-act="rv-submit"]').click(); document.querySelector('.srcoffer .btn').click(); }`;
 const VIEWS = [
   ['today', { name: 'today' }],
-  ['today, all reviewed', { name: 'today' }, { data: (S) => { S.data.cards.forEach((c) => { c.due = null; }); S.data.review.c2 = { date: '2026-12-17', page: 'done' }; } }],
+  ['today, all reviewed', { name: 'today' }, { data: (S) => { for (let r; (r = Plan.today(S.data, '2026-12-17')).length;) r.forEach(({ card: c }) => { S.data.review[c.id] = { date: '2026-12-17', page: 'done', text: 'x', tries: 1 }; if (c.state === 'new') { (c.history = c.history || []).push({ date: '2026-12-17', from: 'new', to: 'practicing', event: 'teach-back' }); c.state = 'practicing'; } }); } }],
   ['today, no cards', { name: 'today' }, { data: (S) => { S.data.cards = []; } }],
   ['today, a card from a Chinese note', { name: 'today' }, { data: (S) => { S.data.cards = [{ id: 'cn', courseId: 'econ', text: t('card.passageIDontGet', { q: UI.quote(S.data.passages.find((p) => p.id === 'p-n1').text.slice(0, 14)) }), anchors: ['p-n1'], state: 'confused', due: '2026-12-17', ladderKey: 'line', history: [] }]; } }],
   ['card beside today', { name: 'today', cardId: 'c2' }],
@@ -41,7 +53,7 @@ const VIEWS = [
   ['card, a contradiction', { name: 'card', cardId: 'c2', from: 'library' }, { data: (S) => { S.data.review.c2 = { date: '2026-12-17', page: 'ask', helped: false, tries: 0, text: 'Demand is inelastic because elasticity is greater than 1.' }; }, then: () => document.querySelector('[data-act="rv-submit"]').click() }],
   ['card, not remembered', { name: 'card', cardId: 'c2', from: 'library' }, { then: () => document.querySelector('[data-act="rv-forgot"]').click() }],
   ['card, follow-up', { name: 'card', cardId: 'c3', from: 'library' }, { data: (S) => { S.data.review.c3 = { date: '2026-12-17', page: 'follow', mode: 'teach', text: 'x', fu: '', tries: 1 }; } }],
-  ['card, passed', { name: 'card', cardId: 'c7', from: 'library' }, { data: (S) => { S.data.review.c7 = { date: '2026-12-17', page: 'done', mode: 'teach', text: 'x', fu: 'y', tries: 1, passed: true }; } }],
+  ['card, passed', { name: 'card', cardId: 'c7', from: 'library' }, { data: (S) => { S.data.review.c7 = { date: '2026-12-17', page: 'done', mode: 'teach', text: 'It is the percentage change in quantity divided by the percentage change in price.', fu: 'It would fall.', tries: 1, passed: true }; Object.assign(S.data.cards.find((c) => c.id === 'c7'), { state: 'explained', due: '2026-12-18' }); } }],
   ['card, almost', { name: 'card', cardId: 'c3', from: 'library' }, { data: (S) => { S.data.review.c3 = { date: '2026-12-17', page: 'done', mode: 'teach', text: 'x', fu: 'My answer', tries: 1, passed: false }; } }],
   ['card, a second check on one day', { name: 'card', cardId: 'c2', from: 'library' }, { data: (S) => { S.data.cards[1].reviews = [{ date: '2026-12-17', rating: 3, state: 'explained', event: 'check' }]; S.data.review.c2 = { date: '2026-12-17', page: 'ask', helped: false, tries: 0, text: SAMPLES.c2[I18n.lang].check[1] }; }, then: () => document.querySelector('[data-act="rv-submit"]').click() }],
   ['card, no key points', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.cards[0].ladderKey = null; S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'teach', text: 'My answer', result: null, tries: 1 }; } }],
@@ -60,13 +72,34 @@ const VIEWS = [
   ['reader, the notes translated', { name: 'reader', sourceId: 's-n1' }, { data: (S) => { S.reading.view = 'both'; S.data.translatedPages['s-n1'] = [1]; } }],
   ['reader, no text', CH5, { data: (S) => { S.data.passages = S.data.passages.filter((p) => p.sourceId !== 's-ch5'); } }],
   ['reader, largest text', CH5, { data: (S) => { S.reading.size = 28; S.ui.revealed = { p1: true }; } }],
-  ['answer', { name: 'ask' }],
-  ['answer, a source is gone', { name: 'ask' }, { data: (S) => { S.data.passages = S.data.passages.filter((p) => !S.data.ai.ask.answer[0].anchors.includes(p.id)); } }],
+  ['library, found', { name: 'library', q: 'elastic', all: ['terms'] }],
+  ['library, found in Chinese', { name: 'library', q: '香烟税' }],
+  ['library, nothing found', { name: 'library', q: 'photosynthesis', course: 'econ' }],
+  ['ask, no question yet', { name: 'ask' }],
+  ['ask, an empty question', { name: 'ask' }, { then: () => document.querySelector('[data-act="ask-go"]').click() }],
+  ['ask, the question is changed', { name: 'ask', q: 'What is a tax?', typed: 'What is a tax on cigarettes?' }],
+  ['ask, passages and no answer', { name: 'ask', q: 'Why do smokers not react much to a cigarette tax?' }],
+  ['ask, in Chinese', { name: 'ask', q: '为什么香烟税的收入会越来越少？', course: 'econ' }],
+  ['ask, nothing found', { name: 'ask', q: 'What is photosynthesis?' }],
+  ['ask, a card has the question', { name: 'ask', q: 'x' }, { data: (S) => { S.route.q = S.data.cards[1].text; } }],
+  ['ask, a course is never sent', { name: 'ask', q: 'x' }, { data: (S) => { S.route.q = S.data.ai.ask.q; S.data.courses[0].neverSend = true; } }],
+  ['sheet: a passage for the card', { name: 'ask', q: 'What is a tax?' }, { then: sheet({ kind: 'card-passage', ids: ['p7', 'p-ps3'], use: 'save' }) }],
+  ['problem', { name: 'problem' }],
+  ['problem, found', { name: 'problem' }, { data: (S) => { S.data.drafts.problem = { now: { problem: 'A theatre raises its ticket price from $20 to $25 and sales fall from 500 to 400. Use the midpoint method. Is demand elastic?' }, was: {} }; } }],
+  ['problem, in Chinese', { name: 'problem' }, { data: (S) => { S.data.drafts.problem = { now: { problem: '某咖啡店把价格从 20 元提高到 25 元，销量从 300 杯降到 240 杯。用中点法求需求价格弹性。' }, was: {} }; } }],
+  ['problem, nothing found', { name: 'problem' }, { data: (S) => { S.data.drafts.problem = { now: { problem: 'Balance the equation of photosynthesis.' }, was: {} }; } }],
+  ['problem, a card was made', { name: 'problem', made: 'c2' }],
+  ['answer', { name: 'ask', q: 'x' }, { data: (S) => { S.route.q = Content.local(S.data.ai.ask.q); } }],
+  ['answer, a source is gone', { name: 'ask', q: 'x' }, { data: (S) => { S.route.q = Content.local(S.data.ai.ask.q); S.data.passages = S.data.passages.filter((p) => !S.data.ai.ask.answer[0].anchors.includes(p.id)); } }],
   ['progress', { name: 'progress' }],
   ['progress, the day was taken back', { name: 'progress' }, { data: (S) => { S.data.cards[0].history.push({ date: '2026-12-22', from: 'practicing', to: 'confused' }); } }],
   ['projects', { name: 'projects' }],
   ['project, draft', { name: 'project', projectId: 'pr1', tab: 'draft' }],
   ['project, claims checked', { name: 'project', projectId: 'pr1', tab: 'draft' }, { data: (S) => { S.data.projects[0].checked = true; } }],
+  ['project, a source the student attached', { name: 'project', projectId: 'pr1', tab: 'draft' }, { data: (S) => { const p = S.data.projects[0]; p.checked = true; p.draft.flatMap((d) => d.claims || []).filter((c) => ['none', 'partly'].includes(c.status)).forEach((c) => { c.evidence = [...c.evidence, 'p7']; c.mine = ['p7']; if (c.status === 'none') c.status = 'attached'; }); } }],
+  ['sheet: a discussion', { name: 'project', projectId: 'pr1', tab: 'board' }, { then: sheet({ kind: 'talk' }) }],
+  ['sheet: evidence for a question', { name: 'project', projectId: 'pr1', tab: 'board' }, { then: sheet({ kind: 'question-sources', q: 'q2' }) }],
+  ['sheet: sources for a sentence', { name: 'project', projectId: 'pr1', tab: 'draft' }, { data: (S) => { S.data.projects[0].checked = true; }, then: (S) => { const d = S.data.projects[0].draft.find((x) => (x.claims || []).some((c) => c.status === 'none')); Screens.kit.openResult({ kind: 'claim-sources', d: d.id, i: d.claims.findIndex((c) => c.status === 'none') }); } }],
   ['project, board', { name: 'project', projectId: 'pr1', tab: 'board' }],
   ['project, members', { name: 'project', projectId: 'pr1', tab: 'members' }],
   ['project, tasks', { name: 'project', projectId: 'pr1', tab: 'tasks' }],
@@ -86,7 +119,9 @@ const VIEWS = [
   ['task, returned without a comment', { name: 'task', projectId: 'pr1', taskId: 'k4' }, { then: () => document.querySelector('[data-type="return"]').click() }],
   ['task, returned', { name: 'task', projectId: 'pr1', taskId: 'k5' }],
   ['task, approved', { name: 'task', projectId: 'pr1', taskId: 'k6' }],
+  ['task, approved, a card of the student', { name: 'task', projectId: 'pr1', taskId: 'k5' }, { data: (S) => { const x = S.data.projects[0].tasks.find((y) => y.id === 'k5'); x.state = 'approved'; x.items = [{ type: 'card', id: 'c2' }, { type: 'card', id: 'c5' }]; } }],
   ['task, its work is gone', { name: 'task', projectId: 'pr1', taskId: 'k5' }, { data: (S) => { S.data.cards = S.data.cards.filter((c) => c.id !== 'c5'); } }],
+  ['card, missed on three days', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { ['2026-12-14', '2026-12-15', '2026-12-17'].forEach((date) => S.data.sessions.push({ card: 'c1', event: 'self-assess', pass: false, date })); Object.assign(S.data.cards[0], { ownPoints: ['A point of my own'] }); S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'teach', self: 'notYet', text: 'My answer', helped: false, tries: 1 }; } }],
   ['task, gone', { name: 'task', projectId: 'pr1', taskId: 'x' }],
   ['sheet: create task', { name: 'project', projectId: 'pr1', tab: 'tasks' }, { then: () => { Screens.kit.openResult({ kind: 'new-task', projectId: 'pr1' }); document.querySelector('[data-act="add-task"]').click(); } }],
   ['sheet: assign', { name: 'task', projectId: 'pr1', taskId: 'k1' }, { then: sheet({ kind: 'assign-task' }) }],
@@ -117,7 +152,31 @@ const VIEWS = [
   ['fonts, a passage', { name: 'fonttest' }, { then: () => document.querySelector('[data-act="ft-start"]').click() }],
   ['fonts, a question', { name: 'fonttest' }, { then: () => { document.querySelector('[data-act="ft-start"]').click(); document.querySelector('[data-act="ft-done"]').click(); } }],
   ['fonts, the result', { name: 'fonttest' }, { then: (S) => { document.querySelector('[data-act="ft-start"]').click(); for (let i = 0; i < 8; i++) { S.ui.ft.t0 -= 2e4; document.querySelector('[data-act="ft-done"]').click(); document.querySelector('[data-act="ft-answer"]').click(); } } }],
-  ['sheet: add', { name: 'today' }, { then: sheet({ kind: 'capture-menu' }) }],
+  // Own material and courses (stage 7)
+  ['add', { name: 'add' }],
+  ['add, a file that cannot be read', { name: 'add' }, { then: () => Adding.take(new File(['x'], 'Lecture 4.key')) }],
+  ['add, nothing pasted', { name: 'add' }, { then: () => document.querySelector('[data-act="add-next"]').click() }],
+  ['add, at work', { name: 'add' }, { then: () => { const f = new File(['x'], 'Lecture 4.pdf'); f.arrayBuffer = () => new Promise(() => {}); Adding.take(f); } }],
+  ['add-check, what was read', { name: 'add' }, { then: READ }],
+  ['add-check, without a course', { name: 'add' }, { data: OWN, then: `async (S) => { await (${READ})(S); document.querySelector('[data-act="do-add"]').click(); }` }],
+  ['add-check, after a reload', { name: 'add-check' }],
+  ['sheet: a way to add that is not available', { name: 'add' }, { then: sheet({ kind: 'cap-none', what: 'photo' }) }],
+  ['course, a new one', { name: 'course' }, { then: () => document.querySelector('[data-act="course-save"]').click() }],
+  ['course, to change', { name: 'course', courseId: 'econ' }],
+  ['sheet: a course with something in it', { name: 'course', courseId: 'econ' }, { then: sheet({ kind: 'course-full' }) }],
+  ['sheet: start with own material', { name: 'settings' }, { then: sheet({ kind: 'own-start' }) }],
+  ...[['today'], ['library'], ['library', { tab: 'cards' }], ['library', { tab: 'glossary' }], ['library', { tab: 'notes' }], ['projects'], ['progress'], ['graph'], ['graph', { list: true }], ['settings'], ['welcome'], ['articles']]
+    .map(([name, more = {}]) => ['empty, ' + [name, ...Object.values(more)].join(' '), { name, ...more }, { data: OWN }]),
+  ['own, a course without sources', { name: 'library' }, { data: ownText('S.data.sources = []; S.data.passages = [];') }],
+  ['own, hostile names, library', { name: 'library' }, { data: ownText(HOSTILE) }],
+  ['own, hostile names, reader', { name: 'reader', sourceId: 'sx' }, { data: ownText(HOSTILE) }],
+  ['own, hostile names, course', { name: 'course', courseId: 'k1' }, { data: ownText(HOSTILE), then: sheet({ kind: 'course-full' }) }],
+  ['own, library', { name: 'library' }, { data: ownText() }],
+  ['own, reader', { name: 'reader', sourceId: 'sx' }, { data: ownText('S.reading.view = "both"; S.ui.revealed = { px1: true }; ArticleSource.translate(S.data, "px2", "The supply curve says how much sellers want to sell at each price.");') }],
+  ['own, about a source', { name: 'source', sourceId: 'sx' }, { data: ownText() }],
+  ...['explain', 'breakdown', 'ask', 'calc', 'related'].map((kind) => ['own, result: ' + kind, { name: 'reader', sourceId: 'sx' }, { data: ownText(), then: sheet({ kind, pid: 'px1' }) }]),
+  ['own, result: new term', { name: 'reader', sourceId: 'sx' }, { data: ownText(), then: sheet({ kind: 'addterm', pid: 'px1', text: 'supply curve' }) }],
+  ['own, a passage marked', { name: 'reader', sourceId: 'sx' }, { data: ownText(), then: (S) => { S.ui.sel = { pid: 'px1', text: 'supply curve', x: 200, y: 400, y2: 430 }; Screens.act['sel-confused'](); } }],
   ['sheet: about a card', { name: 'card', cardId: 'c2', from: 'library' }, { data: (S) => { S.ui.showHistory = 'c2'; }, then: sheet({ kind: 'about', cardId: 'c2' }) }],
   ['sheet: change state', { name: 'library', tab: 'cards' }, { then: sheet({ kind: 'override', cardId: 'c2', pick: 'retained' }) }],
   ['sheet: hint', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.help.c1 = { date: '2026-12-17', opened: 2, attempt: '', se: '' }; }, then: sheet({ kind: 'hint', cardId: 'c1' }) }],
@@ -173,8 +232,7 @@ const VIEWS = [
   ['reader, a pasted article, both languages', { name: 'reader' }, { data: `(S) => { (${pasted})(S); S.reading.view = 'both'; }` }],
   ['reader, a paragraph that changed its language', { name: 'reader' }, { data: `(S) => { (${pasted})(S); ArticleSource.change(S.data, S.ui.pasted[0], '学生后来换成了中文。'); }` }],
   ['sheet: paragraph, empty', { name: 'reader' }, { data: pasted, then: (S) => { Screens.kit.openResult({ kind: 'change-pasted', para: S.ui.pasted[0] }); document.getElementById('cp').value = ''; document.querySelector('[data-act="save-pasted"]').click(); } }],
-  ['sheet: delete a paragraph', { name: 'reader' }, { data: pasted, then: (S) => Screens.kit.openResult({ kind: 'delete-pasted', para: S.ui.pasted[0] }) }],
-  ['sheet: delete a paragraph without a translation', { name: 'reader' }, { data: pasted, then: (S) => Screens.kit.openResult({ kind: 'delete-pasted', para: S.ui.pasted[1] }) }],
+  ['reader, a paragraph was deleted', { name: 'reader' }, { data: pasted, then: (S) => Screens.act['delete-pasted']({ dataset: { p: S.ui.pasted[0] } }) }],
   ['sheet: own translation', { name: 'reader' }, { data: pasted, then: (S) => Screens.kit.openResult({ kind: 'own-translation', para: S.ui.pasted[1] }) }],
   ['term, from a deleted paragraph', { name: 'library', tab: 'glossary' }, { data: (S) => { S.data.glossary[0].anchors = ['gone']; S.ui.glossOpen = 'g1'; } }],
   ['card, its paragraph was deleted', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { Object.assign(S.data.cards[0], { ladderKey: null, anchors: ['gone'] }); S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'teach', text: 'My answer', result: null, self: null, tries: 1 }; } }],
@@ -203,7 +261,7 @@ const VIEWS = [
   ['sheet: discard the changes', { name: 'edit', ref: 'n:n-tax' }, { then: sheet({ kind: 'edit-drop' }) }],
   ['sheet: a name that several have', { name: 'note', noteId: 'n-tax' }, { data: (S) => { S.data.notes.push({ id: 'ny', title: 'elastic', text: '', courseId: null, passageId: null }); }, then: sheet({ kind: 'link-miss', from: 'n:n-tax', raw: '[[elastic]]', name: 'elastic', why: 'many' }) }],
   ['sheet: a name nothing has', { name: 'note', noteId: 'n-tax' }, { then: sheet({ kind: 'link-miss', from: 'n:n-tax', raw: '[[x]]', name: 'Income effect', why: 'none' }) }],
-  ['sheet: delete a card', { name: 'edit', ref: 'c:c1' }, { then: sheet({ kind: 'delete', key: 'c:c1' }) }],
+  ['library, a card was deleted', { name: 'library', tab: 'cards' }, { then: () => Screens.act.delete({ dataset: { ref: 'c:c1' } }) }],
   // The graph
   ['graph', { name: 'graph' }, { data: (S) => { S.data.cards[2].note = '[[g:g4]] [[c:c1]]'; } }],
   ['graph, an item', { name: 'graph', pick: 'c:c3' }, { data: (S) => { S.data.cards[2].note = '[[g:g4]] [[c:c1]]'; S.data.graph.moved = { 'g:g4': [40, 40] }; } }],
@@ -226,14 +284,16 @@ async function show(route, reading, data, then) {
   Object.assign(S.reading, { size: 17, view: null, preset: 'auto', fontLatin: 'Literata', fontCjk: 'Noto Sans SC' }, reading);
   if (data) data(S);
   App.render({ harness: true });
-  if (then) then(S);
+  if (then) await then(S);
   const frame = () => new Promise(requestAnimationFrame);
   await frame(); await frame();
   document.getAnimations().forEach((a) => a.finish());
   await frame();
 }
 
-async function run({ only = '', shots = '', each }) {
+// taken: the numbers of the checks that another browser beside this one has begun. Each takes the next free one.
+async function run({ only = '', shots = '', each, taken = new Set() }) {
+  let number = 0;
   const site = await B.serve(), chrome = await B.launch();
   let page;
   const E = (...args) => page.eval(...args);
@@ -244,7 +304,9 @@ async function run({ only = '', shots = '', each }) {
 
   // One check: a name, then what it does. It starts on fresh data and fails on any error in the page.
   async function check(group, name, fn) {
-    if (!`${group}: ${name}`.includes(only)) return;
+    const n = number++;
+    if (!`${group}: ${name}`.includes(only) || taken.has(n)) return;
+    taken.add(n);
     const r = { group, name, state: 'ok', msg: '' };
     try {
       await reset();
@@ -262,7 +324,7 @@ async function run({ only = '', shots = '', each }) {
     await page.size(1500, 1480);
     await E(() => { App.holdSaves(true); localStorage.clear(); }); // held, so nothing is written back while the page closes
     await page.reload();
-    await E(() => { App.resetData(); return document.fonts.ready.then(() => 1); }); // past the first page of a new device
+    await E(() => App.resetData()); await E(FONTS); // past the first page of a new device
     page.dialogs.length = 0;
   }
   const press = (...data) => E((list) => list.forEach(([k, v]) => document.querySelector(`#hbar [data-${k}="${v}"]`).click()), data);
@@ -308,7 +370,7 @@ async function run({ only = '', shots = '', each }) {
     await check('views', 'signature.html, in both languages', async () => {
       try {
         await page.goto(site.url + 'signature.html');
-        await E(() => document.fonts.ready.then(() => 1));
+        await E(FONTS);
         for (const lang of LANGS) {
           await page.click(`[data-set="lang"][data-v="${lang}"]`); await page.click('[data-set="motion"][data-v="reduced"]');
           const found = await E(`(${scan})()`);
@@ -323,7 +385,12 @@ async function run({ only = '', shots = '', each }) {
     await require('./journeys-7')(J);
     await require('./journeys-5')(J);
     await require('./journeys-5-graph')(J);
+    await require('./journeys-8')(J);
+    await require('./journeys-9')(J);
+    await require('./journeys-10')(J);
+    await require('./journeys-11')(J);
   } finally { await chrome.close(); site.close(); }
 }
 
-module.exports = { run };
+module.exports = { run };// The page shows before its fonts are there; what is measured is the page with them, where they can be had.
+const FONTS = `Promise.race([Promise.all(['700 20px "Source Serif 4"', '400 16px "Source Sans 3"', '700 16px "Source Sans 3"', '400 17px Literata'].map((f) => document.fonts.load(f).catch(() => 0))).then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 4000))]).then(() => 1)`;

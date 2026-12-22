@@ -1,23 +1,31 @@
 /*
- * Design tokens: colour, type, space. The look is Broadsheet (docs/SIGNATURE_SHEET.md).
+ * Design tokens: colour, type, space. The look is the annotated page (docs/SIGNATURE_SHEET.md).
  *
- * Structure is made of rules and white space, so the palette is paper, ink, two rule weights and
- * one green. The green marks three things only: the current section, the main action, and marks of
- * progress or state. Error and caution have a colour of their own and are always worded too.
+ * A page has two parts. The text column holds only what is read or written: a question, a passage,
+ * the student's own words. The margin beside it says why today, from where, how far. Place says who
+ * is speaking, so nothing has to be ruled off. On a phone the margin folds into one line above the text.
+ *
+ * Two voices: the serif is for what is read or answered, the sans is the app speaking.
+ * One green, for the current place or choice, the main action, and a change that just happened.
  * Durations and curves are in motion.css; the colours of the reading page are in reading.css.
  */
 :root {
   /* Spacing: a 4 px step */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s12: 48px;
 
   /* Spacing roles. Components use these, not raw steps, so one change moves every screen. */
   --m: 32px;             /* page margin */
-  --pane-pad: 24px;      /* the space on each side of a column rule; dialog inner padding */
+  --side: 176px;         /* the margin column with the notes, and the space to the text */
+  --side-gap: 32px;
+  --pane-pad: 32px;      /* the space between two columns; dialog inner padding */
   --gap-stack: 8px;      /* heading to its content; items inside one group */
-  --lead-w: 39%;         /* the list column beside an open page */
+  --row: 14px;           /* above and below a row: between two rows there is twice as much */
+  --part-above: 26px; --part-below: 20px;   /* around the line that opens a part of a page */
+  --lead-w: 36%;         /* the list column beside an open page */
 
-  /* Rules */
-  --heavy: 4px; --mark: 3px; --hairline: 1px;
+  /* Lines. They mean one of six things: here you are, this just changed, this word can be tapped,
+     write here, the edge of a sheet of paper, and here another part begins (--part-line). Rows are parted by space. */
+  --mark: 3px; --hairline: 1px;
 
   --sheet-max: 720px; --dialog-max: 600px;
 
@@ -36,51 +44,56 @@
 }
 :root, .app {
   --font-ui: var(--font-ui-latin); --font-head: var(--font-head-latin);
-  --lh: 1.5; --lh-head: 1.18;
+  --lh: 1.5; --lh-head: 1.25;
 
-  /* Sizes that change with the width. The jump from a card's headline to the lead's is the idea:
-     one lead, the rest under it. */
-  --t-name: 64px; --t-lead: 38px; --t-title: 32px;
+  /* Sizes that change with the width. Today has three, one for each rank of the schedule. */
+  --t-lead: 40px; --t-second: 24px; --t-title: 30px;
 }
-.app.ui-zh { --font-ui: var(--font-cjk-ui); --font-head: var(--font-cjk-head); --lh: 1.65; --lh-head: 1.3; }
-.app.wc-medium { --t-name: 60px; --t-lead: 36px; }
-.app.wc-compact { --t-name: 46px; --t-lead: 29px; --t-title: 27px; }
-.wc-compact { --m: 20px; }
+.app.ui-zh { --font-ui: var(--font-cjk-ui); --font-head: var(--font-cjk-head); --lh: 1.65; --lh-head: 1.4; }
+.app.wc-medium { --t-lead: 36px; }
+.app.wc-compact { --t-lead: 30px; --t-second: 22px; --t-title: 26px; }
+.wc-medium { --side: 136px; --side-gap: 24px; }
+.wc-compact { --m: 20px; --part-above: 22px; --part-below: 18px; }
 
 /* Type roles: weight, size, line height, family. They are declared beside the variables they use
    (a custom property resolves where it is declared), so one list serves both languages and every
-   width. Headlines are set in the serif. Nothing is smaller than 16 px. */
+   width. Nothing is smaller than 16 px. */
 :root, .app {
-  --type-display-l: 900 var(--t-name)/1.15 var(--font-head);            /* the page's name in the masthead */
-  --type-display-m: 900 var(--t-lead)/var(--lh-head) var(--font-head);  /* the lead headline */
-  --type-headline-l: 900 var(--t-title)/var(--lh-head) var(--font-head); /* the title of an open page */
-  --type-headline-s: 900 24px/var(--lh-head) var(--font-head);          /* the title of a sheet or dialog */
+  /* What is read or answered */
+  --type-lead: 700 var(--t-lead)/var(--lh-head) var(--font-head);        /* the question that comes first */
+  --type-second: 700 var(--t-second)/var(--lh-head) var(--font-head);    /* the questions after it */
+  --type-headline-l: 700 var(--t-title)/var(--lh-head) var(--font-head); /* the title of an open page */
+  --type-headline-s: 700 24px/var(--lh-head) var(--font-head);           /* the title of a sheet or dialog */
   --type-title-l: 700 22px/var(--lh-head) var(--font-head);
-  --type-title-m: 700 20px/var(--lh-head) var(--font-head);             /* a section, a headline in a list */
-  --type-title-s: 700 18px/var(--lh-head) var(--font-head);             /* a small heading, a row */
+  --type-title-m: 700 20px/var(--lh-head) var(--font-head);              /* a question or title in a list */
+  --type-title-s: 700 18px/var(--lh-head) var(--font-head);              /* a small one, a row */
+  /* The app speaking */
+  --type-part: 700 17px/1.4 var(--font-ui);                              /* the name of a part of a page */
+  --type-name: 700 20px/1.4 var(--font-ui);                              /* the page's name on the first line */
   --type-body-l: 400 18px/var(--lh) var(--font-ui);
   --type-body-m: 400 16px/var(--lh) var(--font-ui);
   --type-body-s: 400 16px/var(--lh) var(--font-ui);
-  --type-label-l: 400 17px/1.4 var(--font-ui);                          /* controls */
-  --type-label-m: 400 16px/1.4 var(--font-ui);                          /* facts and states */
-  --type-label-s: 700 16px/1.4 var(--font-ui);
+  --type-label-l: 400 17px/1.4 var(--font-ui);                           /* controls */
+  --type-label-m: 400 16px/1.5 var(--font-ui);                           /* notes in the margin, facts, states */
+  --type-label-s: 700 16px/1.5 var(--font-ui);
 }
 
 .scheme-light {
   color-scheme: light;
-  --surface: #ffffff; --on-surface: #151716;      /* all text is ink: there is no grey for text */
-  --outline: #6a716c;                             /* the edge of a control, 5:1 */
-  --outline-variant: #bfc4c0;                     /* hairlines between columns and items */
+  --surface: #f9fbf9; --on-surface: #15201a;      /* all text is ink: there is no grey for text */
+  --outline: #66706a;                             /* "write here", a hover: 5:1 */
+  --outline-variant: #c6cec8;                     /* the edge of a sheet on the same paper, the line that opens a part */
   --primary: #0b5239; --primary-press: #083d2a; --on-primary: #ffffff;
   --error: #a3241b; --caution: #7a4a00;
-  --scrim: rgb(0 0 0 / .4);
+  --scrim: rgb(10 20 14 / .4);
 }
 .scheme-dark {
   color-scheme: dark;
-  --surface: #121413; --on-surface: #e4e7e3;
-  --outline: #8b938d;
-  --outline-variant: #424844;
+  --surface: #111513; --on-surface: #dfe5e0;
+  --outline: #8b958e;
+  --outline-variant: #3d4640;
   --primary: #86c9a6; --primary-press: #a3d8bc; --on-primary: #0d1c14;
   --error: #f2a79c; --caution: #e2b45c;
   --scrim: rgb(0 0 0 / .6);
 }
+:is(.scheme-light, .scheme-dark) { --part-line: var(--hairline) solid var(--outline-variant); }   /* here, because a custom property resolves where it is declared */

@@ -1,24 +1,29 @@
 /*
- * Three motions. Nothing else in the app moves; everything else appears at once. Every duration
- * and curve of the app is in this file. js/motion.js plays the first two from these tokens.
+ * Four motions. Nothing else in the app moves; everything else appears at once. Every duration and
+ * curve of the app is in this file. js/motion.js plays the second and the third from these tokens.
  *
- * 1. Position: an item that changes place travels along its column to the new place and stops.
- * 2. Level: a page, pane, sheet or menu unfolds out of the control that opened it and folds back
- *    into that place when it closes. Its text stands still, as print does.
- * 3. State: a rule is drawn under what changed, left to right.
+ * 1. Answer: a control changes the moment it is pressed, and takes a little time to let go.
+ * 2. Unfold: a page, pane, sheet or menu opens out of the control that was used and goes back the
+ *    same way, also from the middle. Its text stands still, as print does; the edge of the paper moves.
+ * 3. Shift: an item that changes place travels along its column, and back again on Undo.
+ * 4. Stroke: a green line is drawn under what has just changed.
  *
- * Reduced motion (#screen.rm, set by app.js): no travel, no unfolding, no drawing. A level fades.
+ * The next card, a tab, a choice and anything done from the keyboard appear without motion.
+ * Reduced motion (#screen.rm, set by app.js): a new page or sheet fades in on paper of its own, for a
+ * moment. No unfolding, no travel, no drawing, and never two pages through each other.
  */
 .screen {
+  --press-d: 120ms;
+  --level-in-d: 300ms;  --level-in-e: cubic-bezier(.23, 1, .32, 1);
+  --level-out-d: 200ms; --level-out-e: cubic-bezier(.23, 1, .32, 1);
   --position-d: 320ms;  --position-e: cubic-bezier(.3, 0, .1, 1);
-  --level-in-d: 340ms;  --level-in-e: cubic-bezier(.3, 0, .1, 1);
-  --level-out-d: 240ms; --level-out-e: cubic-bezier(.4, 0, .4, 1);
-  --state-d: 280ms;     --state-e: cubic-bezier(.3, 0, .2, 1);
-  --press-d: 90ms;
+  --state-d: 360ms;     --state-e: cubic-bezier(.23, 1, .32, 1);
 }
-.screen.rm { --level-in-d: 120ms; --level-in-e: linear; --level-out-d: 120ms; --level-out-e: linear; --press-d: 0ms; }
+.screen.rm { --press-d: 0ms; --level-in-d: 120ms; --level-in-e: linear; }
+/* A switch between light and dark, or of the language, is no motion (app.js). */
+.screen.still, .screen.still * { transition: none !important; }
 
-/* The rule under a change stays until the next render. */
+/* The line under a change stays until the next render. */
 @keyframes state { from { transform: scaleX(0); } }
 .changed, .rs .para.flash { position: relative; }
 .changed::after, .rs .para.flash::after {
@@ -34,3 +39,5 @@
 .m-ghost.page > .appbody { display: flex; width: 100%; height: 100%; }
 .m-ghost.under { z-index: 0; }
 .m-ghost.over { z-index: 2; }
+/* The edge of the paper that is opening or closing */
+.m-edge { position: absolute; border: var(--hairline) solid var(--on-surface); pointer-events: none; }

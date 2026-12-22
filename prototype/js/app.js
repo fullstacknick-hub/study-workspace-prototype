@@ -27,7 +27,7 @@
 
   const S = window.S = {
     dev: saved.dev || 'phone',
-    theme: saved.theme || 'light',
+    theme: saved.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), // the system's, until one is chosen
     lang: saved.lang === 'zh' ? 'zh' : 'en', // UI language. Sources, their titles and drafts stay as written
     reading: Object.assign({
       preset: 'auto',           // auto = light by day, dark when the system is dark
@@ -169,10 +169,10 @@
   }
 
   // Scroll positions survive renders for every [data-keep-scroll] element with the same key.
-  const keepScroll = (scope) => [...scope.querySelectorAll('[data-keep-scroll]')].map((el) => [el.dataset.keepScroll, el.scrollTop]);
-  const restoreScroll = (scope, list) => list.forEach(([k, top]) => {
+  const keepScroll = (scope) => [...scope.querySelectorAll('[data-keep-scroll]')].map((el) => [el.dataset.keepScroll, el.scrollTop, el.scrollLeft]);
+  const restoreScroll = (scope, list) => list.forEach(([k, top, left = 0]) => {
     const el = scope.querySelector(`[data-keep-scroll="${CSS.escape(k)}"]`);
-    if (el) el.scrollTop = top;
+    if (el) { el.scrollTop = top; el.scrollLeft = left; }
   });
 
   // What is typed into a password field is nowhere but in the field: never in S, never in the markup.
@@ -325,12 +325,16 @@
 
   // ---------- render ----------
   let renders = 0;
+  // Another theme, language or size is no motion of the app: colours change at once.
+  function still() { screenEl.classList.add('still'); requestAnimationFrame(() => requestAnimationFrame(() => screenEl.classList.remove('still'))); }
   // opts.nav: 'forward' | 'back' | 'through' (another section) | null; opts.harness: a harness
   // change, no motion. The motion engine unfolds a page or a sheet from ctx.from, the control that
   // was used, and folds a page back into ctx.to, the control that once opened it.
   const opener = () => Focus.lastAct && Focus.lastAct.sel;
   function render(opts = {}) {
     renders += 1;
+    if (opts.harness) still();
+    UI.keep(S.data.glossary.map((g) => g.translation));
     applyLang();
     applyScheme();
     fit();
@@ -338,6 +342,7 @@
     S.wc = widthClass(w);
     S.size = { w, h };
     const nav = opts.nav || null;
+    if (nav && S.snack && S.snack.undo) { S.snack = null; renderSnack(); }
     // A new screen starts at the top; any other render keeps every keyed scroll position.
     // Back and a return to a destination bring the positions saved when the screen was left.
     const scrolls = opts.scrolls || (nav === 'forward' || nav === 'through' ? keepScroll($('overlay') || screenEl) : keepScroll(screenEl));
@@ -346,7 +351,7 @@
     const fresh = skeleton();
     // A new screen has no scroll position to keep: the reader goes back to its place in the text.
     if (fresh && S.route.at) S.ui.viewAnchor = S.route.at;
-    const ctx = { layer: 'app', nav, root: screenEl, harness: !!opts.harness || fresh, from: opener(), to: opts.focus && opts.focus[0] };
+    const ctx = { layer: 'app', nav, root: screenEl, harness: !!opts.harness || fresh, quick: !pointerMode, from: opener(), to: opts.focus && opts.focus[0] };
     motion('before', ctx);
     $('appbody').innerHTML = Screens.render(S);
     $('overlay').innerHTML = Screens.overlay(S);
@@ -367,7 +372,7 @@
     const o = $('overlay');
     if (!o) return;
     renders += 1;
-    const ctx = { layer: 'overlay', nav: null, root: screenEl, from: opener() };
+    const ctx = { layer: 'overlay', nav: null, root: screenEl, quick: !pointerMode, from: opener() };
     const scrolls = keepScroll(o);
     Focus.save();
     motion('before', ctx);
@@ -390,7 +395,7 @@
   // snack, and anything motion.js remembers about the previous values).
   function restart(name) {
     const used = Focus.lastAct && Focus.lastAct.sel;
-    S.route = { name }; S.history = []; S.ui = {}; S.todayOrder = null; navState = {};
+    S.route = { name }; S.history = []; S.ui = {}; S.todayOrder = null; S.pasted = null; navState = {};
     clearTimeout(App._st); S.snack = null;
     const host = $('snackhost'); if (host) host.innerHTML = '';
     Focus.openers = {}; Focus.lastAct = null;
@@ -495,12 +500,22 @@
     focusAfter(...sels) { Focus.next = sels; },
     // text: an i18n key (worded with params), a state-change result { why, reason }, or plain
     // text. Screens.snack words it at render time, so it follows a language switch.
-    snack(text, params) {
+    // undo: offered as a word in the notice, which then waits until the page is left.
+    snack(text, params, undo) {
       const id = ++snackSeq;
-      S.snack = { id, text, params };
+      S.snack = { id, text, params, undo };
       renderSnack();
       clearTimeout(App._st);
+      if (undo) return;
       App._st = setTimeout(() => { if (S.snack && S.snack.id === id) App.closeSnack(); }, 4000);
+    },
+    // A deletion the student can take back, instead of a question before it. change() does it and draws the
+    // page; Undo puts back what it changed and nothing else (Store.undo).
+    undoable(text, params, change, after) {
+      const was = JSON.parse(JSON.stringify(S.data));
+      change();
+      const now = JSON.parse(JSON.stringify(S.data));
+      App.snack(text, params, () => { App.closeSnack(); Store.undo(S.data, was, now); if (after) after(); render(); });
     },
     closeSnack() {
       clearTimeout(App._st);
@@ -540,6 +555,8 @@
       render({ harness: true });
     },
     resetData() { S.data = Store.fresh(APP_DATA); restart('today'); },
+    // The same without the sample course. Ask first where something was done (own-start in account.js).
+    startOwn() { S.data = Store.empty(APP_DATA); restart('add'); },
   };
 
   let turned = null; // the control whose click rendered the page last
@@ -569,6 +586,11 @@
     const f = ev.target.closest('[data-submit]');
     const fn = f && Screens.act[f.dataset.submit];
     if (fn) { Focus.lastAct = Focus.sig(document.activeElement); fn(f, S, ev); }
+  });
+  // The whole field of a date opens its calendar, not only the small sign at its end.
+  screenEl.addEventListener('click', (ev) => {
+    const f = ev.target.closest('input[type="date"]');
+    if (f && f.showPicker) { f.focus(); try { f.showPicker(); } catch { /* not allowed here: the field can still be typed in */ } }
   });
   screenEl.addEventListener('input', (ev) => {
     const el = ev.target.closest('[data-input]');

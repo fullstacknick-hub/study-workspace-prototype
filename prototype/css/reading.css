@@ -4,9 +4,9 @@
  * A preset also answers the app's colour roles, so any component inside .rs takes the page's own
  * colours. The reader and a card page fill the screen, so the bars around them take the preset too.
  */
-.rs, .screen:has(.main > .rs) {
-  --rs-bg: #ffffff; --rs-ink: #151716; --rs-rule: #bfc4c0;
-  --rs-line: #6a716c; --rs-mark: #0b5239; --rs-press: #083d2a; --rs-on-mark: #ffffff;
+.rs, .can, .screen:has(.main > .rs) {
+  --rs-bg: #f9fbf9; --rs-ink: #15201a; --rs-rule: #c6cec8;
+  --rs-line: #66706a; --rs-mark: #0b5239; --rs-press: #083d2a; --rs-on-mark: #ffffff;
   --hl-yellow: #FFF07A; --hl-green: #86C98A; --hl-blue: #CCE4FA; --hl-pink: #F09ABB; /* research 02, item 7: text 8:1 or better, CVD-separated */
 }
 .rs.sepia, .screen:has(.main > .rs.sepia) {
@@ -17,9 +17,9 @@
   --rs-bg: #D3EBCF; --rs-ink: #1F2E22; --rs-rule: #A6C4A2; --rs-line: #55705A;
   --hl-yellow: #F1E58E; --hl-green: #A9D9A4; --hl-blue: #B9D7E8; --hl-pink: #EFC6CF;
 }
-.rs.dark, .screen:has(.main > .rs.dark) {
-  --rs-bg: #121413; --rs-ink: #e4e7e3; --rs-rule: #424844;
-  --rs-line: #8b938d; --rs-mark: #86c9a6; --rs-press: #a3d8bc; --rs-on-mark: #0d1c14;
+.rs.dark, .scheme-dark .can, .screen:has(.main > .rs.dark) {
+  --rs-bg: #111513; --rs-ink: #dfe5e0; --rs-rule: #3d4640;
+  --rs-line: #8b958e; --rs-mark: #86c9a6; --rs-press: #a3d8bc; --rs-on-mark: #0d1c14;
   --hl-yellow: #6A5E22; --hl-green: #1B4026; --hl-blue: #335A80; --hl-pink: #4E2240;
 }
 .screen:has(.main > .rs) { background: var(--rs-bg); color: var(--rs-ink); }
@@ -75,6 +75,30 @@
 .rs mark.p { background: var(--hl-pink); }
 .rs b.def { font-weight: 700; }
 
-/* Confusion marker sits at the start of the paragraph it describes */
-.rs .pmark { display: inline-flex; vertical-align: -3px; margin-right: 4px; }
-.rs .pmark .ic { font-size: 24px; }
+/* The student's marks: an icon in front of the paragraph. With a margin they stand there in words. */
+.rs .para > .marks { user-select: none; -webkit-user-select: none; }
+.rs .para > .marks.own { display: inline; }
+.rs .pmark { display: inline-flex; vertical-align: -3px; line-height: 0; margin-right: 6px; }
+.rs .pmark .ic { font-size: 20px; }
+.rs .pmt { display: none; }
+/* In Chinese the mark stands in the two characters of the indent. */
+.rs .para.zh > .marks.own { display: inline-flex; align-items: center; min-width: 2em; height: 1em; font-size: var(--rs-size); line-height: 0; vertical-align: -.12em; }
+.rs .para.zh > .marks.own + .zt { display: inline; }
+
+/* Wide enough for a margin: the number of the page, the AI label and the student's notes stand in it, so the
+   column holds only the text. A paragraph grows with its notes: two never run into each other. */
+.reader .rs { container: page / inline-size; }
+@container page (min-width: 700px) {
+  .rs .col:is(:not(.sbs), .noted) { --aside: calc(var(--side) + var(--side-gap)); padding-left: var(--aside); }
+  .rs .col:not(.sbs) { max-width: calc(var(--rs-measure) + var(--aside)); margin-inline: 0; }   /* the margin is where it is on every page */
+  .rs .col.noted { max-width: none; }
+  .col:is(:not(.sbs), .noted) > .pg { position: relative; height: 1px; margin-bottom: -1px; }
+  .col:is(:not(.sbs), .noted) > .pg > span { position: absolute; top: 0; left: calc(-1 * var(--aside)); width: var(--side); line-height: calc(var(--rs-size) * var(--rs-lh-latin)); }
+  .col:is(:not(.sbs), .noted) > .pg + .rsh { margin-top: 0; }
+  .col:is(:not(.sbs), .noted) .para:is(:not(.pair > *), .pair > :first-child):has(> .marks) { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); column-gap: var(--side-gap); margin-left: calc(-1 * var(--aside)); }
+  .col:is(:not(.sbs), .noted) .para:is(:not(.pair > *), .pair > :first-child) > .marks { display: grid; gap: 2px; justify-items: start; align-content: start; margin: 0; padding-top: calc((var(--rs-size) * 1.6 - 24px) / 2); font: var(--type-label-m); font-family: var(--font-ui); text-align: left; }
+  .col:is(:not(.sbs), .noted) .pmark { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; margin: 0; line-height: inherit; }
+  .col:is(:not(.sbs), .noted) .pmt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .col:is(:not(.sbs), .noted) .para.zh > .marks.own { height: auto; min-width: 0; }
+  .col:is(:not(.sbs), .noted) .para.zh > .marks.own + .zt { display: block; }
+}

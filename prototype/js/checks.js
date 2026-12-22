@@ -54,10 +54,10 @@
     ['new', 'confused'].forEach((from) => same(go(card(from), { type: 'attempt' }).card.state, 'practicing', from));
     ['practicing', ...earned].forEach((from) => unchanged(from, { type: 'attempt' }));
   });
-  add('learning', 'T4: a passed teach-back explains the card; the first check is 2 days later', () => {
+  add('learning', 'T4: a passed teach-back explains the card; the first check is on the next day', () => {
     learning.forEach((from) => {
       const { card: c } = go(card(from, { checksPassed: 1, step: 3 }), { type: 'teachback', pass: true });
-      same([c.state, c.due, c.step, c.checksPassed, c.reviews.length], ['explained', later(2), 0, 0, 1], from);
+      same([c.state, c.due, c.step, c.checksPassed, c.reviews.length], ['explained', later(1), 0, 0, 1], from);
     });
     earned.forEach((from) => unchanged(from, { type: 'teachback', pass: true }));
   });
@@ -83,11 +83,11 @@
     const { card: c, why } = cycle(go(cycle(card('practicing')).card, { type: 'override', to: 'practicing' }).card);
     same([c.state, c.checksPassed, c.due, why.key], ['explained', 1, later(8), 'checkPassed'], 'the check of the second round');
   });
-  add('learning', 'T7: a retained card stays retained while its checks move apart: 2, 6, 14, 30, 60 days', () => {
+  add('learning', 'T7: a retained card stays retained while its checks move apart: 1, 6, 14, 30, 60 days', () => {
     let c = go(card('practicing'), { type: 'teachback', pass: true }).card, day = D0;
     const gaps = [];
     for (let i = 0; i < 7; i++) { gaps.push(Domain.daysBetween(day, c.due)); day = c.due; c = go(c, { type: 'check', pass: true }, day).card; }
-    same(gaps, [2, 6, 14, 30, 60, 60, 60], 'days between checks');
+    same(gaps, [1, 6, 14, 30, 60, 60, 60], 'days between checks');
     same(c.state, 'retained');
   });
   add('learning', 'T8: a failed check goes back to practising, due tomorrow, and the count starts again', () => earned.forEach((from) => {
@@ -228,6 +228,75 @@
     none(bad, 'broken source links');
   });
 
+  // ---------- the schedule of a day (plan.js) ----------
+  const planned = (cards, more) => ({ courses: [{ id: 'a', exam: null }, { id: 'b', exam: later(20) }, { id: 'c', exam: later(5) }], passages: [{ id: 'p' }], cards, sessions: [], review: {}, ...more });
+  const one = (id, state, more) => ({ id, courseId: 'a', state, due: D0, anchors: ['p'], history: [], ...more });
+  const idsOf = (data, day = D0) => Plan.today(data, day).map((r) => r.card.id);
+  add('schedule', 'Checks come first, then confused, practising and new cards; the nearest exam first, then what waited longest', () => {
+    const d = planned([one('n', 'new'), one('p', 'practicing'), one('f', 'confused'), one('e', 'explained'), one('old', 'explained', { due: later(-3) }), one('b', 'explained', { courseId: 'b' }), one('c', 'retained', { courseId: 'c' }), one('later', 'explained', { due: later(1) })]);
+    same(idsOf(d), ['c', 'b', 'old', 'e', 'f', 'p', 'n'], 'the order');
+    same(Plan.today(d, D0).map((r) => r.tier), [1, 1, 1, 1, 2, 2, 3], 'the ranks');
+  });
+  add('schedule', 'An exam changes the order and the reason, never a date, and is silent when it is far away or over', () => {
+    const at = (day) => { const d = planned([one('x', 'explained', { courseId: 'c', due: later(-40) })]), was = JSON.stringify(d), r = Plan.today(d, day)[0]; same(JSON.stringify(d), was, 'the data'); return r.exam; };
+    same([at(D0), at(later(5)), at(later(6)), at(later(-26))], [{ key: 'exam', p: { n: 5 } }, { key: 'examToday', p: {} }, null, null], 'the exam');
+  });
+  add('schedule', 'At most five new cards a day, counted together with those already started today', () => {
+    const news = Array.from({ length: 9 }, (_, i) => one('n' + i, 'new', { due: null }));
+    same(idsOf(planned(news)).length, 5, 'on a new day');
+    news[0] = one('n0', 'practicing', { due: null, history: [{ date: D0, from: 'new', to: 'practicing', event: 'attempt' }] });
+    same(idsOf(planned(news)), ['n1', 'n2', 'n3', 'n4'], 'after the first');
+    // To save a card is not to start it, on this day or the day before.
+    const saved = (date) => Array.from({ length: 7 }, (_, i) => one('s' + i, 'new', { history: [{ date, from: 'new', to: 'new', event: 'save' }] }));
+    const d = planned(saved(D0)); same([idsOf(d).length, Plan.changes(d, D0), Plan.firstDay(d, D0)], [5, [], D0], 'cards saved today');
+    const e = planned(saved(later(-1))); e.cards[0].history.push({ date: D0, from: 'new', to: 'practicing', event: 'attempt' }); e.cards[0].state = 'practicing'; e.cards[0].due = later(1);
+    same(idsOf(e).length, 4, 'cards saved yesterday, one of them started');
+  });
+  add('schedule', 'A practised card without a date comes back the next day, and an answered card is done for the day', () => {
+    const d = planned([one('x', 'practicing', { due: null, history: [{ date: D0, from: 'new', to: 'practicing', event: 'attempt' }] }), one('y', 'practicing')], { review: { y: { date: D0, page: 'result', tries: 1, result: {} } } });
+    same([idsOf(d), idsOf(d, later(1))], [[], ['y', 'x']], 'today and tomorrow');
+    same(Plan.coming(d, D0).map((x) => [x.date, x.n]), [[later(1), 2]], 'the days ahead');
+    same(Plan.changes(d, D0).map((x) => [x.card.id, x.next]), [['x', later(1)], ['y', later(1)]], 'what the day changed');
+  });
+  add('schedule', 'A card set to “I can explain this” by hand that never had a date is not promised for a day', () => {
+    const d = planned([one('x', 'explained', { due: null })]);
+    same([idsOf(d), Plan.coming(d, D0), Plan.nextDay(d.cards[0], D0)], [[], [], null], 'the card');
+  });
+  add('schedule', 'Every card of Today has a reason in both languages, and no card is without a next day', () => {
+    const d = clone(APP_DATA), bad = [];
+    for (let n = 0; n < 40; n += 1) {
+      const day = later(n), rows = Plan.today(d, day);
+      rows.forEach((r) => [r.reason, r.exam].filter(Boolean).forEach((x) => { if (!I18n.has('due.' + x.key)) bad.push(`${day} ${r.card.id} ${x.key}`); }));
+      d.cards.forEach((c) => { if (!rows.some((r) => r.card === c) && !(Plan.nextDay(c, day) > day)) bad.push(`${day} ${c.id}: no next day`); });
+    }
+    none(bad, 'gaps in the schedule');
+  });
+  add('schedule', 'A passage that was missed on three days is named, until a card on it is explained', () => {
+    const miss = (n) => ({ card: 'x', event: 'check', pass: false, date: later(n) }), d = planned([one('x', 'practicing')], { sessions: [miss(0), miss(0), miss(2)] });
+    same(Plan.stuck(d, d.cards[0]), null, 'two days');
+    d.sessions.push({ card: 'x', event: 'teach-back', keyPoints: '1/3', date: later(4) });
+    same(Plan.stuck(d, d.cards[0]), { passage: 'p', days: 3 }, 'three days');
+    d.cards[0].history.push({ date: later(5), from: 'practicing', to: 'explained' });
+    same(Plan.stuck(d, d.cards[0]), null, 'after it was explained');
+  });
+  add('schedule', 'The day follows the calendar from the day the data was made, never back, and a demo day comes on top', () => {
+    const real = Store.calendar.today, at = (day, d) => { Store.calendar.today = () => day; try { return Store.today(d); } finally { Store.calendar.today = real; } };
+    const d = { start: D0, since: '2030-01-10', dayOffset: 0 };
+    same([at('2030-01-10', d), at('2030-01-12', d), at('2030-01-01', d), at('2030-01-12', { ...d, dayOffset: 3 })], [D0, later(2), D0, later(5)], 'the day');
+  });
+
+  add('schedule', 'a card whose follow-up question was answered is done for the day, one that still waits for it is not', () => {
+    const d = clone(APP_DATA), at = (page, more) => { d.review.c6 = { date: '2026-12-17', page, more, tries: 1, result: { missing: [], covered: [], contradictions: [] } }; return Plan.answered(d, 'c6', '2026-12-17'); };
+    same([at('done', true), at('result', true), at('result', false), at('follow', true)], [true, false, true, false]);
+  });
+  add('saved data', 'Undo after a deletion puts back all of it and nothing else', () => {
+    const d = clone(APP_DATA), was = clone(d);
+    Links.remove(d, { type: 'card', id: 'c1' }); Links.remove(d, { type: 'note', id: d.notes[0].id });
+    const now = clone(d); Store.undo(d, was, now); same(d, was, 'nothing in between');
+    Links.remove(d, { type: 'card', id: 'c1' });
+    const then = clone(d); d.notes.push({ id: 'later', text: 'Written since' }); d.cards[0].note = 'Changed since'; Store.undo(d, was, then);
+    same([d.cards.map((c) => c.id), d.notes.some((n) => n.id === 'later'), d.cards[1].note], [was.cards.map((c) => c.id), true, 'Changed since'], 'what was written in between stays');
+  });
   // ---------- saved data, the day, ids (store.js) ----------
   // What an older version saved, with something of the student's in every collection.
   function oldData() {
@@ -462,20 +531,19 @@
 
   // ---------- words (i18n.js, MICROCOPY.md, content-zh.js) ----------
   // Keys the code puts together at run time, by their start. A new t('some.' + x) needs a row here.
-  const CAPTURE = ['import', 'photo', 'note', 'problem', 'camera'];
   const MADE = {
     'state.': () => STATES, 'flag.': () => ['checkDue', 'sourceChanged', 'setByYou'],
     'help.': () => Domain.LADDER.flatMap((l) => [l.id, l.id + '.desc']), 'role.': () => Domain.LADDER.map((l) => l.id),
     // One sentence for each role label a result can carry (taskText in screens.js)
     'task.': () => Object.keys(I18n.rows).filter((k) => k.startsWith('role.') && k !== 'role.details').map((k) => k.slice(5)),
     'why.': () => ['markConfused', 'markConfusedAt', 'markConfusedPaused', 'attempt', 'tbAssisted', 'tbPass', 'tbFailStill', 'tbFailMoved', 'checkAssisted', 'checkSameDay', 'checkPassed', 'checkFailed', 'checkFailedAny', 'retained', 'retainedAgain', 'override', 'saved', 'tbPassSelf', 'tbFailSelf', 'checkFailedSelf'],
+    'due.': () => ['check', 'checkLate', 'marked', 'markedToday', 'confused', 'failed', 'practice', 'new', 'exam', 'examToday'],
     'caution.': () => ['image', 'low', 'none'], 'rs.': () => ['auto', 'light', 'sepia', 'green', 'dark', 'narrow', 'medium', 'wide'],
-    'claim.': () => ['supported', 'partly', 'none', 'own'], 'board.': () => ['open', 'checking', 'resolved'],
+    'claim.': () => ['supported', 'partly', 'none', 'own', 'attached'], 'board.': () => ['open', 'checking', 'resolved'],
     'set.': () => ['fast', 'strong', 'fastSub', 'strongSub'], 'test.': () => ['v1', 'v2', 'v3', 'v4'],
     'art.': () => ['press', 'academic', 'news'],
-    'acc.': () => ['forgot', 'verify', 'what1', 'what2', 'what3'].flatMap((k) => [k, k + 'Text']),
+    'acc.': () => ['forgot', 'verify'].flatMap((k) => [k, k + 'Text']).concat(['step', 'show'].flatMap((k) => [1, 2, 3, 4].map((i) => k + i))),
     'work.': () => ['submit', 'resubmit', ...Tasks.STATES.map((s) => 'state.' + s), ...['create', ...Object.keys(Tasks.RULES)].map((e) => 'ev.' + e), ...['draft', 'card', 'source'].map((x) => 'type.' + x), ...['submit', 'review', 'card'].map((x) => 'did.' + x)],
-    'cap.': () => CAPTURE.map((k) => k + '.sub'), 'snack.': () => CAPTURE.filter((k) => k !== 'note').map((k) => 'cap.' + k),
   };
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');
   add('words', 'Every string has English and Chinese, with the same placeholders', () => {
@@ -960,5 +1028,31 @@
     c = step(c, { type: 'check', pass: true }, later(3));
     c = step(c, { type: 'check', pass: true }, later(9));
     same(states, ['practicing', 'practicing', 'explained', 'explained', 'retained'], 'states');
+  });
+  add('projects', 'A pasted discussion gives its questions once, without the speaker and the time; those on the board stay out', () => {
+    const chat = '[10:24] Lin Xiao: Is slide 21 only about gasoline? I think so.\n2026-12-01 21:03 Zhou Zihan: 用一年还是五年的数据？先定下来。\n- is slide 21 only about gasoline?\nHow large is the tax? And who pays 2.5% more?\nNo question here.\n??';
+    same(Tasks.questionsIn(chat), ['Is slide 21 only about gasoline?', '用一年还是五年的数据？', 'How large is the tax?', 'And who pays 2.5% more?'], 'found');
+    same(Tasks.questionsIn(chat, ['is slide 21 only about gasoline', '用一年还是五年的数据？']), ['How large is the tax?', 'And who pays 2.5% more?'], 'without those of the board');
+    same(Tasks.questionsIn('明天下午3:30开会吗？\nIs the ratio 2:1 or 1:2 here?\nAmy: 看这个 https://www.youtube.com/watch?v=abc\nSee https://example.com/a?id=3 for the data.\nHave you read https://a.com/b?'), ['明天下午3:30开会吗？', 'Is the ratio 2:1 or 1:2 here?', 'Have you read https://a.com/b?'], 'times, ratios and links');
+    same([Tasks.questionsIn(''), Tasks.questionsIn('a'.repeat(200000) + '?')], [[], []], 'nothing, and one endless word');
+  });
+  add('projects', 'The exported draft numbers each source once and says which sentence has none', () => {
+    const p = { name: 'Tax *now*', draft: [{ section: 'One', claims: [{ text: 'A.', evidence: ['x', 'y'], status: 'supported' }, { text: 'B.', evidence: [], status: 'none' }] }, { section: 'Two', claims: [{ text: 'C.', evidence: ['y'], status: 'partly' }, { text: 'D.', evidence: [], status: 'own' }] }] };
+    same(Tasks.markdown(p, (id) => 'Book ' + id, { sources: 'Sources', none: 'no source', mine: 'ours' }), '# Tax \\*now\\*\n\n## One\n\nA. [1][2]\nB. (no source)\n\n## Two\n\nC. [2]\nD. (ours)\n\n## Sources\n\n1. Book x\n2. Book y\n', 'the file');
+  });
+  add('today', 'A card made after the last one of the day comes tomorrow, one made before it comes today', () => {
+    const data = { courses: [], sessions: [], passages: [], review: {}, cards: [{ id: 'a', courseId: 'x', state: 'practicing', due: D0, anchors: [], history: [] }] };
+    same(Plan.firstDay(data, D0), D0, 'while a card waits');
+    data.cards[0].due = later(1); same(Plan.firstDay(data, D0), D0, 'nothing to do and nothing done');
+    data.review.a = { date: D0, page: 'result', self: 'clear', tries: 1 }; same(Plan.firstDay(data, D0), later(1), 'after the last card');
+    data.cards.push({ id: 'b', courseId: 'x', state: 'new', due: Plan.firstDay(data, D0), anchors: [], history: [] });
+    same([Plan.today(data, D0).length, Plan.today(data, later(1)).map((r) => r.card.id)], [0, ['a', 'b']], 'the day stays done');
+  });
+  add('links', 'A note of a course that was deleted belongs to no course, so the list of notes shows it', () => {
+    const data = { courses: [{ id: 'a' }], sources: [], passages: [], cards: [], glossary: [], notes: [{ id: 'n', courseId: 'gone' }, { id: 'm', courseId: 'a' }] };
+    same(['n', 'm'].map((id) => Links.courseOf(data, { type: 'note', id })), [null, 'a'], 'the courses');
+  });
+  add('words', 'Quotation marks inside a quotation are single', () => {
+    same(UI.quote('没看懂的段落：“影响因素”'), '“没看懂的段落：‘影响因素’”', 'a card named after a passage');
   });
 })();

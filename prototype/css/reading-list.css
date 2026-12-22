@@ -5,51 +5,39 @@
 
 /* ---------- Covers ---------- */
 /* An article's own picture, where it has one that may be shown. */
-.acov { display: block; overflow: hidden; border: var(--hairline) solid var(--outline); }
+.acov { display: block; overflow: hidden; }
 .acov img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- Today ---------- */
-.daily { margin-top: var(--s5); border-top: var(--heavy) solid var(--on-surface); }
-.acols .sect { font: var(--type-title-s); }
-.acols li:first-child { border-top-color: var(--on-surface); }
+.daily { margin-top: var(--part-above); padding-top: var(--part-below); border-top: var(--part-line); }
+.daily > .sect { padding-top: 0; flex-wrap: wrap; }
+.acols .sect { padding: var(--s4) 0 0; font: var(--type-label-m); }
+.acols .head { font: var(--type-title-s); }
+.acols .row { padding-block: 10px; }
 .story { display: block; }
 .story .tx { display: block; }
-.story .facts { margin-top: var(--s2); }
 .facts .mark { font-weight: 700; color: var(--primary); }
-.daily > .exits { margin-top: var(--s3); border-top: var(--hairline) solid var(--on-surface); padding-top: var(--s2); }
-
-/* Phones: a section after the other, a picture beside its story */
-.wc-compact .acols section + section { margin-top: var(--s3); }
-.wc-compact .story:has(.acov) { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--s4); }
-.wc-compact .story .acov { height: 120px; }
-
-/* Tablets: three columns behind rules. Subgrid keeps the rows of the stories level, and the middle
-   column carries two gutters, so the three measures are equal. */
-.screen:not(.wc-compact) .front:not(.index) .acols {
-  --gap: var(--s4); --measure: calc((100% - 4 * var(--gap)) / 3);
-  display: grid; grid-template-columns: calc(var(--measure) + var(--gap)) 1fr calc(var(--measure) + var(--gap)); grid-template-rows: repeat(3, auto);
-  > section { display: grid; grid-row: span 3; grid-template-rows: subgrid; padding: 0 var(--gap); border-left: var(--hairline) solid var(--outline-variant); }
-  > section:first-child { padding-left: 0; border-left: 0; }
-  > section:last-child { padding-right: 0; }
+.daily > .exits { margin-top: var(--s3); }
+/* Phones and the narrow column of wide windows: a small picture at the end of its story */
+.story:has(.acov) { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: var(--s4); align-items: start; }
+.story .acov { order: 1; height: 88px; margin-top: 4px; }
+/* Tablets held upright: three columns. Subgrid keeps the rows of the stories level. */
+.wc-medium .today:not(.index) .acols {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); gap: 0 var(--s8);
+  > section { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
   ul { display: contents; }
-  .sect { padding-top: var(--s2); }
-  .acov { height: 128px; margin-bottom: var(--s3); }
+  .story { display: block; }
+  .acov { height: 120px; margin: 0 0 var(--s3); }
 }
-/* Wide windows: the cards at the left, the reading behind a column rule at the right */
-.screen:not(.wc-compact, .wc-medium) .front:not(.index) {
-  display: grid; grid-template-columns: var(--lead-w) minmax(0, 1fr);
-  > .cards { padding-right: var(--pane-pad); }
-  > .daily { margin-top: 0; padding-left: var(--pane-pad); border-top: 0; border-left: var(--hairline) solid var(--outline-variant); }
-}
+.screen:not(.wc-compact, .wc-medium) .today:not(.index) > .daily { align-self: stretch; margin-top: var(--row); padding: 0 0 0 var(--s8); border-top: 0; border-left: var(--part-line); }
 
 /* ---------- One article ---------- */
 .opened > div > * + * { margin-top: var(--s2); }
 .opened .facts > :has(> b) { flex-basis: 100%; }
-.opened .marks { display: flex; gap: var(--s5); }
+.opened .marks { display: flex; gap: var(--s6); }
 .opened .exits { margin-block: var(--s4) var(--s3); }
-a.btn { text-decoration-color: currentColor; }
-a.btn:not(.text) { text-decoration: none; }
-a.btn.outlined, a.linkbtn { color: inherit; }
+a.btn.filled { text-decoration: none; }
+a.btn:not(.filled), a.linkbtn { color: inherit; }
 .afig { margin: var(--s2) 0 var(--s4); }
 .afig img { height: auto; }
 .afig figcaption { margin-top: var(--s2); font: var(--type-label-m); }
@@ -58,7 +46,7 @@ a.btn.outlined, a.linkbtn { color: inherit; }
 .zhp { text-align: justify; text-indent: 2em; }
 .t-title + .opened { margin-top: var(--s4); }
 @container listing (min-width: 560px) {
-  .opened.pictured { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--s5); }
+  .opened.pictured { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--s8); }
   .afig { margin-top: 0; }
 }
 
@@ -71,12 +59,11 @@ a.btn.outlined, a.linkbtn { color: inherit; }
 .app.ui-zh .arttop [lang="en"] { font-family: var(--latin); }
 .arttop .facts { margin-top: var(--s2); }
 .arttop .exits { margin-top: var(--s3); }
-.col > section:not(.arttop), .col > .sect { border-top: var(--hairline) solid var(--rs-rule); }
 .artsum { padding-bottom: var(--s5); }
 .artsum .para { margin-bottom: var(--s2); }
 .pasted { margin-bottom: var(--s4); }
-.pastebox { margin-top: var(--s4); }
-.notr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s4); margin: 0 0 var(--s4); font: var(--type-label-m); }
+.pastebox { margin-top: var(--s8); }
+.notr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s5); margin: 0 0 var(--s4); font: var(--type-label-m); }
 .notr > p { flex-basis: 100%; }
 .inter > .notr { margin-top: calc(var(--rs-size) * -.5); }
 

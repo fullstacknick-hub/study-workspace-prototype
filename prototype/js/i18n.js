@@ -66,6 +66,7 @@
     'common.cancel': ['Cancel', '取消'],
     'common.save': ['Save', '保存'],
     'common.ok': ['OK', '知道了'], // Snackbar dismiss. 知道了 is what Chinese apps put on a notice; 确定 reads as confirming an action.
+    'common.undo': ['Undo', '撤销'], // In a notice, after something was deleted. Puts all of it back.
     'common.more': ['More', '更多'],
     'common.next': ['Next', '下一张'], // Next card in a review (top bar). 下一张 because it moves to the next card.
     'common.start': ['Start', '开始'],
@@ -90,18 +91,126 @@
     'nav.progress': ['Progress', '进度'],
 
     // ## Today
-    'today.emptyCards': ['Cards appear here when you mark a passage you do not understand.', '阅读时把看不懂的段落标为“没看懂”，卡片就会出现在这里。'], // Empty state: status plus the action that fills it, named as the control is named.
-    'today.due': ['Due today', '今天要复习'], // Heading of the front page, beside the number of cards.
-    'today.startReview': ['Start review', '开始复习'], // Primary action.
-    'today.openLibrary': ['Open Library', '打开资料库'],
-    'today.reviewedToday': ['Reviewed today', '今天已复习'], // Heading over the cards that today’s review moved out of the queue.
-    'today.continue': ['Continue reading', '继续阅读'],
-    'today.upToDate': ['You’re up to date', '都复习完了'], // Front page, nothing due. A status, not praise.
+    'today.due': ['Due today', '今天要复习'], // Screen readers: the list of cards on Today.
+    'today.startReview': ['Start review', '开始复习'], // Primary action, under the card that comes first.
+    'today.goOn': ['Continue the review', '接着复习'], // In its place when some cards of today are done.
+    'today.again': ['Next: {date}', '下次：{date}'], // Beside a reviewed card. The date can be the word “tomorrow”.
+    'today.tomorrow': ['tomorrow', '明天'], // In place of a date.
+    'today.next': ['Next dates', '接下来'], // Over the coming days with their number of cards.
+    'today.on': ['{date}: {cards}', '{date} {cards}'], // One of them. Joined by a comma.
+    'today.nothingNext': ['No dates yet.', '还没有排上日期。'],
+    'today.reviewedToday': ['Reviewed today', '今天复习了'], // Over the cards that were answered today, each with its new state and its next day.
+    'today.continue': ['Continue reading', '继续阅读'], // The next step when no card is left: the source that was open last.
+    'today.upToDate': ['Nothing to review today', '今天没有要复习的'], // Today, nothing due and nothing done. A status, not praise.
+    'today.doneCount': [['{n} card reviewed today', '{n} cards reviewed today'], '今天的 {n} 张都复习完了'], // The end of a review: says what is done.
+    'today.noCards': ['No cards yet', '还没有卡片'], // Today with sources but no card.
+    'today.emptyCards': ['While you read, select a passage you do not understand and press “I don’t get this”. It comes back here.', '阅读时选中看不懂的地方，点“没看懂”，它就会回到这里。'],
+    'today.empty': ['Start with your own material', '从你自己的资料开始'], // Today without any source.
+    'today.emptyText': ['Add a file or paste text, read it, and mark what you do not understand.', '添加文件或粘贴文字，读一读，把看不懂的地方标出来。'],
+    'today.addFirst': ['Add material', '添加资料'],
+    'today.toWork': [['{n} task waiting for you', '{n} tasks waiting for you'], '有 {n} 个任务等你处理'], // The next step when no card is left and a project waits. Opens Projects.
+
+    // ## Why a card is on Today
+    'due.check': ['Check today', '今天自测'], // Bold, in the margin beside the card. One of these stands beside every card of Today.
+    'due.checkLate': [['Check {n} day late', 'Check {n} days late'], '自测晚了 {n} 天'], // A fact, with no reproach.
+    'due.marked': ['You marked it on {date}', '{date}标记的'], // The state beside it says 没看懂, so the reason does not repeat it.
+    'due.markedToday': ['You marked it today', '今天标记的'],
+    'due.confused': ['Not looked at again yet', '还没回头看过'], // Confused without a date of marking.
+    'due.failed': ['Missed in the last check', '上次自测没答上'],
+    'due.practice': ['Not yet explained without help', '还没独立讲清'],
+    'due.new': ['First try', '第一次讲'],
+    'due.exam': [['Exam in {n} day', 'Exam in {n} days'], '{n} 天后考试'], // Under the reason, from 30 days before the exam of the course.
+    'due.examToday': ['Exam today', '今天考试'],
+
+    // ## Adding material and courses
+    'cap.import': ['Import a file', '导入文件'], // First part of the page Add.
+    'add.kinds': ['PDF, Word, PowerPoint, plain text or Markdown, up to 50 MB.', 'PDF、Word、PowerPoint、纯文本或 Markdown，不超过 50 MB。'],
+    'add.choose': ['Choose a file', '选择文件'], // The main button of the page Add.
+    'add.drop': ['You can also drop a file here.', '也可以把文件拖到这里。'], // Wide windows only.
+    'add.reading': ['Reading {name}', '正在读取《{name}》'], // While a file is read, under the button.
+    'add.readingPage': ['Reading {name}, page {n} of {total}', '正在读取《{name}》，第 {n}/{total} 页'], // A PDF is read page by page.
+    'add.stop': ['Stop', '停止'], // Beside it.
+    'add.paste': ['Paste text', '粘贴文字'], // Second part of the page Add, and the name of its field.
+    'add.next': ['Next', '下一步'], // From the pasted text to the page that shows what was found. common.next is the next card.
+    'add.more': ['Other ways', '其他方式'], // Third part of the page Add.
+    'cap.note': ['New note', '新建笔记'], // A way to add. Also the title of the form of a new note.
+    'cap.noteSub': ['Typed in the app', '在应用内输入'],
+    'cap.problem': ['A problem to solve', '不会做的题'],
+    'cap.problemSub': ['Find the cards and passages that help', '找出有帮助的卡片和段落'],
+    'cap.photo': ['Photograph pages', '拍照导入'],
+    'cap.photoWhy': ['Text in photos cannot be read yet. Type or paste the text, or choose a PDF whose text can be selected.', '现在还读不出照片里的文字。可以输入或粘贴文字，或者选一份能选中文字的 PDF。'], // The reason. The row is marked Not available.
+    'cap.camera': ['Look up with the camera', '拍一下找原文'],
+    'cap.cameraWhy': ['Finding a printed page with the camera is not possible yet. In the library you can search for a sentence of the page.', '现在还不能用相机找原文。可以在资料库里搜书页上的一句话。'], // The reason. The row is marked Not available.
+    'add.failed': ['{name} was not added.', '《{name}》没有添加。'], // First sentence of a failed import. The reason follows in a line of its own.
+    'add.failedText': ['The text was not added.', '这段文字没有添加。'], // The same for pasted text.
+    'add.errType': ['This kind of file cannot be read. Choose a PDF, Word, PowerPoint, text or Markdown file.', '读不了这种文件。请选 PDF、Word、PowerPoint、纯文本或 Markdown 文件。'],
+    'add.errImage': ['Text in pictures cannot be read yet. Choose a PDF whose text can be selected, or paste the text.', '现在还读不出图片里的文字。请选能选中文字的 PDF，或者粘贴文字。'],
+    'add.errOld': ['This is an old Word or PowerPoint format. Open it there, save it as .docx or .pptx, and choose the new file.', '这是旧版的 Word 或 PowerPoint 格式。请打开它，另存为 .docx 或 .pptx，再选新文件。'],
+    'add.errLocked': ['The file has a password. Save a copy without one, and choose the copy.', '文件设了密码。请另存一份不带密码的，再选那一份。'],
+    'add.errBroken': ['The file is damaged, or it is not what its name says. Open it to see whether it is complete, or paste its text.', '文件已损坏，或者内容和扩展名不符。请打开看看是否完整，或者粘贴其中的文字。'],
+    'add.errBig': ['The file is too large. Split it, or paste the part you need.', '文件太大了。请拆分后再选，或者只粘贴需要的部分。'],
+    'add.errLong': ['There is too much text for one source. Split it, and add the parts one by one.', '一份资料放不下这么多文字。请拆成几份，分别添加。'],
+    'add.errEmpty': ['There is no text in it.', '里面没有文字。'],
+    'add.errScan': ['No text can be read from this PDF. Its pages are probably pictures, as in a scan. Choose a version whose text can be selected, or paste the text.', '这份 PDF 里读不到文字，它的页面可能是扫描的图片。请换一份能选中文字的，或者粘贴文字。'],
+    'add.errOffline': ['The first PDF needs a connection, to load the part that reads PDFs. Connect and try again, or paste the text.', '第一次读取 PDF 需要联网，加载读取 PDF 的组件。请联网后重试，或者粘贴文字。'],
+    'add.errBrowser': ['This browser cannot open Word or PowerPoint files. Update it, or paste the text.', '这个浏览器打不开 Word 和 PowerPoint 文件。请更新浏览器，或者粘贴文字。'],
+    'add.errMany': ['Add one file at a time.', '一次只能添加一个文件。'],
+    'add.errFull': ['There is no room left in this browser’s storage. Nothing was changed. Delete a source you no longer need, or add a shorter part.', '浏览器的存储空间不够了，什么都没有改动。请删除不再需要的资料，或者只添加其中一部分。'], // A source or a course could not be saved.
+    'add.title': ['Add material', '添加资料'], // Title of the page that shows what was found.
+    'add.found': ['Text to add', '要添加的文字'], // Over the first lines of it.
+    'add.kept': ['Only this text is kept. The file itself and its pictures are not.', '只保存这些文字，不保存文件本身和其中的图片。'], // Before the student adds it.
+    'add.cut': ['The file has no page numbers, so the text was divided into pages by its length.', '文件没有页码，所以按长度分了页。'],
+    'add.blank': [['{n} page has no text that can be read.', '{n} pages have no text that can be read.'], '有 {n} 页读不到文字。'],
+    'add.lost': ['What was read is not kept until you add it. Choose the file or go on with the text again.', '没有添加的内容不会保留。请重新选择文件，或者从粘贴的文字继续。'], // On this page after a reload.
+    'add.back': ['Change the text', '修改文字'],
+    'add.do': ['Add', '添加'], // The main button.
+    'add.errCourse': ['Choose a course, or make a new one.', '请选一门课程，或者新建一门。'],
+    'snack.added': ['Added.', '已添加。'],
+    'snack.pasteLost': ['This text could not be kept. Add it before you close the page.', '这段文字没能暂存，请在关闭页面前添加。'], // While the student types in the field of pasted text and the storage is full.
+    'src.ownPdf': ['PDF', 'PDF'], // Kind of an added source, under its title.
+    'src.ownWord': ['Word document', 'Word 文档'],
+    'src.ownSlides': ['PowerPoint slides', 'PowerPoint 幻灯片'],
+    'src.ownText': ['Text file', '文本文件'],
+    'src.ownPaste': ['Pasted text', '粘贴的文字'],
+    'src.delete': ['Delete source', '删除资料'], // On the page of a source the student added.
+    'snack.srcDeleted': ['Deleted {name}. Your cards and notes from it stay.', '已删除{name}。由它做的卡片和笔记还在。'], // With Undo beside it.
+    'course.new': ['New course', '新建课程'], // A word beside the courses, and the title of the form.
+    'course.edit': ['Edit course', '修改课程'], // A word under the name of a course in Library, and the title of the form.
+    'course.name': ['Name', '名称'],
+    'course.short': ['Short name (optional)', '简称（选填）'],
+    'course.shortHint': ['Shown beside your cards and in the list of courses.', '显示在卡片旁边和课程选项里。'],
+    'course.code': ['Course code (optional)', '课程代码（选填）'],
+    'course.examDate': ['Exam date (optional)', '考试日期（选填）'],
+    'course.examHint': ['When several cards are due, the course with the nearest exam comes first.', '同一天要复习的卡片，考试近的课程排在前面。'],
+    'course.noExam': ['Clear', '清除'], // Beside the date.
+    'course.exam': ['exam on {date}', '{date}考试'], // Beside the code of a course.
+    'course.errName': ['Enter the name of the course.', '请填写课程名称。'],
+    'course.errDate': ['Enter the whole date, or clear it.', '请填写完整的日期，或者清除。'],
+    'course.delete': ['Delete course', '删除课程'],
+    'course.fullQ': ['{name} cannot be deleted', '不能删除{name}'], // Instead of the question, when something is in the course.
+    'course.fullText': ['A course can be deleted when nothing is in it. In it now:', '课程里没有内容时才能删除。现在里面有：'], // A list with the numbers follows.
+    'snack.courseSaved': ['Course saved.', '课程已保存。'],
+    'own.title': ['Start with your own material', '从你自己的资料开始'], // A choice on the first page, and in Settings for those who are on the sample course.
+    'own.text': ['Without the sample course: add a file or paste text.', '不带示例课程，先添加文件或粘贴文字。'],
+    'own.goOn': ['You continue with your own material. If you create an account later, you can take what you did with you.', '接着用自己的资料学。以后注册，可以把学过的内容带过去。'], // Instead of acc.leadText, when the guest has begun with own material.
+    'own.q': ['Start without the sample course?', '不带示例课程，重新开始？'],
+    'own.warn': ['Everything done so far under this name on this device is cleared: courses, sources, cards, notes, projects and answers. This cannot be undone.', '这台设备上目前这个身份下的课程、资料、卡片、笔记、项目和作答都会清除，不能恢复。'],
+    'own.keep': ['To keep it, create an account first and take it along.', '想保留的话，先注册账号，把内容带过去。'], // For the guest only.
+    'own.yes': ['Clear and start', '清除并开始'],
+    'empty.lib': ['No material yet. Add a file or paste text, and you will find it here under its course.', '还没有资料。添加文件或粘贴文字后，会按课程排在这里。'],
+    'empty.course': ['No sources in this course yet.', '这门课程还没有资料。'],
+    'empty.cards': ['No cards yet. While you read, mark a passage you do not understand, and it becomes a card.', '还没有卡片。阅读时把看不懂的段落标为“没看懂”，就会生成卡片。'],
+    'empty.terms': ['No terms yet. While you read, select a word and add it to the glossary.', '还没有术语。阅读时选中一个词，就能加进术语表。'],
+    'empty.projects': ['No group projects yet.', '还没有小组项目。'],
+    'empty.progress': ['No progress to show yet. It begins with the first card you mark while reading.', '还没有进度可看。阅读时标出第一张卡片后，就从那里开始。'],
+    'empty.graph': ['Nothing to show yet. Your sources, cards, terms and notes will appear here with their links.', '图谱还是空的。有了资料、卡片、术语和笔记，它们和相互的链接会出现在这里。'],
+    'empty.toSources': ['Go to your sources', '去看资料'], // The next step where cards or terms are missing.
+    'empty.notRelated': ['No related passages for this passage yet.', '这一段还没有相关段落。'], // Nothing was prepared for it; empty.noRelated says that nothing was found.
 
     // ## Daily reading and articles in the library
     'art.daily': ['Daily reading', '每日阅读'], // The second part of Today, and the title of the page with all articles.
     'art.until': ['Articles as of {date}', '内容截至 {date}'], // The day the articles were collected. They are a fixed set, so the app must not look as if it were live.
-    'art.press': ['Foreign press', '外刊'], // The three sections.
+    'art.press': ['World news', '国际新闻'], // The three sections.
     'art.academic': ['Academic', '学术资料'],
     'art.news': ['Research news', '科研新闻'],
     'art.minutes': ['{n} min read', '约 {n} 分钟'], // Reading time, from the length of the article.
@@ -139,19 +248,15 @@
     'anchor.gone': ['A passage that was deleted', '已删除的段落'], // In place of a source whose passage the student deleted.
     'paste.own': ['Pasted from the original', '粘贴的原文'], // Heading over the paragraphs the student copied into an article.
     'paste.count': [['{n} paragraph', '{n} paragraphs'], '{n} 段'],
-    'paste.tap': ['Tap a paragraph to translate, change or delete it. Select words to highlight them.', '点一下段落，可以写译文、修改或删除。选中文字可以高亮。'],
+    'paste.tap': ['Tap a paragraph to translate, change or delete it. Select words to highlight them, or press “I don’t get this” to make a card.', '点一下段落，可以写译文、修改或删除。选中文字可以高亮；点“没看懂”，会生成一张卡片。'], // Over the pasted paragraphs of an article. The only place that says they can become cards.
     'paste.title': ['Paste paragraphs from the original', '粘贴原文段落'],
     'paste.why': ['The app does not copy articles. Open the original, copy the paragraphs you want to study and paste them here. What you paste stays on this device.', '应用不会复制文章原文。打开原文，复制想细读的段落，粘贴到这里。粘贴的内容只存在这台设备上。'],
     'paste.label': ['Text, with an empty line between paragraphs', '原文，段落之间空一行'],
     'paste.add': ['Add paragraphs', '添加段落'],
     'paste.change': ['Change paragraph', '修改这一段'], // Opens the pasted text to correct or delete it.
     'paste.delete': ['Delete paragraph', '删除这一段'],
-    'paste.deleteQ': ['Delete this paragraph?', '要删除这一段吗？'],
-    'paste.deleteWarn': ['It cannot be brought back. Cards, notes, highlights and terms you made from it stay, but they no longer lead to the text.', '删除后无法恢复。由它生成的卡片、笔记、高亮和术语都会保留，但不能再打开这一段。'],
-    'paste.deleteWarnTr': ['It cannot be brought back, and the translation you wrote for it is deleted too. Cards, notes, highlights and terms you made from it stay, but they no longer lead to the text.', '删除后无法恢复，你写的译文也会一起删除。由它生成的卡片、笔记、高亮和术语都会保留，但不能再打开这一段。'], // The same when the paragraph has a translation by the student.
     'err.paste': ['Paste a paragraph first.', '请先粘贴一段文字。'],
     'snack.pasted': [['{n} paragraph added.', '{n} paragraphs added.'], '已添加 {n} 段。'],
-    'snack.pastedGone': ['Paragraph deleted.', '已删除这一段。'],
     'reader.noTr': ['No translation yet.', '还没有译文。'], // In the place of a translation that does not exist.
     'reader.writeTr': ['Write a translation', '写译文'],
     'reader.changeTr': ['Change translation', '修改译文'],
@@ -176,6 +281,7 @@
     // ## Card
     'card.title': ['Card', '卡片'],
     'card.review': ['Review · {i} of {total}', '复习 · 第 {i}/{total} 张'], // Top bar during a review.
+    'rv.place': ['{i} of {total}', '第 {i}/{total} 张'], // The same in the margin.
     'card.changeState': ['Change state', '更改状态'], // Title of the dialog where the student sets the state. Its button says Change (更改), the same verb.
     'card.history': ['History ({n})', '记录（{n}）'],
     'card.passageIDontGet': ['Passage I don’t get: {q}', '没看懂的段落：{q}'], // Text of a card made from I don’t get this (the quote stays in the source language).
@@ -211,7 +317,6 @@
     'tb.fuMiss': ['Your answer to the follow-up did not use the idea yet.', '追问的回答里还没有用到这个要点。'],
 
     // ## Check without help
-    'check.prompt': ['Explain in two or three sentences: {text}', '用两三句话讲讲：{text}'],
 
     // ## Card page
     'rv.write': ['Explain it in your own words…', '用自己的话讲讲看……'], // Label of the answer field. Says the one thing to do; the only instruction on the page.
@@ -221,15 +326,20 @@
     'rv.again': ['Explain again', '再讲一遍'],
     'rv.finish': ['Done', '完成'], // Last card, or a card opened from Library.
     'rv.score': ['You covered {n} of {total} points', '讲到了 {n}/{total} 个要点'],
+    'rv.legend': ['The highlighted words cover a point.', '有底色的句子讲到了要点。'], // On a phone, over the student’s own answer. On a tablet a note beside each sentence says it.
     'rv.all': ['You covered every point', '要点都讲到了'],
+    'rv.checkPassed': ['You passed the check', '自测通过了'], // Headline when a check was answered in full without help.
+    'rv.wondered': ['Your question: {note}', '你当时的问题：{note}'], // Under the question of a card: what the student wrote when they marked the passage.
     'rv.points': ['What to remember', '要记住的要点'], // After 不会, on request: the key points, with no score.
     'rv.missing': ['Still missing', '还差一点'],
     'rv.differs': ['Your source says otherwise', '原文不是这样说的'], // Heading over the source sentence that a wavy-underlined sentence contradicts.
     'rv.covers': ['Covers: {k}', '讲到了：{k}'], // Screen readers, on a highlighted sentence.
+    'rv.said': ['Covered', '讲到了'], // In the margin beside a sentence of the answer; the key point follows on its own line.
     'rv.compare': ['Compare it with your source. Was it clear?', '和原文对照一下，讲清了吗？'], // A card with no key points to mark against: the student decides.
     'rv.passed': ['You can explain this', '你讲清楚了'],
     'rv.almost': ['The follow-up is still open', '追问还没答上'], // The follow-up was missed.
     'rv.nextCheck': ['Check again on {date}.', '{date}再自测一次。'],
+    'rv.nextTomorrow': ['Check again tomorrow.', '明天再自测一次。'],
     'rv.helped': ['You looked at help or a source, so this counts as practice.', '你看过提示或原文，这次算练习。'],
     'rv.free': ['Practice only. Your next check stays on {date}.', '这次只是练习，下次自测仍在 {date}。'],
     'rv.about': ['About this card', '关于这张卡片'],
@@ -240,15 +350,18 @@
 
     // ## Back to the source
     'src.back': ['Back to the source', '回到原文'], // Main button after a miss. Opens the passage with the question beside it.
-    'src.answer': ['Answer again', '回来再答'], // Beside the source: back to the same question, with what was written.
+    'src.answer': ['Answer again', '回去再答'], // Beside the source: back to the same question, with what was written.
     'src.missed': [['{n} point missing', '{n} points missing'], '还差 {n} 个要点'], // Headline of the result after a miss. Says how many, not which.
+    'src.missedToo': [['{n} point is missing too.', '{n} points are missing too.'], '另外还差 {n} 个要点。'], // After the line about the wavy sentence.
     'src.points': ['Show the points', '查看要点'], // The missed points, on request. Seeing them is help, so the next answer is practice.
     'src.wavy': ['The sentence with the wavy line does not match your source.', '画波浪线的句子和原文说的不一样。'],
     'src.yours': ['Your answer', '你的回答'], // Heading beside the source.
     'src.label': ['The question you are working on', '正在答的问题'], // Screen readers: the part of the page beside or over the source.
     'src.here': ['The passage for your question: {anchor}', '这段就是要看的原文：{anchor}'], // Screen readers, on the marked passage.
     'src.practiceOn': ['You looked at help or a source, so this counts as practice. Answer it without them on {date}.', '你看过提示或原文，这次算练习。{date}合上资料再答一次。'], // The card comes back on that day.
-    'src.practice': ['You looked at help or a source, so this counts as practice. Explain it once more without them, and the first check comes {n} days later.', '你看过提示或原文，这次算练习。合上资料再讲清一次，{n} 天后自测。'], // The card is due today already.
+    'src.practice': [['You looked at help or a source, so this counts as practice. Explain it once more without them, and the first check comes {n} day later.', 'You looked at help or a source, so this counts as practice. Explain it once more without them, and the first check comes {n} days later.'], '你看过提示或原文，这次算练习。合上资料再讲清一次，{n} 天后自测。'],
+    'rv.stuck': ['This passage was missed on {n} different days. Read it again from the start, or make the question smaller.', '这一段有 {n} 天没答全。可以从头再读一遍，也可以把问题改小一点。'], // After a miss, on the third day.
+    'rv.rewrite': ['Change the question', '改问题'],
     'src.again': ['A second try counts as practice. Answer it again on {date}.', '同一天再答，只算练习。{date}再答一次。'], // Answered again on the day of a failed check, or of a look at the source, without help this time.
     'src.old': ['You wrote this with help or a source open, so it counts as practice.', '这些内容是看过提示或原文后写的，提交后只算练习。'], // Over words of an earlier day that were not submitted.
     'src.blank': ['Start on an empty page', '清空重写'], // After src.old. The old words stay in the learning records, and the new answer can count.
@@ -260,9 +373,10 @@
 
     // ## Results and universal exits
     'exit.save': ['Save as card', '存为卡片'], // Universal exit 1.
-    'exit.attach': ['Attach to…', '添加到…'], // Universal exit 3. A label that opens a further choice ends in one ellipsis character, as Android’s Chinese strings do.
+    'exit.attach': ['Write a note', '记笔记'], // Under an explanation or an answer: a note on its passage.
     'res.confused': ['What is unclear?', '哪里没看懂？'], // Sheet after I don’t get this.
     'res.newCard': ['New card', '新卡片'],
+    'res.haveCard': ['You have this card already', '这张卡片已经有了'], // In place of New card, when the same words were marked before.
     'res.noteLabel': ['Optional, one sentence', '选填，一句话'],
     'res.openCard': ['Open card', '打开卡片'],
     'res.translation': ['Translation', '译文'],
@@ -329,16 +443,6 @@
     'res.regenerate': ['Regenerate', '重新生成'],
     'sheet.expand': ['Expand', '展开'], // Word in a sheet’s head. Makes the sheet taller.
     'sheet.shrink': ['Shrink', '收起'], // The same word once the sheet is tall.
-    'cap.import': ['Import a file', '导入文件'], // Add menu.
-    'cap.import.sub': ['PDF, image, text or Markdown', 'PDF、图片、文本或 Markdown'],
-    'cap.photo': ['Photograph pages', '拍照导入'],
-    'cap.photo.sub': ['Text is recognised on this device', '文字在这台设备上识别'],
-    'cap.note': ['New note', '新建笔记'],
-    'cap.note.sub': ['Typed in the app', '在应用内输入'],
-    'cap.problem': ['A problem to solve', '不会做的题'],
-    'cap.problem.sub': ['Find the cards and passages that help', '找出有帮助的卡片和段落'],
-    'cap.camera': ['Look up with the camera', '拍一下找原文'],
-    'cap.camera.sub': ['Point at a printed page', '对准纸质页面'],
 
     // ## Reader and selection toolbar
     'sel.toolbar': ['Selection actions', '选中文字操作'], // Screen-reader name.
@@ -364,6 +468,8 @@
     'reader.rangeSS': ['Slides {a}–{b}', '第 {a}–{b} 张幻灯片'],
     'reader.pageNotTr': ['Page {n} is not translated yet.', '第 {n} 页还没有翻译。'],
     'reader.slideNotTr': ['Slide {n} is not translated yet.', '第 {n} 张幻灯片还没有翻译。'],
+    'reader.partTr': ['Not all of this is translated yet.', '这里还没有全部翻译。'], // Instead of the two above when the student opened the translation of single paragraphs.
+    'reader.howMark': ['Select what you don’t understand and press “I don’t get this”. It becomes a card to review.', '选中看不懂的地方，点“没看懂”，就会变成一张要复习的卡片。'], // Over the text of the student’s own material until the first card is made.
     'reader.translatePage': ['Translate page', '翻译这一页'], // Leads to the snackbar Translated page 12 (已翻译第 12 页).
     'reader.translateSlide': ['Translate slide', '翻译这张幻灯片'],
     'reader.markedConfusing': ['You marked this as confusing', '你把这里标为“没看懂”'],
@@ -417,8 +523,11 @@
     'src.typedNote': ['Typed note', '文字笔记'],
     'src.handoutEn': ['Handout, English', '讲义，英文'],
     'lib.newVersion': ['updated', '有更新'],
-    'lib.read': ['Read', '已读完'], // Trailing text of a finished source.
+    'lib.read': ['Read, {size}', '已读完，{size}'], // How far a source was read. The size is a count of pages or slides.
+    'lib.atPage': ['Page {n} of {total}', '读到第 {n}/{total} 页'], // The same, for a source that is not finished.
+    'lib.atSlide': ['Slide {n} of {total}', '读到第 {n}/{total} 张'],
     'lib.all': ['All', '全部'], // Filter: no filter.
+    'lib.allStates': ['All states', '全部状态'], // On a phone, where the choice is one word.
     'lib.filter': ['Filter by state', '按状态筛选'],
     'lib.aiProposed': ['AI-proposed', 'AI 建议'],
     'lib.editedSuffix': [', edited by you', '，你已修改'],
@@ -427,7 +536,6 @@
     'gloss.notLocked': ['Not locked', '未锁定'],
     'lib.imported': ['imported {date}', '{date}导入'],
     'lib.contents': ['Contents', '目录'], // Heading over a source’s own headings. Each opens the source at that page.
-    'lib.pctRead': ['{pct}% read', '已读 {pct}%'],
 
     // ## Links, notes and the pages of items
     'lib.countNotes': [['{n} note', '{n} notes'], '{n} 篇笔记'],
@@ -478,18 +586,17 @@
     'drop.yes': ['Discard', '放弃'],
     'del.card': ['Delete card', '删除卡片'],
     'del.note': ['Delete note', '删除笔记'],
-    'del.q': ['Delete {name}?', '删除{name}？'],
-    'del.text': ['This cannot be undone.', '删除后不能恢复。'],
-    'del.cardText': ['Its review history goes too. This cannot be undone.', '它的复习记录也会删除，不能恢复。'],
-    'del.linked': [['{n} text links to it. The name stays there, marked as not found.', '{n} texts link to it. The name stays there, marked as not found.'], '有 {n} 处链接到这里。那里会保留名称，标为“没有找到”。'],
-    'del.yes': ['Delete', '删除'],
     'err.name': ['Enter a name.', '请填写名称。'],
     'err.question': ['Enter a question.', '请填写问题。'],
     'err.noteEmpty': ['Write something first.', '先写点内容。'],
     'snack.renamed': ['Renamed', '已改名'],
     'snack.linked': ['Linked', '已转为链接'],
     'snack.saved': ['Saved', '已保存'],
-    'snack.deleted': ['Deleted', '已删除'],
+    'snack.noAi': ['This needs an AI service. The app cannot connect to one yet.', '这要用到 AI 服务，应用现在还不能连接。'], // The reason behind Compare, Regenerate, Test connection and the models.
+    'snack.deletedName': ['Deleted {name}.', '已删除{name}。'], // With Undo beside it, until the page is left. It takes the place of a question before the deletion.
+    'snack.deletedLinked': [['Deleted {name}. {n} text links to it; the name stays there.', 'Deleted {name}. {n} texts link to it; the name stays there.'], '已删除{name}。有 {n} 处链接到它，那里会保留名称。'],
+    'snack.paraGone': ['Paragraph deleted. Cards and notes made from it stay.', '已删除这一段，由它生成的卡片和笔记还在。'],
+    'snack.paraGoneTr': ['Paragraph deleted, with the translation you wrote.', '已删除这一段和你写的译文。'],
 
     // ## Graph
     'graph.title': ['Graph', '图谱'], // The page that shows how sources, cards, terms and notes are connected, and the word in Library that opens it. 图谱 is what note apps call it.
@@ -522,13 +629,55 @@
     'graph.noCourse': ['No course', '未分课程'], // Heading in the list, for notes without a course.
 
     // ## Ask
-    'ask.edit': ['Edit the question', '修改问题'], // Goes back to the search with the question in it.
-    'ask.scope': ['Search in', '搜索范围'],
-    'ask.thisCourse': ['This course', '本课程'],
+    'ask.edit': ['Edit the question', '修改问题'], // The question becomes a field, in its place.
+    'ask.scope': ['Search in', '搜索范围'], // Screen-reader name of the course choice in Ask.
     'ask.allCourses': ['All courses', '全部课程'],
-    'ask.general': ['Use general knowledge', '允许用资料以外的知识'], // Off by default.
-    'ask.generalOff': ['Off: answers use only your sources', '关闭时只根据你的资料回答'],
     'ask.sources': ['Sources', '出处'], // Heading over the cited passages, not the Library tab.
+
+    // ## Search and Ask
+    'find.clear': ['Clear', '清除'], // Empties the search field, which brings the list back.
+    'find.passages': ['Passages', '原文'], // Heading over found passages.
+    'find.countPassages': [['{n} passage', '{n} passages'], '{n} 段'],
+    'find.all': ['Show all {n}', '全部 {n} 条'], // Under the first few of a list.
+    'find.said': [['{n} result shown', '{n} results shown'], '显示 {n} 条结果'], // For screen readers, after each search.
+    'find.searched': [['{n} passage searched', '{n} passages searched'], '找过 {n} 段原文'], // In the margin: how much was looked through.
+    'find.none': ['Nothing in your materials has {q}.', '资料里没有找到{q}。'], // The query is quoted.
+    'find.everywhere': ['Search all courses', '在全部课程里找'],
+    'find.add': ['Add material', '添加资料'],
+    'find.which': ['Which passage goes on the card?', '这张卡片用哪一段作出处？'], // A sheet with the passages that were found.
+    'find.hasCard': ['You have a card for this.', '这个问题已经有卡片了。'],
+    'find.openCard': ['Open the card', '打开卡片'],
+    'find.onToday': ['Card made and marked Confused. It is on Today.', '已做成卡片，标为“没看懂”，“今天”里就有。'], // Snackbar. The card is due at once.
+    'ask.title': ['Ask your materials', '向资料提问'], // Title of the page before a question is asked.
+    'ask.general': ['Use general knowledge', '用资料以外的知识'], // Not available: the row stays and tells why.
+    'ask.generalNa': ['Answers come only from your materials. Anything else needs a connected model.', '现在只根据你的资料回答。要用资料以外的知识，需要先连接模型。'], // The reason, when the row is tapped.
+    'ask.yours': ['Your question', '你的问题'],
+    'ask.hasAnswer': ['A question with an AI answer', '有 AI 回答的问题'], // Over the sample question.
+    'ask.noAnswer': ['The app is not connected to an AI service, so there is no answer. These passages contain words from your question.', '应用还没有连接 AI 服务，所以没有回答。下面几段原文里有你问到的词。'],
+    'ask.held': ['This course is never sent, so there is no AI answer. These passages have the words of your question.', '这门课程设为不发送，所以没有 AI 回答。下面几段原文里有你问到的词。'], // The search runs on the device, so it finds passages of such a course too.
+    'ask.none': ['No passage in your materials has the words of this question.', '资料里没有找到讲到这个问题的段落。'],
+    'ask.more': ['Other passages with these words', '其他相关段落'], // After the sources of an answer.
+    'err.askEmpty': ['Write a question first.', '请先写下问题。'],
+    'claim.attached': ['Source attached by you', '出处由你附上'], // Status of a sentence. The app has not checked it, so it never says “supported”.
+    'claim.sumAttached': ['{n} with a source you attached', '{n} 句的出处由你附上'],
+    'claim.byYou': ['source {n} attached by you', '出处 {n} 由你附上'], // Beside the status Partly supported.
+    'claim.others': ['Other passages for this sentence', '这句话的其他出处'], // Title of the sheet.
+    'claim.judge': ['They share its words. Whether one supports the sentence is for you to decide.', '这几段和这句话用词相近。能不能作依据，由你判断。'],
+    'claim.noOthers': ['No other passage in your materials has the words of this sentence.', '资料里没有其他段落提到这句话的内容。'],
+    'claim.forQuestion': ['Evidence for this question', '给这个问题找依据'], // Title of the sheet, from the board of a project.
+    'claim.judgeQuestion': ['They share its words. Whether one settles the question is for you to decide.', '这几段和问题用词相近。能不能作依据，由你判断。'],
+    'claim.noneQuestion': ['No passage in your materials has the words of this question.', '资料里没有讲到这个问题的段落。'],
+    'claim.attach': ['Attach', '附上这一段'],
+    'claim.detach': ['Remove what you attached', '撤下你附上的出处'],
+    'claim.done': ['Attached by you: {anchor}.', '已附上：{anchor}。'], // Snackbar.
+    'prob.title': ['A problem I can’t solve', '不会做的题'],
+    'prob.what': ['It is not solved here. You get what in your materials belongs to it.', '这里不解题，只找出资料里用得上的内容。'],
+    'prob.label': ['Paste or type the problem', '粘贴或输入题目'],
+    'prob.make': ['Make a card', '做成卡片'],
+    'prob.then': ['The card asks this problem again, from today on.', '卡片从今天起会再问你这道题。'], // Under Make a card.
+    'prob.needs': ['A card needs a passage, and none has the words of this problem.', '卡片要有出处，资料里还没有讲到这道题的段落。'], // Under Make a card while it cannot be used.
+    'prob.none': ['Nothing in your materials has the words of this problem.', '资料里没有讲到这道题的内容。'],
+    'prob.next': ['Another problem', '换一道题'], // Empties the page after a card was made.
 
     // ## Progress
     'prog.still': ['Still confusing', '还没看懂的'],
@@ -550,6 +699,9 @@
     'proj.count': [['{n} project', '{n} projects'], '{n} 个项目'], // Beside the page name in the masthead.
     'proj.countOpen': [['{n} open question', '{n} open questions'], '{n} 个待解决问题'],
     'proj.export': ['Export', '导出'],
+    'export.done': ['The draft is saved as a Markdown file, with numbered sources.', '草稿已存为 Markdown 文件，出处带编号。'],
+    'export.none': ['no source yet', '还没有出处'], // In the exported file, behind a sentence.
+    'export.mine': ['our own argument', '我们自己的论点'], // In the exported file, behind a sentence.
     'proj.draft': ['Draft', '草稿'], // Project tabs.
     'proj.board': ['Board', '看板'], // Rejected: 问题板 (not a word), 公告板 (a notice board).
     'proj.members': ['Members', '成员'],
@@ -568,6 +720,11 @@
     'proj.fromCheck': ['from the claim check', '来自论点核查'],
     'proj.resolve': ['Resolve with evidence', '附上依据，标为已解决'], // Leads to Resolved with evidence (已附上依据，标为已解决).
     'proj.paste': ['Paste discussion', '粘贴讨论记录'],
+    'talk.text': ['Chat or meeting notes', '聊天或会议记录'],
+    'talk.how': ['Every sentence with a question mark becomes an open question on the board.', '每个带问号的句子，都会成为看板上的待解决问题。'],
+    'talk.find': ['Find the questions', '找出问题'],
+    'talk.none': ['There is no new question in this text.', '这段文字里没有新的问题。'],
+    'talk.added': [['{n} question is on the board.', '{n} questions are on the board.'], '已把 {n} 个问题放上看板。'], // With Undo beside it.
     'proj.sharingOff': ['Sharing what you can explain: off', '未分享你能讲清的内容'],
     'proj.notShared': ['Has not shared', '未分享'],
     'proj.whoCan': ['“Who can explain what” includes only members who choose to share it.', '“谁能讲清什么”只包含选择分享的成员。'],
@@ -596,7 +753,7 @@
     'work.claim': ['Claim', '认领'],
     'work.assign': ['Assign to…', '指派给…'], // Opens the list of members.
     'work.assignTo': ['Assign', '指派'], // Title and button of that list.
-    'work.release': ['Release', '放回待认领'], // Names the state it goes to.
+    'work.release': ['Hand back', '放回待认领'], // The task goes back to the state To claim.
     'work.submit': ['Submit work', '提交成果'],
     'work.resubmit': ['Submit again', '重新提交'],
     'work.resume': ['Start revising', '开始修改'],
@@ -608,6 +765,12 @@
     'work.send': ['Add comment', '发表留言'],
     'work.note': ['Note (optional)', '说明（选填）'],
     'work.items': ['Submitted work', '成果'],
+    'work.used': ['Used in {project}', '用在{project}里'], // A card that is part of approved work. {project} is in quotation marks.
+    'work.goesOn': ['In your own review', '你自己的复习'], // Under the work of an approved task: the cards that were handed in.
+    'work.nextOn': ['Comes back on {date}', '{date}再答'],
+    'work.isToday': ['On Today now', '今天要答'],
+    'work.addCard': ['Add to my cards', '加入我的卡片'],
+    'work.cardQ': ['Why is this true: {claim}', '为什么可以这样说：{claim}'], // Question of the card made from a sentence of the draft. {claim} is in quotation marks.
     'work.itemGone': ['No longer available', '已经不在了'], // Work that was submitted and has been deleted since.
     'work.shares': ['A card shares its text and sources, never your answers or progress.', '提交卡片只会分享内容和出处，不会分享你的回答和进度。'],
     'work.edited': ['Edited by a member of the group', '内容有成员改过'], // Under “AI-proposed card” in a card the group sees, when the words are no longer the AI's alone.
@@ -675,7 +838,6 @@
     'set.fastSub': ['Hints, translation, term extraction', '提示、翻译、术语提取'],
     'set.strong': ['Strong model (optional)', '高质量模型（可选）'],
     'set.strongSub': ['Grading teach-backs, claim checks', '批改讲解、论点核查'],
-    'set.notSet': ['Not set', '未设置'],
     'set.ai': ['AI and privacy', 'AI 与隐私'], // Section: the model provider, the courses that are never sent, and what is sent.
     'set.privacyText': ['Only the passages a request needs are sent, to the model provider, with your key. Files stay on this device.', '每次只把需要的段落发给模型服务商，用的是你自己的密钥。文件保存在这台设备上。'],
     'set.neverSend': ['Never send this course', '不发送这门课程'],
@@ -683,26 +845,31 @@
     'set.export': ['Export session records', '导出学习记录'],
     'set.exportSub': ['Help levels, attempts, results and state changes, as a file', '提示级别、作答、结果和状态变化，导出为文件'],
     'set.reset': ['Reset the sample course', '重置示例课程'], // Asks first, then shows the snackbar Sample course reset (示例课程已重置).
-    'set.resetSub': ['Clears everything you added or changed', '清除你添加和改动的全部内容'], // Says what is lost, because it cannot be undone.
+    'set.resetSub': ['Clears everything you added or changed, and starts the sample course again', '清除你添加和改动的全部内容，从示例课程重新开始'], // Says what is lost, because it cannot be undone.
+    'set.toSample': ['Change to the sample course', '改用示例课程'], // In place of set.reset for those who began with their own material.
+    'set.toSampleQ': ['Change to the sample course?', '改用示例课程？'], // The same in the question.
     'set.resetQ': ['Reset the sample course?', '重置示例课程？'], // Title of the dialog that asks first.
-    'set.resetWarn': ['Every card, note, highlight and answer you added or changed will be cleared. This cannot be undone.', '你添加和改动的卡片、笔记、高亮和答案都会清除，无法恢复。'],
+    'set.resetWarn': ['Every course, source, card, note, highlight, project and answer you added or changed will be cleared, and the sample course starts again. This cannot be undone.', '你添加和改动的课程、资料、卡片、笔记、高亮、项目和作答都会清除，然后从示例课程重新开始。清除后无法恢复。'],
     'set.resetYes': ['Reset', '重置'],
 
     // ## Account
     'acc.title': ['Account', '账号'], // Section of Settings. 账号, never 帐号 or 账户.
     'acc.about': ['About accounts', '关于账号'], // Beside both forms, over the demo notice.
     'acc.demo': ['Accounts here are demo accounts. They exist only on this device: no server, no email, and nothing syncs to your other devices.', '这里的账号是演示账号，只存在这台设备上：没有服务器，不发邮件，也不会同步到你的其他设备。'], // The demo notice (the exception in rule 7). In Settings, on the first page and beside both forms.
-    'acc.lead': ['Look around first, no account needed', '不用注册，先看看'], // Headline of the first page on a new device, also shown after Sign out.
-    'acc.leadText': ['You start with the sample course. If you create an account later, you can take what you did with you.', '从示例课程开始。以后注册，可以把学过的内容带过去。'],
+    'acc.lead': ['Mark what you don’t understand. Then explain it in your own words.', '看不懂的先标出来，再用自己的话讲清楚'], // Headline of the first page: what the app is for.
+    'acc.leadText': ['No account needed. Look around in the sample course, or bring your own material. If you create an account later, you can take what you did with you.', '不用注册。先看示例课程，或者直接用自己的资料。以后注册，可以把学过的内容带过去。'], // Under the headline.
+    'acc.leadClosed': ['No account needed. Look around in the sample course, or bring your own material.', '不用注册。先看示例课程，或者直接用自己的资料。'], // Where accounts cannot work.
     'acc.leadGuest': ['You continue where the guest left off. If you create an account later, you can take what you did with you.', '接着访客期间的内容往下学。以后注册，可以把学过的内容带过去。'], // Instead of acc.leadText when the guest has done something.
     'acc.look': ['Look around', '先看看'], // The main button of the first page: go on as a guest. The owner’s words.
-    'acc.what': ['What you can do here', '在这里可以'], // Heading of the three lines beside it. They say what the app is for.
-    'acc.what1': ['Mark what you don’t understand', '看不懂的，标出来'], // The course, a file or an article.
-    'acc.what1Text': ['A passage you mark becomes a card to review.', '标为“没看懂”的段落会变成卡片，之后复习。'],
-    'acc.what2': ['Explain it in your own words', '用自己的话讲一遍'],
-    'acc.what2Text': ['The app says how much is missing and takes you back to the source, not straight to the answer.', '应用告诉你还差几个要点，先带你回原文，不直接给答案。'],
-    'acc.what3': ['Write with your group', '和小组一起写报告'],
-    'acc.what3Text': ['Share out the tasks, review each other’s work, and find the source behind each claim.', '分任务，互相审核，给每个论点找到出处。'],
+    'acc.what': ['How it works', '怎么用'], // Heading for screen readers over the four lines: what the student does stands at the left, one real example beside it.
+    'acc.step1': ['Mark it', '标出来'], // The first of four steps.
+    'acc.show1': ['Along a straight-line demand curve the slope is constant, but <mark>elasticity is not</mark>.', '在一条直线型需求曲线上，斜率是不变的，<mark>但弹性却会变化</mark>。'], // The sentence of the sample course, with a highlighter. The one row with markup in it.
+    'acc.step2': ['Say it yourself', '自己讲一遍'],
+    'acc.show2': ['$1 more is a big change when the price is low and a small one when it is high.', '同样涨 1 元，价格低时是大变化，价格高时是小变化。'], // An answer as a student would write it.
+    'acc.step3': ['Checked the next day', '第二天自测'],
+    'acc.show3': ['Answered without a hint. The next check is in 6 days.', '没看提示，答对了。下一次在 6 天后。'],
+    'acc.step4': ['Use it in a report', '写进小组报告'],
+    'acc.show4': ['Every claim has its source beside it.', '每个论点旁边都有出处。'],
     'acc.signUp': ['Create account', '注册'], // One name in the link, the title and the button. The result is Account created (已注册).
     'acc.signUpText': ['Keep what you learn apart from other people on this device.', '在这台设备上，你的学习内容和别人的分开。'],
     'acc.signIn': ['Sign in', '登录'],
@@ -712,8 +879,8 @@
     'acc.signOut': ['Sign out', '退出登录'],
     'acc.signOutSub': ['What you did stays on this device. Sign in to see it again.', '学习内容留在这台设备上，再次登录就能看到。'],
     'acc.guest': ['Guest', '访客'], // Whoever uses the app without signing in.
-    'acc.guestSub': ['You are not signed in. What you do is kept on this device, under the guest.', '你没有登录。学习内容记在访客名下，保存在这台设备上。'],
-    'acc.guestGo': ['Continue as a guest', '以访客身份继续'], // Where accounts cannot work.
+    'acc.guestSub': ['You are not signed in. What you do is kept on this device, as a guest.', '你没有登录。学习内容记在访客名下，保存在这台设备上。'],
+    'acc.guestGo': ['Continue as a guest', '以访客身份继续'], // The main button when a guest has already done something, and in Settings’ forms where accounts cannot work.
     'acc.guestStays': ['What you did as a guest stays with the guest. You see it again after you sign out.', '访客期间的学习内容留在访客名下，退出登录后还能看到。'], // Beside Sign in, only when the guest has done something.
     'acc.name': ['Name', '名字'], // The person’s name. set.name is the name of a service.
     'acc.email': ['Email', '邮箱'],
@@ -725,7 +892,7 @@
     'acc.hideLabel': ['Hide password', '隐藏密码'], // What a screen reader says for the button Hide.
     'acc.take': ['Take along what I did as a guest', '把访客期间的学习内容带过去'], // On at first. Only when the guest has done something.
     'acc.takeSub': ['It moves to the new account, and the guest starts again from the sample course. Otherwise it stays with the guest.', '内容会移到新账号，访客重新从示例课程开始。不勾选就留在访客名下。'], // Says that it is moved, not copied.
-    'acc.signingUp': ['Creating the account…', '正在注册……'], // The button while the password is being hashed.
+    'acc.signingUp': ['Creating the account…', '正在注册……'], // Screen readers, while the password is being hashed. The button keeps its word.
     'acc.signingIn': ['Signing in…', '正在登录……'],
     'acc.na': ['Not available', '不可用'], // In a dashed box at the end of a row. Choosing the row tells why.
     'acc.forgot': ['Forgot password?', '忘记密码？'],
@@ -824,9 +991,9 @@
     'snack.noteSaved': ['Note saved. It stays when the page is translated again.', '笔记已保存，重新翻译也会保留。'],
     'snack.seSaved': ['Saved with this card. It counts as practice.', '已随卡片保存，计为一次练习。'],
     'snack.savedCard': ['Saved as a card in Library › Cards.', '已存为卡片，在“资料库 › 卡片”里。'], // After Save as card.
+    'snack.savedTomorrow': ['Saved as a card. It comes tomorrow.', '已存为卡片，明天开始复习。'], // After the last card of the day.
+    'snack.cardComing': ['Added. It comes on Today with the new cards.', '已加入，会和新卡片一起出现在“今天”。'],
     'snack.questionAdded': ['Open question added to the board, owned by you.', '待解决问题已加入看板，由你负责。'],
-    'snack.foundPartly': ['Attached 1 passage that partly supports this: {anchor}.', '已附上 1 段依据（部分支持）：{anchor}。'],
-    'snack.noOther': ['No other passages in your library support this.', '资料库里没有其他段落支持这句话。'],
     'snack.markedOwn': ['Marked as your own argument, also in the export.', '已标为你自己的观点，导出时也会注明。'],
     'snack.resolved': ['Resolved with evidence: {anchor}.', '已附上依据，标为已解决：{anchor}。'],
     'snack.reset': ['Sample course reset.', '示例课程已重置。'],
@@ -838,20 +1005,6 @@
     'snack.signedOut': ['Signed out. What you did stays on this device.', '已退出登录，内容留在这台设备上。'],
     'snack.notSignedOut': ['Not signed out: your latest work could not be saved.', '没有退出：最近的内容没能保存，存储空间可能满了。'], // The work is only in the open page. Somebody else’s must not take its place.
     'snack.fontSet': ['Reading font set to {f}.', '阅读字体已改为 {f}。'],
-    'snack.generalOn': ['On: answers can include facts that are not in your sources.', '已开启：回答可能包含你资料里没有的内容。'],
-    'snack.generalOff': ['Answers use only your sources.', '只根据你的资料回答。'],
-    'snack.regenerate': ['Regenerating never overwrites your corrections.', '重新生成不会覆盖你的修改。'],
-    'snack.attach': ['Attach to a note, a card or a draft paragraph.', '可添加到笔记、卡片或草稿段落。'],
-    'snack.correction': ['Your correction is used wherever this text appears.', '这段文字再出现时，都会用你的修改。'], // Research 03: tell the student what a correction changes.
-    'snack.compare': ['See where the two passages agree and differ.', '对比两段内容的相同和不同之处。'],
-    'snack.export': ['Export as Markdown or PDF, with numbered references.', '可导出为 Markdown 或 PDF，引用带编号。'],
-    'snack.paste': ['Paste chat or meeting notes to find open questions.', '粘贴聊天或会议记录，找出待解决问题。'],
-    'snack.testConn': ['Not connected. Check the base URL and the API key.', '未连接，请检查接口地址和 API 密钥。'],
-    'snack.models': ['Test the connection first to load the model list.', '请先测试连接，再加载模型列表。'],
-    'snack.cap.import': ['Choose a file to add it to your library.', '选择文件，加入资料库。'],
-    'snack.cap.photo': ['Photograph a page to add it to your library.', '拍下页面，加入资料库。'],
-    'snack.cap.problem': ['Add a problem to find cards and passages that help.', '录入题目，找出有帮助的卡片和段落。'],
-    'snack.cap.camera': ['Point at a printed page to find it in your sources.', '对准纸质页面，在你的资料里找到它。'],
 
     // ## Student test panel (participant-facing parts)
     'test.task1.s1': ['Open “Chapter 5: Elasticity”. Find the paragraph you highlighted in yellow and show its Chinese translation.', '打开《Chapter 5: Elasticity》。找到你用黄色高亮的段落，显示它的中文译文。'], // Read aloud to the participant. The moderator’s own text in the panel stays English.
@@ -877,7 +1030,6 @@
   // ['one', 'other'] for a count. Same one-row-per-line format; MICROCOPY.md lists these too.
   const US = {
     'state.practicing': 'Practicing',
-    'cap.photo.sub': 'Text is recognized on this device',
     'src.photos': ['{n} photo, recognized text', '{n} photos, recognized text'],
     'why.attempt': 'Practicing since {date}: you made a first attempt.',
     'why.tbFailStill': 'Not passed yet: some key points were missing. Still practicing; see what to add.',

@@ -40,7 +40,7 @@
     }).join('') || `<p>${t('work.none')}</p>`;
   }
   const waiting = (p) => { const n = p.tasks.filter((x) => Tasks.turn(p, x, me()) === 'mine').length; return n ? t('work.countMine', { n }) : ''; };
-  const tasksTab = (p) => `<div class="exits worknew">${btn('filled', 'new-task', t('work.new'), `data-project="${p.id}"`)}</div>${taskList(p)}`;
+  const tasksTab = (p) => `<div class="exits worknew">${btn(p.tasks.length ? 'outlined' : 'filled', 'new-task', t('work.new'), `data-project="${p.id}"`)}</div>${taskList(p)}`;
 
   // ---------- one task ----------
   const itemName = (ref, x) => (ref.type === 'draft' ? en(x.section) : ref.type === 'card' ? en(Content.of(x, 'text')) : en(x.title));
@@ -81,6 +81,12 @@
       ${e.note ? `<p class="t-bl"${K.enAttr(Content.local(e.note))}>${esc(Content.local(e.note))}</p>` : ''}${items.length ? `<ul class="sent">${items.map((ref) => `<li>${refName(p, ref)}</li>`).join('')}</ul>` : ''}<p>${I18n.when(e.at)}</p>`;
   // What has to change stands over the buttons until the work is submitted again.
   const toChange = (x) => ['open', 'doing', 'returned'].includes(x.state) && x.timeline.filter((e) => e.event === 'return').pop();
+  // An approved card goes on in the student's own review: the page says where it stands and when it comes back.
+  function returned(x) {
+    const cards = me() === 'me' && x.state === 'approved' ? x.items.filter((y) => y.type === 'card').map((y) => K.CARD(y.id)).filter(Boolean) : [];
+    if (!cards.length) return '';
+    return `<h3 class="sect">${t('work.goesOn')}</h3><ul>${cards.map((c) => { const next = Plan.nextDay(c, TODAY()); return K.cardRow(c, [next ? t(next <= TODAY() ? 'work.isToday' : 'work.nextOn', { date: fmtDate(next) }) : '']); }).join('')}</ul>`;
+  }
   // titled: the title already stands over the page (phones).
   function detail(p, x, titled) {
     const judging = !Tasks.refusal(p, x, 'approve', me()); // the reviewer's comment has its own field
@@ -89,7 +95,7 @@
       ${x.text ? `<p class="t-bl ttext">${own(x.text)}</p>` : ''}
       ${toChange(x) ? `<div class="change">${entry(p, toChange(x))}</div>` : ''}<div class="now">${steps(p, x)}</div>
       ${x.items.length ? `<h3 class="sect">${t('work.items')}</h3><ul class="items">${x.items.map((r) => itemRow(p, r)).join('')}</ul>` : ''}
-      <h3 class="sect">${t('work.timeline')}</h3><ol class="tline">${x.timeline.map((e) => `<li>${entry(p, e)}</li>`).join('')}</ol>
+      ${returned(x)}<h3 class="sect">${t('work.timeline')}</h3><ol class="tline">${x.timeline.map((e) => `<li>${entry(p, e)}</li>`).join('')}</ol>
       ${judging ? '' : `${commentField(x, t('work.comment'))}<div class="exits">${btn('outlined', 'task-step', t('work.send'), 'data-type="comment"')}</div>`}`;
   }
   // Tablets show the list beside the task, held either way; a phone shows the task alone.
@@ -102,12 +108,19 @@
   }
 
   // ---------- sheets ----------
-  const foot = (act, label, attrs = '') => `<div class="exits">${btn('text', 'close', t('common.cancel'))}${btn('filled', act, label, attrs)}</div>`;
+  const foot = (act, label, attrs = '') => `<div class="exits stick">${btn('text', 'close', t('common.cancel'))}${btn('filled', act, label, attrs)}</div>`;
   // One member to choose. empty: the word for nobody.
   const people = (p, list, cur, empty) => `<div class="cg" role="group" aria-label="${t('work.assignee')}">${[...(empty ? [['', empty]] : []), ...list.map((m) => [m.id, who(p, m.id)])].map(([id, l]) => K.cbtn(cur === id, `data-act="pick-member" data-v="${id}"`, l)).join('')}</div>`;
   const itemKey = (ref) => `r:it:${ref.type}:${ref.id}`;
   // What was handed in last time is chosen already.
   const picked = (x, ref) => F(itemKey(ref), x.items.some((y) => y.type === ref.type && y.id === ref.id));
+  // What the group wrote, back in the student's own review: a sentence that has a source becomes a question.
+  const claimCard = (c) => S.data.cards.find((y) => y.claim === c.text);
+  const sentences = (d) => `<ul>${d.claims.map((c, i) => {
+    const from = c.evidence.find(K.P), have = claimCard(c);
+    const add = !from || me() !== 'me' ? '' : have ? btn('text', 'open-card', t('res.openCard'), `data-card="${have.id}" data-from="projects"`) : btn('text', 'claim-card', t('work.addCard'), `data-d="${d.id}" data-i="${i}"`);
+    return `<li class="row" data-mk="lc:${d.id}:${i}"><p class="t-bl">${en(c.text)}</p>${from ? facts([esc(K.anchorLabel(from))]) : ''}${add && `<div class="exits">${add}</div>`}</li>`;
+  }).join('')}</ul>`;
   const SHEETS = {
     'new-task'(r) {
       const p = S.data.projects.find((x) => x.id === r.projectId), id = newId(p), due = noteOf(id, 'due');
@@ -115,6 +128,10 @@
       return `<div class="result"><h3>${t('work.new')}</h3>${field('nt-title', 'title', t('work.title'), 'maxlength="120"')}${area('nt-text', t('work.text'), kept(id, 'text'), noteOf(id, 'text'))}
         <div class="fieldgroup"><span class="fieldlabel">${t('work.assignee')}</span>${people(p, p.members, noteOf(id, 'member'), t('work.nobody'))}</div>
         ${field('nt-due', 'due', t('work.due'), `type="date" min="${TODAY()}"${due ? '' : ' class="blank"'}`)}<p id="nt-day">${I18n.dateLong(due)}</p>${foot('add-task', t('work.new'), `data-project="${p.id}"`)}</div>`;
+    },
+    // A pasted chat: its questions go to the board (Tasks.questionsIn).
+    talk() {
+      return `<div class="result"><h3>${t('proj.paste')}</h3>${area('tl-text', t('talk.text'), kept('talk ' + project().id), noteOf('talk ' + project().id))}<p>${t('talk.how')}</p>${foot('talk-find', t('talk.find'))}</div>`;
     },
     'assign-task'() {
       const p = project();
@@ -130,7 +147,7 @@
     // What the group sees of something that was handed in.
     'shared-item'(r) {
       const p = project(), x = Tasks.find(S.data, p, r);
-      if (r.type === 'draft') return `<div class="result"><h3>${en(x.section)}</h3><p class="t-bl"${K.enAttr(x.claims[0].text)}>${esc(x.claims.map((c) => c.text).join(' '))}</p><div class="exits">${btn('outlined', 'open-project', t('work.openDraft'), `data-project="${p.id}" data-tab="draft"`)}</div></div>`;
+      if (r.type === 'draft') return `<div class="result"><h3>${en(x.section)}</h3>${sentences(x)}<div class="exits">${btn('outlined', 'open-project', t('work.openDraft'), `data-project="${p.id}" data-tab="draft"`)}</div></div>`;
       if (r.type === 'source') {
         const slides = x.type === 'slides', outline = x.outline || [];
         return `<div class="result"><h3>${en(x.title)}</h3>${facts([K.srcDetail(x), t(slides ? 'lib.countSlides' : 'lib.countPages', { n: x.pages })])}
@@ -210,6 +227,12 @@
     'new-task'(el) { openResult({ kind: 'new-task', projectId: el.dataset.project }); },
     'assign-task'() { openResult({ kind: 'assign-task' }); },
     'submit-task'() { openResult({ kind: 'submit-task' }); },
+    'claim-card'(el) {
+      const c = project().draft.find((d) => d.id === el.dataset.d).claims[Number(el.dataset.i)];
+      K.addCard(c.evidence.filter(K.P), t('work.cardQ', { claim: quote(c.text) }), { claim: c.text });
+      App.focusAfter(`#overlay [data-mk="lc:${el.dataset.d}:${el.dataset.i}"] button`);
+      App.renderOverlay(); App.snack('snack.cardComing');
+    },
     'shared-item'(el) { openResult({ kind: 'shared-item', type: el.dataset.type, id: el.dataset.id }); },
     'pick-member'(el) {
       const r = S.ui.result;
@@ -225,6 +248,23 @@
       closeResult(); App.go('task', { projectId: p.id, taskId: r.task.id });
     },
     'do-assign'() { take({ type: 'assign', member: F('r:member') }); },
+    talk() { K.openResult({ kind: 'talk' }); },
+    'talk-find'() {
+      const p = project(), id = 'talk ' + p.id, local = (q) => (q.claim ? '' : [q.text, Content.local(q.text)]), found = Tasks.questionsIn(noteOf(id), p.questions.flatMap(local));
+      if (!noteOf(id).trim() || !found.length) { K.fieldFail('tl-text', noteOf(id).trim() ? 'talk.none' : 'err.paste'); return; }
+      App.undoable('talk.added', { n: found.length }, () => {
+        found.forEach((text) => p.questions.push({ id: Store.newId('q'), text, owner: me(), status: 'open' }));
+        delete S.data.taskNotes[noteKey(id)];
+        K.closeResult(); App.render();
+      });
+    },
+    'export-draft'(el) {
+      const p = S.data.projects.find((x) => x.id === el.dataset.project), a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([Tasks.markdown(p, K.anchorLabel, { sources: t('ask.sources'), none: t('export.none'), mine: t('export.mine') })], { type: 'text/markdown' }));
+      a.download = `${p.name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 60) || 'draft'}.md`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      App.snack('export.done');
+    },
     'send-task'() {
       const p = project(), x = taskOf(p);
       take({ type: x.submitter ? 'resubmit' : 'submit', items: Tasks.choices(S.data, p, me()).filter((ref) => picked(x, ref)), note: noteOf(x.id, 'submit') }, 'tk-items');
@@ -255,6 +295,7 @@
     routes: { task: { view: taskPage, dest: 'projects', up: (r) => ({ name: 'project', projectId: r.projectId, tab: 'tasks' }) } },
     sheets: {
       'new-task': { view: SHEETS['new-task'], label: 'work.new', modal: true, own: true, tall: true },
+      talk: { view: SHEETS.talk, label: 'proj.paste', modal: true, own: true, tall: true },
       'assign-task': { view: SHEETS['assign-task'], label: 'work.assignTo', modal: true, own: true },
       'submit-task': { view: SHEETS['submit-task'], label: 'work.submit', modal: true, own: true, tall: true },
       'shared-item': { view: SHEETS['shared-item'], label: 'work.items', modal: true, tall: true },
@@ -273,5 +314,6 @@
       rowOf = row ? route.taskId : null;
     },
   });
-  window.ProjectWork = { name, acting, closed, waiting, tabs: { tasks: tasksTab, activity: activityTab } };
+  const waitingAll = () => S.data.projects.reduce((n, p) => n + p.tasks.filter((x) => Tasks.turn(p, x, 'me') === 'mine').length, 0);
+  window.ProjectWork = { waitingAll, name, acting, closed, waiting, tabs: { tasks: tasksTab, activity: activityTab } };
 })();

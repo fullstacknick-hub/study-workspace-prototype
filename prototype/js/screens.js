@@ -26,7 +26,7 @@
   const TERM = (id) => S.data.glossary.find((g) => g.id === id);
   const COURSE = (id) => S.data.courses.find((c) => c.id === id);
   // "Economics" for the facts line under a card, where the course's full name does not fit.
-  const courseShort = (id) => { const c = COURSE(id) || {}; return Content.local(c.short || c.name); };
+  const courseShort = (id) => { const c = COURSE(id) || {}; return Content.of(c, c.short ? 'short' : 'name'); };
   const compact = () => S.wc === 'compact';
   const medium = () => S.wc === 'medium';
   const wide = () => !compact() && !medium();
@@ -134,7 +134,8 @@
   // The order of Today's list for this visit. A card that a check or a teach-back moves out of the
   // queue keeps its number in the review (reset on nav).
   const todayIds = () => {
-    const q = Domain.queue(S.data.cards, TODAY()).map((c) => c.id);
+    const q = Plan.today(S.data, TODAY()).map((r) => r.card.id);
+    if (S.todayOrderOf !== TODAY()) { S.todayOrder = null; S.todayOrderOf = TODAY(); } // the order of another day
     S.todayOrder = [...new Set([...(S.todayOrder || []).filter((id) => CARD(id)), ...q])];
     return S.todayOrder;
   };
@@ -150,10 +151,11 @@
   const tfCls = (id) => (ferr(id) ? 'tf error' : 'tf');
   const tfAria = (id) => (ferr(id) ? `aria-invalid="true" aria-describedby="${id}-sup"` : '');
   const tfSup = (id, hint = '') => (ferr(id) ? `<div class="support" id="${id}-sup">${esc(I18n.has(ferr(id)) ? t(ferr(id)) : ferr(id))}</div>` : hint ? `<div class="support">${esc(hint)}</div>` : '');
-  // One word of a choice. Weight and the green rule mark the chosen one.
-  const cbtn = (on, attrs, label) => `<button class="cb ${on ? 'on' : ''}" ${attrs} aria-pressed="${on}">${label}</button>`;
+  // One word of a choice. Weight and the green line mark the chosen one; data-word keeps room for the bold form.
+  const plain = (html) => String(html).replace(/<[^>]*>/g, '');
+  const cbtn = (on, attrs, label) => `<button class="pick cb${on ? ' on' : ''}" data-word="${plain(label)}" ${attrs} aria-pressed="${on}">${label}</button>`;
   const tabBar = (items, cur, act, label) => `<div class="tabs" role="tablist" aria-label="${esc(label)}">${items.map(([id, l]) =>
-    `<button class="tb ${cur === id ? 'on' : ''}" data-act="${act}" data-tab="${id}" role="tab" aria-selected="${cur === id}">${l}</button>`).join('')}</div>`;
+    `<button class="pick tb${cur === id ? ' on' : ''}" data-word="${plain(l)}" data-act="${act}" data-tab="${id}" role="tab" aria-selected="${cur === id}">${l}</button>`).join('')}</div>`;
   // The reader's supporting pane is this wide; sideBySideFits() and the CSS (--pane2-w) share it.
   const PANE2_W = { expanded: 400, large: 440, xlarge: 440 };
 
@@ -166,12 +168,13 @@
   // The section a route belongs to; none for Settings and the pages under it.
   const destOf = (r) => { const { dest = null } = ROUTES[r.name] || {}; return typeof dest === 'function' ? dest(r) : dest; };
 
-  const nav = (cls = '') => `<nav class="nav ${cls}" aria-label="${t('nav.main')}">${DEST.map((d) => `<button data-act="nav" data-to="${d.id}"${destOf(S.route) === d.id ? ' aria-current="page"' : ''}>${t(d.label)}</button>`).join('')}</nav>`;
+  const nav = (cls = '') => `<nav class="nav ${cls}" aria-label="${t('nav.main')}">${DEST.map((d) => `<button class="pick" data-word="${t(d.label)}" data-act="nav" data-to="${d.id}"${destOf(S.route) === d.id ? ' aria-current="page"' : ''}>${t(d.label)}</button>`).join('')}</nav>`;
   // The masthead: the page's name, the date or a count beside it, Add and Settings, and from
   // medium widths on the sections. tag: 'p' over a page that has a title of its own.
   // more: a word of the page itself, beside Add and before Settings.
+  // Beside the sections the chosen one is the page's name, so it is not shown twice on one line.
   function masthead(name, line = '', tag = 'h1', more = '') {
-    return `<header class="mast"><div class="who"><${tag} class="name" tabindex="-1">${name}</${tag}>${line ? `<p class="line">${line}</p>` : ''}</div>
+    return `<header class="mast"><div class="who"><${tag} class="name${!compact() && destOf(S.route) ? ' vh' : ''}" tabindex="-1">${name}</${tag}>${line ? `<p class="line">${line}</p>` : ''}</div>
       <div class="side"><div class="ear"><button class="word" data-act="capture">${t('nav.capture')}</button>${more}<button class="word" data-act="go" data-to="settings">${t('nav.settings')}</button></div>${compact() ? '' : nav()}</div></header>`;
   }
   // A section's own page. On phones the masthead scrolls away with the page.
@@ -195,8 +198,9 @@
   // inline: the title stays on the first line, where the page needs the height (the reader).
   // The title takes focus (tabindex -1) when a step leaves nothing better to focus (app.js).
   function topbar({ title, actions = '', sub = '', inline = false }) {
-    const head = `<div class="ttl"><h1 class="title" tabindex="-1">${en(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}</div>`;
-    return `<header class="phead${inline ? ' inline' : ''}">${bar(backBtn() + (inline ? head : '') + actions)}${inline ? '' : head}</header>`;
+    const aside = actions && !inline && !compact(); // beside the sections an action would read as one of them
+    const head = `<div class="ttl${aside ? ' withact' : ''}"><h1 class="title" tabindex="-1">${en(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}${aside ? actions : ''}</div>`;
+    return `<header class="phead${inline ? ' inline' : ''}">${bar(backBtn() + (inline ? head : '') + (aside ? '' : actions))}${inline ? '' : head}</header>`;
   }
 
   const closeBtn = () => `<button class="word back" data-act="close-pane">${UI.CROSS}${t('common.close')}</button>`;
@@ -208,43 +212,8 @@
   const group = (name, note, body) => `<section class="group"><div class="hang"><h2>${name}</h2>${note ? `<p>${note}</p>` : ''}</div><div>${body}</div></section>`;
   // The facts under a headline, in one line. first: markup that is an item of its own (a state).
   const facts = (list, first = '') => `<span class="facts">${first}${list.filter(Boolean).map((x) => `<span>${x}</span>`).join('')}</span>`;
-  const courseName = (c) => words(en(Content.local(c.name)));
-  const choice = (label, act, items, cur) => `<div class="optrow" role="group" aria-label="${esc(label)}">${items.map(([v, l]) => `<button class="chip ${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}" data-word="${l}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
-
-  // =====================================================================
-  // TODAY: the front page
-  // =====================================================================
-  // The first card due is the lead story with the one button under it; the others follow in a
-  // column, then the cards already reviewed today. On wide windows a card opens beside the page,
-  // which folds to an index: one column of headlines, the open one marked.
-  function frontPage(open) {
-    const q = Domain.queue(S.data.cards, TODAY()), dueIds = new Set(q.map((c) => c.id));
-    // Due cards keep this visit's order. A card that moved out of the queue joins the reviewed ones.
-    const order = todayIds(), due = order.filter((id) => dueIds.has(id)).map(CARD);
-    const seen = (c) => { const r = S.data.review[c.id]; return order.includes(c.id) || (r && r.date === TODAY() && r.page !== 'ask'); };
-    const done = S.data.cards.filter((c) => !dueIds.has(c.id) && seen(c));
-    const row = (c, isDue, cls = '', after = '') => `<li class="${cls}" data-mk="today:${c.id}" data-m="item"><button class="row" data-act="open-card" data-card="${c.id}"${open && open.id === c.id ? ' aria-current="true"' : ''}>
-        <span class="head">${words(en(isDue && checkOf(c) && Domain.isCheckDue(c, TODAY()) ? Content.local(checkOf(c).prompt) : Content.of(c, 'text')))}</span><span class="facts">${mastery(c.state, 'todayst:' + c.id)}<span>${esc(courseShort(c.courseId))}</span></span></button>${after}</li>`;
-    const head = (label, n) => `<h2 class="sect">${label}<span>${t('lib.countCards', { n })}</span></h2>`;
-    const [lead, ...rest] = due;
-    const start = open || !lead ? '' : `<button class="btn filled" data-act="open-card" data-card="${lead.id}" id="start-review">${t('today.startReview')}</button>`;
-    return `<div class="front${open ? ' index' : ''}"><section class="cards">${lead
-      ? `${head(t('today.due'), due.length)}<ul class="due${open ? ' index' : ''}">${row(lead, true, 'lead', start)}${rest.map((c) => row(c, true)).join('')}</ul>` : clear()}
-      ${done.length ? `<div class="done">${head(t('today.reviewedToday'), done.length)}<ul>${done.map((c) => row(c, false)).join('')}</ul></div>` : ''}</section>${ReadingList.daily(!!open)}</div>`;
-  }
-  // Nothing (more) to review: a status and the way back into the last book.
-  function clear() {
-    const ds = S.data.deviceState.tablet, src0 = ds && SRC(ds.sourceId);
-    return `<div class="clear"><h2 class="head">${words(S.data.cards.length ? t('today.upToDate') : t('today.emptyCards'))}</h2>
-      ${src0 ? `<button class="btn outlined" data-act="open-source" data-src="${src0.id}" data-page="${ds.page}">${t('today.continue')}</button>` : `<button class="btn outlined" data-act="nav" data-to="library">${t('today.openLibrary')}</button>`}</div>`;
-  }
-  function today() {
-    const head = masthead(t('nav.today'), I18n.dateLong(TODAY()));
-    const open = wide() && S.route.cardId && CARD(S.route.cardId), article = wide() && ReadingList.item(S.route.articleId);
-    if (article) return beside(head, 'today', frontPage(article), `[data-article="${article.id}"]`, ReadingList.view(article));
-    if (!open) return shell(page('today', head, frontPage()));
-    return beside(head, 'today', frontPage(open), `[data-card="${open.id}"]`, Review.view(open, { pane: true }));
-  }
+  const courseName = (c) => words(en(Content.of(c, 'name')));
+  const choice = (label, act, items, cur) => `<div class="optrow" data-keep-scroll="${act}" role="group" aria-label="${esc(label)}">${items.map(([v, l]) => `<button class="pick chip${cur === v ? ' on' : ''}" data-act="${act}" data-v="${v}" data-word="${plain(l)}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
 
   // =====================================================================
   // HELP LADDER in the reader (a passage marked "I don't get this", a question about a passage).
@@ -255,6 +224,9 @@
   function helpBlock(card) {
     const steps = ladderFor(card);
     const help = helpOf(card.id);
+    // No hints for the passage: one sentence, instead of five levels that each say so. What was opened or
+    // written before stays.
+    if (!steps && !help.opened && !help.attempt) return `<div class="block"><h3 class="tb-h">${t('help.title')}</h3><p>${t('help.noCanned')}</p></div>`;
     const opened = help.opened;
     const attempt = help.attempt;
     const rows = Domain.LADDER.map((lv, i) => {
@@ -290,6 +262,9 @@
   // =====================================================================
   // LIBRARY
   // =====================================================================
+  // On a phone a choice is one word, the one that is set, and opens the others: the list starts higher.
+  const chooser = (label, act, items, cur) => { const [v, l] = items.find(([x]) => x === cur) || items[0]; return `<button class="word choose${v !== items[0][0] ? ' on' : ''}" data-act="choose" data-do="${act}" aria-haspopup="menu" aria-label="${esc(label)}: ${plain(l)}">${l}</button>`; };
+  let LIB_CHOICES = {}; // of the list on screen, for the menu that opens from a word
   const inCourse = (x) => !S.route.course || x.courseId === S.route.course;
   const LIB = {
     sources: { label: 'lib.sources', count: 'lib.countSources', items: () => S.data.sources.filter(inCourse) },
@@ -297,21 +272,22 @@
     glossary: { label: 'lib.glossary', count: 'lib.countTerms', items: () => S.data.glossary.filter(inCourse) },
     notes: { label: 'graph.notes', count: 'lib.countNotes', items: () => S.data.notes.filter((n) => !S.route.course || Links.courseOf(S.data, { type: 'note', id: n.id }) === S.route.course) },
   };
-  const byCourse = (items, row, cls = '') => S.data.courses.map((c) => {
+  // none: what an empty course says; without it, it is left out. In the list of sources the course can be changed.
+  const byCourse = (items, row, cls = '', none = '') => S.data.courses.map((c) => {
     const list = items.filter((x) => x.courseId === c.id);
-    return list.length ? group(courseName(c), esc(c.code), `<ul class="${cls}">${list.map(row).join('')}</ul>`) : '';
+    return list.length || (none && inCourse({ courseId: c.id })) ? group(courseName(c), Courses.note(c, !!none), list.length ? `<ul class="${cls}">${list.map(row).join('')}</ul>` : `<p class="t-bl">${none}</p>`) : '';
   }).join('');
+  // Nothing of this kind yet: how it comes about, and the next step, which is always a source first.
+  const nothing = (key, filled = true) => `<div class="empty"><p>${t(key)}</p>${S.data.sources.length ? (S.route.name === 'library' ? `<button class="btn outlined" data-act="lib-tab" data-tab="sources">${t('empty.toSources')}</button>` : `<button class="btn filled" data-act="nav" data-to="library">${t('empty.toSources')}</button>`) : `<button class="btn filled" data-act="capture">${t('today.addFirst')}</button>`}</div>`;
   const opened = (s) => s.lastOpened || s.imported;
   const sizeText = (s) => (s.type === 'article' ? t('lib.countParas', { n: ArticleSource.pasted(S.data, s.id).length }) : t(s.type === 'slides' ? 'lib.countSlides' : 'lib.countPages', { n: s.pages }));
   // How far an article was read is not known: it is read on its own site.
-  const progress = (s) => (s.type === 'article' ? '' : readText(s) + readBar(s));
-  const readText = (s) => (s.progress >= 1 ? t('lib.read') : t('lib.pctRead', { pct: Math.round(s.progress * 100) }));
-  const readBar = (s) => `<span class="lp" aria-hidden="true"><i style="width:${Math.round(s.progress * 100)}%"></i></span>`;
+  const progress = (s) => (s.type === 'article' ? sizeText(s) : s.progress >= 1 ? t('lib.read', { size: sizeText(s) }) : !s.progress ? sizeText(s) : t(s.type === 'slides' ? 'lib.atSlide' : 'lib.atPage', { n: Math.max(1, Math.round(s.progress * s.pages)), total: s.pages }));
   const current = (key, id) => (wide() && S.route[key] === id ? ' aria-current="true"' : '');
   // A title the student gave stands over the question.
   const cardHead = (c) => ((c.written || []).includes('title') && c.title ? `<span><span class="head">${words(en(c.title))}</span><span class="def">${en(Content.of(c, 'text'))}</span></span>` : `<span class="head">${words(en(Content.of(c, 'text')))}</span>`);
   const cardRow = (c, notes) => LinkPages.row({ type: 'card', id: c.id }, cardHead(c), facts(notes, mastery(c.state)));
-  const cardNotes = (c) => [...cardFlags(c).map((k) => t('flag.' + k)), c.origin === 'ai' && t('lib.aiProposed') + (c.edited ? t('lib.editedSuffix') : '')];
+  const cardNotes = (c) => [...cardFlags(c).map((k) => t('flag.' + k)), c.origin === 'ai' && t('lib.aiProposed') + (c.edited ? t('lib.editedSuffix') : ''), ...Tasks.usedIn(S.data, c.id).map((p) => t('work.used', { project: esc(quote(shortName(p))) }))];
   const termHead = (g) => `<span class="twin"><span class="head">${en(g.term)}</span><span class="head" lang="zh">${esc(g.translation)}</span></span>`;
   const lockMark = (g, text) => `<span data-mk="lock:${g.id}" data-mv="${g.locked}">${text}</span>`;
   // What an open term shows under its headline: in the list on narrow windows, beside it on wide ones.
@@ -320,7 +296,10 @@
       <h3 class="sect">${t('ask.sources')}</h3>${sourceRows(g.anchors)}`;
 
   function listing(tab, items) {
-    if (!items.length && tab !== 'notes') return `<p class="empty">${tab === 'cards' ? t('empty.noCardsState') : t('common.noneYet')}</p>`;
+    if (tab === 'sources' && !S.data.courses.length) return nothing('empty.lib');
+    if (tab === 'cards' && !S.data.cards.length) return nothing('empty.cards');
+    if (tab === 'glossary' && !S.data.glossary.length) return nothing('empty.terms');
+    if (!items.length && tab !== 'notes' && (tab !== 'sources' || S.route.sort === 'recent')) return `<p class="empty">${tab === 'cards' ? t('empty.noCardsState') : t('common.noneYet')}</p>`;
     if (tab === 'cards') return byCourse(items, (c) => cardRow(c, cardNotes(c)));
     if (tab === 'notes') return LinkPages.noteList(items);
     if (tab === 'glossary') {
@@ -331,28 +310,36 @@
     }
     const recent = S.route.sort === 'recent';
     const row = (s) => `<li data-mk="src:${s.id}" data-m="item"><button class="row file" data-act="${wide() ? 'pick-source' : 'open-source'}" data-src="${s.id}"${current('sourceId', s.id)}>
-        <span class="head">${words(en(s.title))}</span><span class="kind">${s.ocrFlag ? caution('image') : srcDetail(s)}</span><span class="size">${sizeText(s)}</span>
-        <span class="seen"><span>${recent ? esc(courseShort(s.courseId)) : t('lib.lastOpened', { date: fmtDate(opened(s)) })}</span>${s.newVersion ? `<span>${t('lib.newVersion')}</span>` : ''}</span><span class="prog">${progress(s)}</span></button></li>`;
-    if (!recent) return byCourse(items, row);
+        <span class="head">${words(en(s.title))}</span><span class="notes"><span class="kind">${s.ocrFlag ? caution('image') : srcDetail(s)}</span><span class="prog">${progress(s)}</span><span class="seen">${recent ? esc(courseShort(s.courseId)) : t('lib.lastOpened', { date: fmtDate(opened(s)) })}${s.newVersion ? SEP + t('lib.newVersion') : ''}</span></span></button></li>`;
+    if (!recent) return byCourse(items, row, '', t('empty.course'));
     const days = [...new Set(items.map(opened))].sort().reverse();
     return days.map((d) => group(fmtDate(d), '', `<ul>${items.filter((s) => opened(s) === d).map(row).join('')}</ul>`)).join('');
   }
-  function libraryList(tab, items) {
-    // Enter submits the form, which asks (app.js routes submit to data-submit); every button in
-    // it is type="button", so none is the form's default button.
-    const search = `<form class="search" role="search" data-submit="ask">
-        ${ic('search')}<input class="q" id="lib-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="${t('lib.search')}" data-input="lib-q" placeholder="${t('lib.search')}" value="${esc(S.ui.q ?? S.route.q ?? '')}">
-        <button class="btn text" data-act="ask" type="button">${t('lib.ask')}</button></form>`;
-    const courses = [['', t('ask.allCourses')], ...S.data.courses.map((c) => [c.id, esc(courseShort(c.id))])];
-    const end = tab === 'sources' ? choice(t('lib.sort'), 'lib-sort', [['course', t('lib.byCourse')], ['recent', t('lib.byRecent')]], S.route.sort || 'course')
-      : tab === 'cards' ? `<div class="states">${choice(t('lib.filter'), 'lib-filter', [['', t('lib.all')], ...Domain.STATES.map((k) => [k, stateLabel(k)])], S.route.filter || '')}<button class="btn text" data-act="go" data-to="progress">${t('nav.progress')}</button></div>` : '';
-    return `<div class="listing"><div class="tools">${search}<div class="tabrow">${tabBar(Object.entries(LIB).map(([id, l]) => [id, t(l.label)]), tab, 'lib-tab', t('nav.library'))}</div>
-        <div class="picks">${choice(t('lib.course'), 'lib-course', courses, S.route.course || '')}${end}</div></div>
-      <div role="tabpanel">${listing(tab, items)}</div></div>`;
+  function libraryList(tab) {
+    // The field finds while the student types (ask.js). Enter submits the form, which asks (app.js routes submit
+    // to data-submit); every button in it is type="button", so none is the form's default button.
+    const q = S.route.q || '', search = `<form class="search" role="search" data-submit="ask">
+        ${ic('search')}<input class="q" id="lib-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="${t('lib.search')}" data-input="lib-q" placeholder="${t('lib.search')}"${Ask.lang(q)} value="${esc(q)}">
+        <button class="btn text" data-act="lib-clear" type="button"${q ? '' : ' hidden'}>${t('find.clear')}</button><button class="btn text" data-act="ask" type="button">${t('lib.ask')}</button></form>`;
+    return `<div class="listing">${S.data.sources.length || S.data.notes.length || q ? `<div class="tools">${search}</div>` : ''}<div id="lib-under">${libraryUnder(tab)}</div></div>`;
+  }
+  // What stands under the search: the tab that is open, or what was found.
+  function libraryUnder(tab = S.route.tab || 'sources') {
+    const courses = [['', t('ask.allCourses')], ...S.data.courses.map((c) => [c.id, en(courseShort(c.id))])];
+    const pick = compact() ? chooser : choice, toProgress = `<button class="btn text" data-act="go" data-to="progress">${t('nav.progress')}</button>`;
+    const states = [['', t('lib.allStates')], ...Domain.STATES.map((k) => [k, stateLabel(k)])];
+    LIB_CHOICES = { 'lib-course': courses, 'lib-sort': [['course', t('lib.byCourse')], ['recent', t('lib.byRecent')]], 'lib-filter': states };
+    const end = tab === 'sources' ? chooser(t('lib.sort'), 'lib-sort', LIB_CHOICES['lib-sort'], S.route.sort || 'course')
+      : tab === 'cards' ? `<div class="states">${chooser(t('lib.filter'), 'lib-filter', states, S.route.filter || '')}${toProgress}</div>` : '';
+    const course = pick(t('lib.course'), 'lib-course', courses, S.route.course || '');
+    if ((S.route.q || '').trim()) return `<div class="tools"><div class="picks">${course}</div></div>${Ask.results()}`;
+    return `<div class="tools"><div class="tabrow">${tabBar(Object.entries(LIB).map(([id, l]) => [id, t(l.label)]), tab, 'lib-tab', t('nav.library'))}</div>
+        ${S.data.courses.length ? `<div class="picks">${tab === 'sources' && !compact() ? `<div class="addcourse">${course}${Courses.newBtn('btn text')}</div>${end}` : `${course}${end}${tab === 'sources' ? Courses.newBtn('btn text') : ''}`}</div>` : ''}</div>
+      <div role="tabpanel">${listing(tab, LIB[tab].items())}</div>`;
   }
   function library() {
-    const tab = S.route.tab || 'sources', items = LIB[tab].items();
-    const head = masthead(t('nav.library'), '', 'h1', `<button class="word" data-act="graph">${t('graph.title')}</button>`), list = libraryList(tab, items);
+    const tab = S.route.tab || 'sources';
+    const head = masthead(t('nav.library'), '', 'h1', `<button class="word" data-act="graph">${t('graph.title')}</button>`), list = libraryList(tab);
     const s = tab === 'sources' && SRC(S.route.sourceId), g = tab === 'glossary' && TERM(S.route.termId), x = wide() && LinkPages.beside(S.route);
     if (wide() && s) return beside(head, 'lib:' + tab, list, `[data-src="${s.id}"]`, sourceDetail(s));
     if (x) return beside(head, 'lib:' + tab, list, x.home, x.html);
@@ -366,7 +353,7 @@
   function sourceAbout(s, more) {
     const from = (x) => x.anchors.some((a) => (P(a) || {}).sourceId === s.id);
     const cards = S.data.cards.filter(from), terms = S.data.glossary.filter(from), outline = s.outline || [], notes = S.data.notes.filter((n) => (P(n.passageId) || {}).sourceId === s.id);
-    return `${facts([courseName(COURSE(s.courseId)), srcDetail(s), sizeText(s), t('lib.imported', { date: fmtDate(s.imported) }), progress(s)])}
+    return `${facts([courseName(COURSE(s.courseId)), srcDetail(s), t('lib.imported', { date: fmtDate(s.imported) }), progress(s)])}
       <div class="exits"><button class="btn filled" data-act="open-source" data-src="${s.id}">${t('common.open')}</button>${more}</div>
       <div class="withside"><div>${cards.length ? `<h3 class="sect">${t('lib.cards')}<span>${t('lib.countCards', { n: cards.length })}</span></h3><ul>${cards.map((c) => cardRow(c, [])).join('')}</ul>` : `<p>${t('empty.noCardsSource')}</p>`}${notes.length ? `<h3 class="sect">${t('graph.notes')}<span>${t('lib.countNotes', { n: notes.length })}</span></h3><ul>${notes.map((n) => LinkPages.noteRow(n)).join('')}</ul>` : ''}</div>
         ${outline.length || terms.length ? `<aside>${outline.length ? `<h3 class="sect">${t('lib.contents')}</h3><ul>${outline.map((o) => `<li><button class="row toc" data-act="open-source" data-src="${s.id}" data-page="${o.page}"><span>${words(en(o.title))}</span><span>${t(s.type === 'slides' ? 'reader.slide' : 'reader.page', { n: o.page })}</span></button></li>`).join('')}</ul>` : ''}
@@ -420,15 +407,17 @@
   }
   const pageTranslated = (p) => (S.data.translatedPages[p.sourceId] || []).includes(p.anchor.page);
   // A paragraph the student pasted has the place for its translation open in Both: they can write one.
-  const showsTranslation = (p) => (view() === 'both' && (p.kind === 'pasted' || pageTranslated(p))) || !!(S.ui.revealed || {})[p.id];
-  const aiTranslated = (p) => p.kind !== 'pasted' && !!trOf(p); // of a pasted paragraph it is the student's own
+  // In a source the student added there can be many paragraphs, so only a translation that exists shows there.
+  const showsTranslation = (p) => (view() === 'both' && (p.kind === 'pasted' || (p.kind === 'added' && trOf(p)) || pageTranslated(p))) || !!(S.ui.revealed || {})[p.id];
+  const ownTranslated = (p) => p.kind === 'pasted' || p.kind === 'added'; // no model ever translated these
+  const aiTranslated = (p) => !ownTranslated(p) && !!trOf(p);
   // Translation layer: role label once per block; exceptions per paragraph (research 08, LY-15; 03, AI-4/5)
   // label: the passages the role label covers, none when a label above covers this one.
   // The markers are UI text, so they carry the UI language inside the paragraph. A Chinese original,
   // such as the student's own notes, has an English translation.
   function zhBlock(p, label) {
     if (!trOf(p)) return ReadingList.noTranslation(p);
-    const own = p.kind === 'pasted', marks = own ? [ReadingList.ownTranslation(p)] : [];
+    const own = ownTranslated(p), marks = own ? [ReadingList.ownTranslation(p)] : [];
     // The role label is the same tappable tag as everywhere else, so the details open from the page too.
     if (label && !own) marks.push(aiTag('ai.translation', false, label));
     if (p.zhEdited) {
@@ -438,27 +427,30 @@
     if (p.formula) marks.push(caution('low', t('caution.formula')));
     else if (p.lowConfidence) marks.push(caution('low', p.lowConfidenceWhy ? t(p.lowConfidenceWhy.key, p.lowConfidenceWhy.p) : p.lowConfidence));
     const to = langOf(p) === 'zh' ? 'en' : 'zh';
-    return `<div class="para ${to}" data-pid="${p.id}" data-tr="1"${own ? ' data-own="1"' : ''} lang="${to}">${marks.length ? `<div class="marks" lang="${uiLang()}">${marks.join('')}</div>` : ''}${to === 'zh' ? `<span class="zt">${zhText(p)}</span>` : esc(p.en)}</div>`;
+    return `<div class="para ${to}" data-pid="${p.id}" data-tr="1"${own ? ' data-own="1"' : ''} lang="${to}">${marks.length ? `<div class="marks" lang="${uiLang()}">${marks.join('')}</div>` : ''}<span class="zt">${to === 'zh' ? zhText(p) : esc(p.en)}</span></div>`;
   }
   // Side by side only when each column keeps at least 20 em (research 08, section 4).
   // Room = window - the page margins - the supporting pane; the two columns share a 32 px gutter.
-  function sideBySideFits() {
-    if (!hasPane()) return false;
-    const avail = S.size.w - 64 - (S.ui.pane ? PANE2_W[S.wc] || 440 : 0);
-    return (avail - 32) / 2 >= 20 * S.reading.size;
-  }
+  const pageRoom = () => S.size.w - 64 - (S.ui.pane ? PANE2_W[S.wc] || 440 : 0);
+  const sideBySideFits = () => hasPane() && (pageRoom() - 32) / 2 >= 20 * S.reading.size;
+  // The margin with the notes stays beside two columns too, where they are wide enough without it.
+  const marginFits = () => (pageRoom() - 208 - 32) / 2 >= 20 * S.reading.size;
 
-  // A paragraph as it was written, with the student's marks in front of it.
+  // A paragraph as it was written, with the student's marks: icons in front of it, or in words in the margin
+  // where the page has one (css/reading.css).
   function original(p) {
     const lang = langOf(p), confusedCard = S.data.cards.find((c) => c.anchors[0] === p.id && c.state === 'confused');
     const notes = S.data.notes.filter((n) => n.passageId === p.id);
-    const body = (confusedCard ? `<span class="pmark" title="${esc(t('reader.markedConfusing'))}">${ic('m:confused')}</span>` : '') +
-      (notes.length ? `<span class="pmark" title="${esc(t('common.yourNote', { note: Links.plain(S.data, Content.of(notes[notes.length - 1], 'text')) }))}">${ic('sticky_note_2')}</span>` : '') + markup(p);
-    return `<p class="para ${p.kind === 'summary' ? '' : 'tap '}${lang}" data-pid="${p.id}" lang="${lang}">${lang === 'zh' ? `<span class="zt">${body}</span>` : body}</p>`;
+    const pmark = (icon, title, words) => `<span class="pmark" title="${esc(title)}">${ic(icon)}<span class="pmt">${words}</span></span>`;
+    const note = notes.length && Links.plain(S.data, Content.of(notes[notes.length - 1], 'text'));
+    const marks = (confusedCard ? pmark('m:confused', t('reader.markedConfusing'), t('reader.markedConfusing')) : '') + (note ? pmark('sticky_note_2', t('common.yourNote', { note }), en(note)) : '');
+    const body = `${marks && `<span class="marks own" lang="${uiLang()}">${marks}</span>`}<span class="zt">${markup(p)}</span>`;
+    return `<p class="para ${p.kind === 'summary' ? '' : 'tap '}${lang}" data-pid="${p.id}" lang="${lang}">${body}</p>`;
   }
 
   function reader() {
-    const s = SRC(S.route.sourceId || 's-ch5');
+    const s = SRC(S.route.sourceId);
+    if (!s) return shell(topbar({ title: t('item.gone') }));
     // An article has no pages: its link and summary, the paragraphs the student pasted, and the place to paste.
     const article = s.type === 'article', ps = S.data.passages.filter((p) => p.sourceId === s.id && p.kind !== 'summary');
     const pages = [...new Set(ps.map((p) => p.anchor.page))];
@@ -471,13 +463,15 @@
     let html = sbs && ps.length ? `<div class="colhead"><span>${t('reader.original')}${tongue(zh ? 'zh' : 'en')}</span><span>${t('reader.translation')}${tongue(zh ? 'en' : 'zh')}${done.length ? ` ${aiTag('ai.translation', false, done)}` : ''}</span></div>` : '';
     if (article) html = ReadingList.readerTop(s, (p) => mark(p, original(p))) + html;
     const slides = s.type === 'slides';
+    // Until the first card of the student's own material there is one line that says how one is made.
+    if (S.data.own && !S.data.cards.length && ps.length) html += `<div class="pageblock">${t('reader.howMark')}</div>`;
     pages.forEach((pg) => {
       const pp = ps.filter((p) => p.anchor.page === pg);
       const translated = pageTranslated(pp[0]);
       // data-page finds the divider for a jump to a page (after()); its text is translated.
-      if (!article) html += `<div class="pg" data-page="${pg}"><span>${t(slides ? 'reader.slide' : 'reader.page', { n: pg })}</span><hr></div>`;
+      if (!article && s.pages > 1) html += `<div class="pg" data-page="${pg}"><span>${t(slides ? 'reader.slide' : 'reader.page', { n: pg })}</span></div>`;
       if (both && !translated && !article) {
-        html += !pp.some(trOf) ? `<div class="pageblock">${t('reader.noTr')}</div>` : `<div class="pageblock">${t(slides ? 'reader.slideNotTr' : 'reader.pageNotTr', { n: pg })} <button class="btn outlined" data-act="translate-page" data-src="${s.id}" data-page="${pg}">${t(slides ? 'reader.translateSlide' : 'reader.translatePage')}</button></div>`;
+        html += !pp.some(trOf) ? `<div class="pageblock">${t('reader.noTr')}</div>` : !pp.some(aiTranslated) ? '' : `<div class="pageblock">${t(pp.some((x) => (S.ui.revealed || {})[x.id]) ? 'reader.partTr' : slides ? 'reader.slideNotTr' : 'reader.pageNotTr', { n: pg })} <button class="btn outlined" data-act="translate-page" data-src="${s.id}" data-page="${pg}">${t(slides ? 'reader.translateSlide' : 'reader.translatePage')}</button></div>`;
       }
       let labeled = false; // in "Both", the role label shows once per page, not on every paragraph
       pp.forEach((p) => {
@@ -495,7 +489,7 @@
     // image and needs verifying), not that recognition is still pending.
     if (article) html += ReadingList.pasteBox(s);
     else if (!ps.length) html = `<div class="empty"><p class="t-bm">${s.ocrFlag ? t('empty.ocr') : t('empty.noText')}</p></div>`;
-    const col = `<div class="${cls}" data-keep-scroll="reader" id="rs"><div class="col ${sbs ? 'sbs' : ''}">${html}</div></div>`;
+    const col = `<div class="${cls}" data-keep-scroll="reader" id="rs"><div class="col ${sbs ? 'sbs' + (marginFits() ? ' noted' : '') : ''}">${html}</div></div>`;
     // "pp. 112–115", "p. 203" for one page, nothing for a source without text (TY-M1).
     const range = !pages.length || article ? '' : pages.length === 1 ? t(slides ? 'reader.rangeS' : 'reader.rangeP', { a: pages[0] })
       : t(slides ? 'reader.rangeSS' : 'reader.rangePP', { a: pages[0], b: pages[pages.length - 1] });
@@ -515,7 +509,7 @@
       // title instead of the switcher, so they never replace the Result.
       const head = pane === 'reading' ? `<h2 class="title">${t('reader.settings')}</h2>`
         : `<div class="switcher" role="tablist" aria-label="${t('pane.beside')}">${tabs.map(([id, l]) =>
-          `<button class="chip ${pane === id ? 'on' : ''}" data-act="pane" data-pane="${id}" role="tab" aria-selected="${pane === id}">${t(l)}</button>`).join('')}</div>`;
+          `<button class="pick chip${pane === id ? ' on' : ''}" data-word="${t(l)}" data-act="pane" data-pane="${id}" role="tab" aria-selected="${pane === id}">${t(l)}</button>`).join('')}</div>`;
       const occupant = pane === 'result' && S.ui.result ? `result:${S.ui.result.kind}:${S.ui.result.pid || ''}` : pane;
       const side = pane ? `<aside class="pane2" data-mk="pane2" data-m="level" aria-label="${t('pane.beside')}"><div class="phd">${head}
         <button class="word" data-act="pane" data-pane="" aria-label="${t('pane.close')}">${t('common.close')}</button></div><div class="pbody" data-keep-scroll="pane:${occupant}">${pane === 'reading' ? readingSettings(false) : paneBody(pane)}</div></aside>`
@@ -527,15 +521,16 @@
   // The student's highlights: a row that opens the passage, as long as it is there.
   const wordRows = (list) => `<ul>${list.map((x) => { const tag = P(x.passageId) ? 'button' : 'div'; return `<li><${tag} class="row"${tag === 'button' ? ` data-act="open-anchor" data-p="${esc(x.passageId)}"` : ''}><span class="t-bl">${en(x.quote)}</span>${facts([esc(anchorLabel(x.passageId))])}</${tag}></li>`; }).join('')}</ul>`;
   // The passage an action of the whole page is about, until the student has touched one.
-  const firstPid = () => (S.data.passages.find((p) => p.sourceId === S.route.sourceId) || { id: 'p4' }).id;
+  const firstPid = () => (S.data.passages.find((p) => p.sourceId === S.route.sourceId) || {}).id;
   function paneBody(pane) {
     if (pane === 'result') return S.ui.result ? resultView(S.ui.result) : `<div class="empty"><p>${t('empty.pane')}</p><button class="btn outlined" data-act="pane" data-pane="related">${t('pane.showRelated')}</button></div>`;
     if (pane === 'related') {
       const pid = (S.ui.sel && S.ui.sel.pid) || S.ui.focus || firstPid();
-      const rel = S.data.ai.related[pid] || [];
+      const rel = S.data.ai.related[pid];
+      if (!rel) return `<p>${t('empty.notRelated')}</p>`; // nothing was prepared, which is not the same as nothing found
       return `<p>${t('pane.relatedTo', { anchor: esc(anchorLabel(pid)) })}</p>
         ${rel.length ? `<ul class="rel">${rel.map((r, i) => `<li><p class="facts">${src(i + 1, r)}<span>${esc(anchorLabel(r))}</span></p><p class="t-bl" lang="${langOf(P(r))}">${esc(textOf(P(r)))}</p></li>`).join('')}</ul>` : `<p>${t('empty.noRelated')}</p>`}
-        <div class="exits"><button class="btn text" data-act="snack" data-msg="snack.compare">${t('pane.compare')}</button></div>`;
+        <div class="exits"><button class="btn text" data-act="snack" data-msg="snack.noAi" aria-disabled="true">${t('pane.compare')}</button></div>`;
     }
     if (pane === 'glossary') {
       return `<p>${t('pane.glossaryNote')}</p><ul>${S.data.glossary.map((g) => `<li class="row">${termHead(g)}<span class="def">${en(Content.local(g.definition))}</span>${g.locked ? `<span class="mark">${t('gloss.locked')}</span>` : ''}</li>`).join('')}</ul>`;
@@ -552,7 +547,7 @@
     const b = {
       save: `<button class="btn outlined" data-act="save-card" data-pid="${ctx.pid}" data-kind="${esc(ctx.kind || '')}">${t('exit.save')}</button>`,
       still: `<button class="btn outlined" data-act="still" data-pid="${ctx.pid}">${t('action.stillDontGet')}</button>`,
-      attach: `<button class="btn text" data-act="snack" data-msg="snack.attach">${t('exit.attach')}</button>`,
+      attach: `<button class="btn text" data-act="write-note" data-pid="${ctx.pid}">${t('exit.attach')}</button>`,
     };
     return `<div class="exits">${kinds.map((k) => b[k]).join('')}</div>`;
   }
@@ -563,9 +558,9 @@
     switch (r.kind) {
       case 'confused': {
         const card = CARD(r.cardId);
-        return `<div class="result"><h3>${t('res.confused')}</h3>${facts([t('res.newCard'), esc(anchorLabel(r.pid))], mastery('confused'))}
+        return `<div class="result"><h3>${t('res.confused')}</h3>${facts([t(r.again ? 'res.haveCard' : 'res.newCard'), esc(anchorLabel(r.pid))], mastery('confused'))}
           <div class="tf"><label for="cnote">${t('res.noteLabel')}</label><textarea id="cnote" class="grow1" rows="1"${enAttr(card.note)} data-links data-input="card-note" data-card="${card.id}">${esc(Links.toEdit(S.data, card.note))}</textarea></div>
-          ${helpBlock(card)}
+          ${ladderFor(card) || S.data.help[card.id] ? helpBlock(card) : ""}
           <div class="exits"><button class="btn outlined" data-act="open-card" data-card="${card.id}" data-from="library">${t('res.openCard')}</button></div></div>`;
       }
       case 'translate': {
@@ -575,18 +570,20 @@
           ${g ? `<p class="t-hs">${fromZh ? en(g.term) : `<span lang="zh">${esc(g.translation)}</span>`}</p><p>${t('res.fromGlossary')}${g.locked ? t('res.lockedSuffix') : ''}</p>`
               : w ? `<div class="aibox"><div class="hdr">${aiTag('ai.translation', false, [r.pid])}</div><p class="t-hs" lang="zh">${esc(w.translation)}</p></div>` : `<p>${t('res.cannedFew')}</p>`}
           <div class="exits">${g ? '' : `<button class="btn outlined" data-act="add-term" data-pid="${r.pid}" data-text="${esc(r.text)}">${t('res.addTerm')}</button>`}
-          ${g || w ? `<button class="btn text" data-act="snack" data-msg="snack.correction">${t('res.wrongTr')}</button>` : ''}</div></div>`;
+          ${g ? `<button class="btn text" data-act="edit" data-ref="g:${esc(g.id)}">${t('res.wrongTr')}</button>` : ''}</div></div>`;
       }
       case 'explain': {
-        const from = S.data.ai.explainFrom[r.pid] || [r.pid];
+        const from = S.data.ai.explainFrom[r.pid] || [r.pid], text = S.data.ai.explain[r.pid];
+        if (!text) return `<div class="result"><h3>${t('res.explain')}</h3><p class="t-bl">${t('res.explainFallback')}</p>${exits(['save', 'still'], r)}</div>`;
         return `<div class="result"><h3>${t('res.explain')}</h3><div class="aibox"><div class="hdr">${aiTag('role.explain', false, from)}</div>
-          <p class="t-bm">${S.data.ai.explain[r.pid] ? en(Content.local(S.data.ai.explain[r.pid])) : t('res.explainFallback')}</p>
+          <p class="t-bm">${en(Content.local(text))}</p>
           ${sourceRows(from)}</div>${exits(['save', 'still', 'attach'], r)}</div>`;
       }
       case 'breakdown': {
         const rows = S.data.ai.breakdown[r.pid];
+        if (!rows) return `<div class="result"><h3>${t('res.breakdown')}</h3><p class="t-bl">${t('res.breakdownFew')}</p>${exits(['save', 'still'], r)}</div>`;
         return `<div class="result"><h3>${t('res.breakdown')}</h3><div class="aibox"><div class="hdr">${aiTag('role.breakdown', false, [r.pid])}</div>
-          ${rows ? `<table class="steps prose"><thead><tr><th>${t('res.part')}</th><th>${t('res.whatItDoes')}</th></tr></thead><tbody>${rows.map(([a, b]) => `<tr><td>${en(a)}</td><td>${en(Content.local(b))}</td></tr>`).join('')}</tbody></table>` : `<p>${t('res.breakdownFew')}</p>`}
+          <table class="steps prose"><thead><tr><th>${t('res.part')}</th><th>${t('res.whatItDoes')}</th></tr></thead><tbody>${rows.map(([a, b]) => `<tr><td>${en(a)}</td><td>${en(Content.local(b))}</td></tr>`).join('')}</tbody></table>
           </div>${exits(['save', 'still'], r)}</div>`;
       }
       case 'ask': {
@@ -613,12 +610,12 @@
       case 'addterm': {
         // Values live in S.ui.form ("r:" keys reset with the result), so a re-render keeps edits (FC-6).
         const fromZh = hasCjk(r.text); // selected in a Chinese text: it is the translation, and the English term is asked for
-        const gz = F('r:gz', fromZh ? r.text : (S.data.ai.translateWord[r.text.toLowerCase()] || {}).translation || '');
+        const word = !fromZh && S.data.ai.translateWord[r.text.toLowerCase()], gz = F('r:gz', fromZh ? r.text : (word || {}).translation || '');
         const gd = F('r:gd', r.text.toLowerCase() === 'unit elastic' ? Content.local('Absolute elasticity exactly equal to 1.') : '');
         const lock = F('r:glock', true);
         return `<div class="result"><h3>${t('res.addTerm')}</h3>
           <div class="${tfCls('gt')}"><label for="gt">${t('res.term')}</label><input id="gt" data-input="form" data-k="r:gt" ${tfAria('gt')} value="${esc(F('r:gt', fromZh ? '' : r.text))}">${tfSup('gt')}</div>
-          <div class="aibox"><div class="hdr">${aiTag('role.entry', false, [r.pid])}<span>${t('res.editBefore')}</span></div>
+          ${word ? `<div class="aibox"><div class="hdr">${aiTag('role.entry', false, [r.pid])}<span>${t('res.editBefore')}</span></div>` : '<div>'}
           <div class="${tfCls('gz')}"><label for="gz">${t('res.chinese')}</label><input id="gz" lang="zh" data-input="form" data-k="r:gz" ${tfAria('gz')} value="${esc(gz)}">${tfSup('gz')}</div>
           <div class="tf"><label for="gd">${t('res.definition')}</label><textarea id="gd" rows="2" style="--rows:2" data-input="form" data-k="r:gd">${esc(gd)}</textarea></div></div>
           <label class="setrow"><span class="body"><span class="t-bl">${t('res.lockThis')}</span><span>${t('res.lockThisNote')}</span></span><input type="checkbox" class="sw" id="glock" data-change="form" data-k="r:glock" ${lock ? 'checked' : ''}></label>
@@ -648,7 +645,7 @@
           <div class="exits"><button class="btn text" data-act="close">${t('common.cancel')}</button><button class="btn filled" data-act="do-override" data-card="${card.id}" ${pick === card.state ? 'disabled' : ''}>${t('res.change')}</button></div></div>`;
       }
       case 'reset':
-        return `<div class="result"><h3>${t('set.resetQ')}</h3><p class="t-bl">${t('set.resetWarn')}</p>
+        return `<div class="result"><h3>${t(S.data.own ? 'set.toSampleQ' : 'set.resetQ')}</h3><p class="t-bl">${t('set.resetWarn')}</p>
           <div class="exits"><button class="btn text" data-act="close">${t('common.cancel')}</button><button class="btn danger" data-act="do-reset">${t('set.resetYes')}</button></div></div>`;
       case 'ai-info':
         // r.role is the role label's i18n key (role.*, ai.translation). The details name the model,
@@ -656,14 +653,9 @@
         return `<div class="result"><h3>${esc(t(r.role))}</h3>
           <ul class="ruled">${[t('res.model', { m: esc(Content.local(S.data.ai.model)) }), t('res.task', { task: esc(taskText(r.role, r.anchors)) }), t('res.madeOn', { date: fmtDate(TODAY()) }), t('res.termsApplied', { n: S.data.glossary.filter((g) => g.locked).length })].map((x) => `<li>${x}</li>`).join('')}</ul>
           ${r.anchors.length ? `<h4 class="tb-h">${t('res.passagesSent')}</h4>${sourceRows(r.anchors)}` : ''}</div>`;
-      case 'capture-menu':
-        return `<div class="result"><h3>${t('nav.capture')}</h3><ul class="list">${CAPTURE.map((a) => `<li><button class="li" ${a === 'cap.note' ? 'data-act="note-new"' : `data-act="snack" data-msg="snack.${a}"`}><span class="body"><span class="hd">${t(a)}</span><span class="sp">${t(a + '.sub')}</span></span></button></li>`).join('')}</ul></div>`;
     }
     return '';
   }
-  // Ways to add, by i18n key: the label (cap.x), its supporting text (cap.x.sub) and what the
-  // prototype says when it is chosen (snack.cap.x).
-  const CAPTURE = ['cap.import', 'cap.photo', 'cap.note', 'cap.problem', 'cap.camera'];
 
   // titled=false in the supporting pane, whose header already says "Reading settings".
   // A swatch carries the classes of its page, so it shows that page's own paper and ink
@@ -672,10 +664,10 @@
     const R = S.reading, Aa = I18n.lang === 'zh' ? '文' : 'Aa';
     const presets = [['auto'], ['light', ''], ['sepia', 'sepia'], ['green', 'green'], ['dark', 'dark']];
     const swatch = (cls) => `<span class="rs ${cls}">${Aa}</span>`;
-    const fonts = (list, key, attrs, name) => `<div class="optrow">${Object.keys(list).map((f) => `<button class="fontbtn ${R[key] === f ? 'on' : ''}" data-act="rs-font" data-k="${key}" data-v="${esc(f)}" aria-pressed="${R[key] === f}" style="font-family:${esc(list[f])}"${attrs}>${name(f)}</button>`).join('')}</div>`;
+    const fonts = (list, key, attrs, name) => `<div class="optrow">${Object.keys(list).map((f) => `<button class="fontbtn tick${R[key] === f ? ' on' : ''}" data-act="rs-font" data-k="${key}" data-v="${esc(f)}" aria-pressed="${R[key] === f}" style="font-family:${esc(list[f])}"${attrs}>${name(f)}</button>`).join('')}</div>`;
     return `<div class="result rset">${titled ? `<h3>${t('reader.settings')}</h3>` : ''}
       <h4 class="tb-h" id="pg-l">${t('rs.page')}</h4>
-      <div class="presets" role="group" aria-labelledby="pg-l">${presets.map(([id, cls]) => `<button class="preset ${R.preset === id ? 'on' : ''}" data-act="rs-preset" data-v="${id}" aria-pressed="${R.preset === id}"><span class="swatch" aria-hidden="true">${id === 'auto' ? swatch('') + swatch('dark') : swatch(cls)}</span>${t('rs.' + id)}</button>`).join('')}</div>
+      <div class="presets" role="group" aria-labelledby="pg-l">${presets.map(([id, cls]) => `<button class="preset tick${R.preset === id ? ' on' : ''}" data-act="rs-preset" data-v="${id}" aria-pressed="${R.preset === id}"><span class="swatch" aria-hidden="true">${id === 'auto' ? swatch('') + swatch('dark') : swatch(cls)}</span>${t('rs.' + id)}</button>`).join('')}</div>
       <h4 class="tb-h" id="sz-l">${t('rs.size', { n: R.size })}</h4><input type="range" class="sld" min="12" max="28" step="1" value="${R.size}" style="--p:${((R.size - 12) / 16) * 100}%" data-input="rs-size-live" data-change="rs-size" aria-labelledby="sz-l">
       <h4 class="tb-h">${t('rs.fontLatin')}</h4>${fonts(FONT_LATIN, 'fontLatin', '', en)}
       <h4 class="tb-h">${t('rs.fontCjk')}</h4>${fonts(FONT_CJK, 'fontCjk', ' lang="zh"', (f) => `<span lang="en">${esc(f)}</span> 弹性${FONT_MISSING[f] ? `<span class="fnote" lang="${uiLang()}">${esc(t(FONT_MISSING[f]))}</span>` : ''}`)}
@@ -684,23 +676,10 @@
   }
 
   // =====================================================================
-  // ASK, PROGRESS
+  // PROGRESS
   // =====================================================================
-  function askScreen() {
-    // The question is the headline. Edit goes back to the search with the question in it.
-    const a = S.data.ai.ask, general = !!S.ui.general, ids = [...new Set(a.answer.flatMap((x) => x.anchors))];
-    return shell(`${topbar({ title: S.route.q || Content.local(a.q), actions: `<button class="word" data-act="ask-edit">${t('ask.edit')}</button>` })}
-      <div class="scroll" data-keep-scroll="ask"><div class="listing"><div class="withside wideaside"><div>
-        <div class="aibox"><div class="hdr">${aiTag('role.answer', false, ids)}</div>
-          ${a.answer.map((x) => `<p class="t-bl">${cited(Content.local(x.text), x.anchors.map((id) => src(ids.indexOf(id) + 1, id)).join(''))}</p>`).join('')}</div>
-        ${exits(['save', 'still', 'attach'], { pid: ids[0], kind: 'answer' })}
-        <h2 class="sect">${t('ask.sources')}</h2>${sourceRows(ids)}</div>
-        <aside><h2 class="sect">${t('ask.scope')}</h2>
-        ${choice(t('ask.scope'), 'scope', [['course', t('ask.thisCourse')], ['all', t('ask.allCourses')]], S.ui.scope || 'course')}
-        <label class="setrow"><span class="body"><span class="t-bl">${t('ask.general')}</span><span>${t('ask.generalOff')}</span></span>
-          <input type="checkbox" class="sw" data-change="general" ${general ? 'checked' : ''}></label></aside></div></div></div>`);
-  }
   function progressScreen() {
+    if (!S.data.cards.length) return shell(`${topbar({ title: t('nav.progress') })}<div class="scroll">${nothing('empty.progress')}</div>`);
     const by = S.data.courses.map((c) => ({ c, cards: S.data.cards.filter((x) => x.courseId === c.id) })).filter((x) => x.cards.length);
     // Only real moves: a passed check or a retry that keeps the state is not a move. The demo control can
     // take the day back, so a record may carry a later date than today.
@@ -710,7 +689,7 @@
       const since = ((c.history || []).filter((h) => h.to === 'confused').slice(-1)[0] || {}).date || TODAY();
       return { c, days: Math.max(0, Domain.daysBetween(since, TODAY())) };
     });
-    const bars = (cards) => { const n = Domain.stateCounts(cards); return `<div class="bars">${Domain.STATES.filter((k) => n[k]).map((k) => `<button class="bar" data-act="cards-of" data-course="${esc(cards[0].courseId)}" data-v="${k}"><span class="ms">${ic(UI.MASTERY[k].icon)}${stateLabel(k)}</span><span class="lp" aria-hidden="true"><i style="width:${(n[k] / cards.length) * 100}%"></i></span><span class="n">${n[k]}</span></button>`).join('')}</div>`; };
+    const bars = (cards) => { const n = Domain.stateCounts(cards); return `<div class="bars">${Domain.STATES.filter((k) => n[k]).map((k) => `<button class="bar" data-act="cards-of" data-course="${esc(cards[0].courseId)}" data-v="${k}"><span class="n">${n[k]}</span><span class="ms">${ic(UI.MASTERY[k].icon)}${stateLabel(k)}</span></button>`).join('')}</div>`; };
     return shell(`${topbar({ title: t('nav.progress') })}<div class="scroll" data-keep-scroll="progress"><div class="listing">
       ${confused.length ? group(t('prog.still'), t('lib.countCards', { n: confused.length }), `<ul>${confused.map(({ c, days }) => cardRow(c, [days === 0 ? t('prog.markedToday') : t('prog.markedAgo', { n: days })])).join('')}</ul>`) : ''}
       ${by.map(({ c, cards }) => group(courseName(c), t('lib.countCards', { n: cards.length }), bars(cards))).join('')}
@@ -749,20 +728,22 @@
   function projectsList() {
     return `${ProjectWork.acting()}<ul class="projects">${S.data.projects.map((p) => `<li><button class="row" data-act="open-project" data-project="${p.id}"${current('projectId', p.id)}><span class="head">${words(en(projectName(p)))}</span>${inside(p) ? projectFacts(p) : facts([t('work.closed')])}</button></li>`).join('')}</ul>`;
   }
-  const exportBtn = () => `<button class="word" data-act="snack" data-msg="snack.export">${t('proj.export')}</button>`;
+  const exportBtn = (p) => `<button class="word" data-act="export-draft" data-project="${esc(p.id)}">${t('proj.export')}</button>`;
   function projects() {
+    if (!S.data.projects.length) return shell(page('projects', masthead(t('nav.projects')), nothing('empty.projects')));
     const head = masthead(t('nav.projects'), t('proj.count', { n: S.data.projects.length }));
     if (wide()) {
-      S.route.projectId = S.route.projectId || 'pr1'; // the first project is open from the start
+      S.route.projectId = S.route.projectId || S.data.projects[0].id; // the first project is open from the start
       const p = S.data.projects.find((x) => x.id === S.route.projectId);
       return shell(`${head}<div class="panes"><div class="listpane"><div class="scroll">${projectsList()}</div></div>
-        <div class="detailpane"><div class="phead"><div class="ttl withact"><h2 class="title">${words(en(shortName(p)))}</h2>${inside(p) ? exportBtn() : ''}</div></div>${projectBody(p)}</div></div>`);
+        <div class="detailpane"><div class="phead"><div class="ttl withact"><h2 class="title">${words(en(shortName(p)))}</h2>${inside(p) ? exportBtn(p) : ''}</div></div>${projectBody(p)}</div></div>`);
     }
     return shell(page('projects', head, `<div class="pad">${projectsList()}</div>`));
   }
   function projectScreen() {
     const p = S.data.projects.find((x) => x.id === S.route.projectId);
-    return shell(`${topbar({ title: shortName(p), actions: inside(p) ? exportBtn() : '' })}${ProjectWork.acting()}${projectBody(p)}`);
+    if (!p) return shell(topbar({ title: t('item.gone') }));
+    return shell(`${topbar({ title: shortName(p), actions: inside(p) ? exportBtn(p) : '' })}${ProjectWork.acting()}${projectBody(p)}`);
   }
   function projectBody(p) {
     if (!inside(p)) return ProjectWork.closed();
@@ -773,17 +754,18 @@
       const checked = !!p.checked; // kept with the project, so a look at a source does not lose the check
       const all = p.draft.flatMap((d) => d.claims);
       const count = (st) => all.filter((x) => x.status === st).length;
-      const sum = [['supported', 'proj.sumSupported'], ['partly', 'proj.sumPartly'], ['none', 'proj.sumNone'], ['own', 'proj.sumOwn']].map(([st, key]) => [count(st), key]).filter(([n, key]) => n || key !== 'proj.sumOwn');
+      const sum = [['supported', 'proj.sumSupported'], ['partly', 'proj.sumPartly'], ['attached', 'claim.sumAttached'], ['none', 'proj.sumNone'], ['own', 'proj.sumOwn']].map(([st, key]) => [count(st), key]).filter(([n, key]) => n || !['proj.sumOwn', 'claim.sumAttached'].includes(key));
       // Each "Needs evidence" row is keyed, so the rows under one that leaves move up in place.
       c = `<div class="draft">${p.draft.map((d) => `<h3>${en(d.section)}</h3><p${enAttr(d.claims.map((cl) => cl.text).join(' '))}>${d.claims.map((cl, k) => claimSpan(d, cl, k, checked)).join(' ')}</p>`).join('')}</div>
         <div class="exits"><button class="btn filled" data-act="claim-check" data-project="${p.id}">${t('proj.runCheck')}</button>
         ${checked ? `<span class="facts" data-mk="claimsum" data-mv="${sum.map(([n]) => n).join('-')}">${sum.map(([n, key]) => `<span>${t(key, { n })}</span>`).join('')}</span>` : `<span>${t('proj.checkNote')}</span>`}</div>
-        ${checked ? `<section><h3 class="sect part" id="needs-evidence" tabindex="-1">${t('proj.needs')}</h3><ul>${p.draft.flatMap((d) => d.claims.map((cl, i) => ({ d, cl, i }))).filter(({ cl }) => cl.status === 'none' || cl.status === 'partly').map(({ d, cl, i }) => `
-          <li class="row" data-mk="cr:${d.id}:${i}" data-m="item"><span class="head">${en(cl.text)}</span><span class="facts"><span data-mk="crst:${d.id}:${i}" data-mv="${cl.status}">${t('claim.' + cl.status)}</span></span>
+        ${checked ? `<section><h3 class="sect part" id="needs-evidence" tabindex="-1">${t('proj.needs')}</h3><ul>${p.draft.flatMap((d) => d.claims.map((cl, i) => ({ d, cl, i }))).filter(({ cl }) => ['none', 'partly', 'attached'].includes(cl.status)).map(({ d, cl, i }) => `
+          <li class="row" data-mk="cr:${d.id}:${i}" data-m="item"><span class="head">${en(cl.text)}</span><span class="facts"><span data-mk="crst:${d.id}:${i}" data-mv="${cl.status}">${t('claim.' + cl.status)}</span>${Ask.byStudent(cl)}</span>
           ${cl.evidence.length ? sourceRows(cl.evidence) : ''}
           <div class="exits">
             <button class="btn outlined" data-act="claim-question" data-d="${d.id}" data-i="${i}">${t('proj.createQ')}</button>
-            <button class="btn text" data-act="claim-search" data-d="${d.id}" data-i="${i}">${t('proj.searchAll')}</button>
+            <button class="btn text" data-act="claim-search" data-d="${d.id}" data-i="${i}">${t('proj.searchAll')}</button>${(cl.mine || []).length ? `
+            <button class="btn text" data-act="claim-detach" data-d="${d.id}" data-i="${i}">${t('claim.detach')}</button>` : ''}
             <button class="btn text" data-act="claim-own" data-d="${d.id}" data-i="${i}">${t('proj.markOwn')}</button></div>
           </li>`).join('') || `<li class="row">${t('proj.allDone')}</li>`}</ul></section>` : ''}`;
     } else if (tab === 'board') {
@@ -798,7 +780,7 @@
         const list = p.questions.filter((q) => q.status === st);
         return `<section><h3 class="sect">${t('board.' + st)}<span>${list.length}</span></h3><ul>${list.map(item).join('') || `<li class="row">${t('common.none')}</li>`}</ul></section>`;
       }).join('')}</div>
-        <div class="exits"><button class="btn outlined" data-act="snack" data-msg="snack.paste">${t('proj.paste')}</button></div>`;
+        <div class="exits"><button class="btn outlined" data-act="talk">${t('proj.paste')}</button></div>`;
     } else {
       c = `<ul>${p.members.map((m) => `<li class="row"><span class="head">${en(ProjectWork.name(p, m.id))}</span>${facts([m.id === Tasks.current(S.data) ? t('proj.sharingOff') : t('proj.notShared')])}</li>`).join('')}</ul>
         <p class="after">${t('proj.whoCan')}</p>`;
@@ -823,7 +805,7 @@
       ${group(t('set.ai'), '', setGo('go', t('set.provider'), [en(pv.name), en(API.find(([k]) => k === pv.style)[1])].join(SEP), 'data-to="provider"')
         + S.data.courses.map((c) => `<label class="setrow"><span class="body"><span class="t-bl">${courseName(c)}</span><span>${t('set.neverSend')}</span></span><input type="checkbox" class="sw" data-change="never-send" data-course="${c.id}" ${c.neverSend ? 'checked' : ''}></label>`).join('')
         + `<p class="settext">${t('set.privacyText')}</p>`)}
-      ${group(t('set.data'), '', setGo('export-sessions', t('set.export'), t('set.exportSub')) + setGo('reset', t('set.reset'), t('set.resetSub')))}
+      ${group(t('set.data'), '', setGo('export-sessions', t('set.export'), t('set.exportSub')) + setGo('reset', t(S.data.own ? 'set.toSample' : 'set.reset'), t('set.resetSub')) + (S.data.own ? '' : setGo('own-start', t('own.title'), t('own.text'))))}
       </div></div>`);
   }
   // The service that answers. Its settings are kept (S.data.provider) as they are typed; the key is not
@@ -836,8 +818,8 @@
         <div class="tf"><label for="pu">${t('set.baseUrl')}</label><textarea id="pu" class="grow1" rows="1" inputmode="url" autocapitalize="off" spellcheck="false" data-input="prov" data-k="url">${esc(pv.url || defaultUrl(style))}</textarea></div>
         <div class="tf"><label for="ph">${t('set.headers')}</label><textarea id="ph" class="grow1" rows="1" autocapitalize="off" spellcheck="false" data-input="prov" data-k="headers">${esc(pv.headers)}</textarea></div>
         <div class="tf"><label for="pk">${t('set.key')}</label><input id="pk" type="password" data-input="form" data-k="set:pk" value="${esc(F('set:pk'))}" autocomplete="off" aria-describedby="pk-sup"><div class="support" id="pk-sup">${t('set.keyNote')}</div></div>
-        <div class="exits"><button class="btn outlined" data-act="snack" data-msg="snack.testConn">${t('set.test')}</button></div></div>
-      ${group(t('set.models'), '', ['fast', 'strong'].map((k) => setGo('snack', t('set.' + k), t(`set.${k}Sub`), 'data-msg="snack.models"', `<span>${t('set.notSet')}</span>`)).join(''))}
+        <div class="exits"><button class="btn outlined" data-act="snack" data-msg="snack.noAi" aria-disabled="true">${t('set.test')}</button></div></div>
+      ${group(t('set.models'), '', ['fast', 'strong'].map((k) => setGo('snack', t('set.' + k), t(`set.${k}Sub`), 'data-msg="snack.noAi" aria-disabled="true"', `<span class="tag na">${t('acc.na')}</span>`)).join(''))}
       </div></div>`);
   }
 
@@ -883,7 +865,7 @@
     if (st.i === -1) {
       body = `<p class="t-bl">${t('ft.intro')}</p>
         <h2 class="tb-h">${t('ft.with', { font: esc(A) })}</h2>
-        <div class="optrow" role="group" aria-label="${t('ft.other')}">${Object.keys(FONT_LATIN).filter((f) => f !== A).map((f) => `<button class="fontbtn ${B === f ? 'on' : ''}" data-act="ft-other" data-f="${esc(f)}" aria-pressed="${B === f}" style="font-family:${esc(FONT_LATIN[f])}">${en(f)}</button>`).join('')}</div>
+        <div class="optrow" role="group" aria-label="${t('ft.other')}">${Object.keys(FONT_LATIN).filter((f) => f !== A).map((f) => `<button class="fontbtn tick${B === f ? ' on' : ''}" data-act="ft-other" data-f="${esc(f)}" aria-pressed="${B === f}" style="font-family:${esc(FONT_LATIN[f])}">${en(f)}</button>`).join('')}</div>
         <p>${t('ft.rule')}</p>
         <div class="exits"><button class="btn filled" data-act="ft-start">${t('common.start')}</button></div>`;
     } else if (st.i < FT_PASSAGES.length) {
@@ -917,10 +899,8 @@
   // Every page by its route name, and the section it belongs to: an id from DEST or a function of the
   // route. Other files add theirs with Screens.add.
   const ROUTES = {
-    today: { view: today, dest: 'today' },
     library: { view: library, dest: 'library' },
     reader: { view: reader, dest: 'library', bare: true },
-    ask: { view: askScreen, dest: 'library', bare: 'phone' },
     progress: { view: progressScreen, dest: 'library' },
     projects: { view: projects, dest: 'projects' },
     project: { view: projectScreen, dest: 'projects' },
@@ -970,7 +950,6 @@
     reading: { label: 'reader.settings', tall: true },
     override: { label: 'card.changeState', modal: true, own: true, tall: true },
     reset: { label: 'set.reset', modal: true, own: true },
-    'capture-menu': { label: 'nav.capture', modal: true, tall: true },
   };
   const sheetOf = (kind) => SHEETS[kind] || {};
   // Shown beside the text on wide windows. Reading settings have a pane of their own there.
@@ -1010,7 +989,7 @@
     if (u.dialog) {
       // One action row (OV-18): Regenerate and Close together, at the end.
       h += `<div class="scrim dlg" data-act="close-dialog"></div><section class="dialog stacked" role="dialog" aria-modal="true" aria-label="${esc(u.dialog.role ? t(u.dialog.role) : t('common.details'))}" data-mk="dialog2" data-m="level">${resultView(u.dialog)}
-        <div class="acts"><button class="btn text" data-act="snack" data-msg="snack.regenerate">${t('res.regenerate')}</button><button class="btn text" data-act="close-dialog">${t('common.close')}</button></div></section>`;
+        <div class="acts"><button class="btn text" data-act="snack" data-msg="snack.noAi" aria-disabled="true">${t('res.regenerate')}</button><button class="btn text" data-act="close-dialog">${t('common.close')}</button></div></section>`;
     }
     return h;
   }
@@ -1018,7 +997,7 @@
   // s.text is an i18n key (with s.params), a state-change result ({ why, reason }), or
   // plain text; it is worded at render time, so a language switch rewords an open snack.
   const snackText = (s) => (s.text && typeof s.text === 'object' ? whyText(s.text) : I18n.has(s.text) ? t(s.text, s.params || {}) : String(s.text || ''));
-  const snack = (s) => `<div class="snack" role="status"><span class="stx">${en(snackText(s))}</span><button class="word" data-act="close-snack">${t('common.ok')}</button></div>`;
+  const snack = (s) => `<div class="snack" role="status"><span class="stx">${en(snackText(s))}</span>${s.undo ? `<button class="word undo" data-act="undo">${t('common.undo')}</button>` : ''}<button class="word" data-act="close-snack">${t('common.ok')}</button></div>`;
 
   // Platform text-selection toolbar with the study actions first (research 08, section 5).
   // The template only estimates the position; place() measures the rendered bar and puts it
@@ -1034,6 +1013,7 @@
       <button class="fa" data-act="sel-more" aria-label="${t('sel.more')}">${t('common.more')}</button></div>`;
   }
   function menuItems(m) {
+    if (m.kind === 'choose') return LIB_CHOICES[m.act];
     const p = m.pid && P(m.pid);
     return m.kind === 'reader'
       ? [['related', t('res.related')], ['notes', t('res.notes')], ['find', t('menu.find')], ['about', t('item.aboutSource')]]
@@ -1050,7 +1030,7 @@
     const up = m.kind === 'reader' || m.dir === 'up';
     const y = m.kind === 'reader' ? a.y - 8 - H : up ? a.b - H : a.y;
     const x = Math.max(8, Math.min(a.r - 200, S.size.w - 208));
-    return `<div class="menu" role="menu" aria-label="${t(m.kind === 'reader' ? 'menu.reader' : 'sel.menu')}" style="left:${Math.round(x)}px;top:${Math.round(Math.max(8, y))}px" data-mk="menu:${m.kind || 'sel'}" data-m="level">${items.map(([k, l]) => `<button class="mi" role="menuitem" data-act="mi" data-k="${k}">${esc(l)}</button>`).join('')}</div>`;
+    return `<div class="menu" role="menu" aria-label="${m.kind === 'choose' ? esc(m.label) : t(m.kind === 'reader' ? 'menu.reader' : 'sel.menu')}" style="left:${Math.round(x)}px;top:${Math.round(Math.max(8, y))}px" data-mk="menu:${m.kind || 'sel'}" data-m="level">${items.map(([k, l]) => m.kind === 'choose' ? `<button class="mi${m.cur === k ? ' on' : ''}" role="menuitemradio" aria-checked="${m.cur === k}" data-act="chosen" data-v="${k}">${l}</button>` : `<button class="mi" role="menuitem" data-act="mi" data-k="${k}">${esc(l)}</button>`).join('')}</div>`;
   }
 
   // ---------- overlay geometry ----------
@@ -1146,7 +1126,7 @@
           mn.style.top = Math.round(Math.max(R.y, Math.min(top, R.b - h))) + 'px';
           if (h < H) mn.style.maxHeight = Math.round(h) + 'px';
         }
-        mn.style.left = Math.round(Math.max(R.x, Math.min(a.r - W, R.r - W))) + 'px';
+        mn.style.left = Math.round(m.kind === 'choose' ? Math.min(Math.max(8, a.x - 16), R.r - W) : Math.max(R.x, Math.min(a.r - W, R.r - W))) + 'px';
       }
     } catch (e) { if (!place.warned) { place.warned = true; console.warn('place()', e); } }
   }
@@ -1157,6 +1137,13 @@
     S.root = root;
     const body = root.querySelector('#appbody');
     if (body) body.className = `appbody wc-${S.wc} ${compact() ? 'col' : ''}`;
+    // Of words that scroll sideways the chosen one is in sight, whole.
+    root.querySelectorAll('#appbody :is(.tabs, .picks .optrow, .switcher)').forEach((row) => {
+      const on = row.querySelector('.on, [aria-selected="true"]');
+      if (!on || row.scrollWidth <= row.clientWidth) return;
+      const a = box(on, root), b = box(row, root), past = Math.max(0, a.r + 24 - b.r) || Math.min(0, a.x - 24 - b.x);
+      if (past) row.scrollLeft += past;
+    });
     // Scrolls the app makes itself (a jump to a paragraph or page, the reading anchor put back)
     // re-sync the reader toolbar's scroll watch, so they never count as the student scrolling.
     const progScroll = (sc) => { if (sc && sc._rbSync) sc._rbSync(); };
@@ -1267,6 +1254,8 @@
     }
     // A tap that only dismisses a menu or the selection toolbar does nothing else (OV-14).
     if ((S.ui.sel || S.ui.menu) && (!sel || sel.isCollapsed)) { S.ui.sel = null; S.ui.menu = null; App.renderOverlay(); return; }
+    // The student's own text in the language of the app needs no translation: a tap takes the whole paragraph.
+    if (para && !S.ui.sel && !S.ui.menu && ((p) => p.kind === 'added' && !trOf(p) && langOf(p) === I18n.lang)(P(para.dataset.pid)) && !sel.toString()) { sel.selectAllChildren(para); onSelection(S, root, ev); return; }
     if (para && P(para.dataset.pid).kind === 'summary') return; // written in both languages: no translation to show
     if (para) {
       // A tap reveals or hides the translation under the paragraph; the original stays (research 08, LY-8).
@@ -1304,20 +1293,38 @@
     const f = document.getElementById(id); if (f) f.focus();
   };
   const closeResult = () => { S.ui.result = null; S.ui.sheetFull = false; clearResultForm(); };
-  const firstSentence = (pid) => { const f = sentences(P(pid))[0]; return quote(f.length > 90 ? f.slice(0, 88) + '…' : f); };
+  const asName = (f) => quote(f.length > 90 ? f.slice(0, 88) + '…' : f), firstSentence = (pid) => asName(sentences(P(pid))[0]);
   const cardBase = (pid, text, note) => {
     const p = P(pid);
-    return { id: Store.newId('c'), courseId: SRC(p.sourceId).courseId, type: 'question', text, note: note || '', anchors: [pid], state: 'new', origin: 'student', edited: false, due: TODAY(), ladderKey: S.data.ai.ladderByPassage[pid] || null, history: [] };
+    return { id: Store.newId('c'), courseId: SRC(p.sourceId).courseId, type: 'question', text, note: note || '', anchors: [pid], state: 'new', origin: 'student', edited: false, due: Plan.firstDay(S.data, TODAY()), ladderKey: S.data.ai.ladderByPassage[pid] || null, history: [] };
   };
-  // "I don't get this": a confusion card, marked confused at once (T2).
-  const newCardFromPassage = (pid, note) => {
-    const { card } = Domain.transition(cardBase(pid, t('card.passageIDontGet', { q: firstSentence(pid) }), note), { type: 'mark-confused' }, TODAY());
-    S.data.cards.push(card);
+  // A few selected words name the question. More than that is named by the sentence it begins in, whole: a
+  // question that breaks off in the middle of one is no question. A paragraph is named by its first sentence.
+  const wordsOf = (pid, text) => {
+    const flat = (x) => String(x || '').replace(/\s+/g, ' ').trim(), s = flat(text), few = s.length <= (hasCjk(s) ? 16 : 40);
+    if (s.length < 2 || flat(textOf(P(pid))) === s) return firstSentence(pid);
+    const from = few ? null : sentences(P(pid)).find((x) => { const y = flat(x); return y.includes(s) || s.startsWith(y) || [...y].some((c, i) => y.length - i > 3 && s.startsWith(y.slice(i))); });
+    return from ? asName(flat(from)) : s.length <= 60 ? quote(s) : firstSentence(pid);
+  };
+  // "I don't get this": a confusion card, marked confused at once (T2). The same words of the same passage are the
+  // same card: it is marked again, and no second one is made.
+  const newCardFromPassage = (pid, text) => {
+    const marked = wordsOf(pid, text), q = t('card.passageIDontGet', { q: marked }), have = S.data.cards.find((c) => c.anchors[0] === pid && (c.marked === marked || c.text === q));
+    const { card, why } = Domain.transition(have || cardBase(pid, q), { type: 'mark-confused' }, TODAY());
+    if (have) { if (why) updateCard(card); return Object.assign({ again: true }, card); }
+    S.data.cards.push(Object.assign(card, { marked })); // the title is in one language and can be rewritten
     App.log('card-created', { card: card.id, passage: pid });
     return card;
   };
   // "Save as card" on a result: a new card that says what it is for, with no confusion mark.
-  const SAVED_AS = { answer: () => S.route.q || S.data.ai.ask.q, explain: (pid) => t('card.savedExplain', { q: firstSentence(pid) }), breakdown: (pid) => t('card.savedBreakdown', { q: firstSentence(pid) }), calc: (pid) => t('card.savedCalc', { q: firstSentence(pid) }), ask: (pid) => t('card.savedAsk', { q: firstSentence(pid) }) };
+  const SAVED_AS = { explain: (pid) => t('card.savedExplain', { q: firstSentence(pid) }), breakdown: (pid) => t('card.savedBreakdown', { q: firstSentence(pid) }), calc: (pid) => t('card.savedCalc', { q: firstSentence(pid) }), ask: (pid) => t('card.savedAsk', { q: firstSentence(pid) }) };
+  // A question made from something the student saw elsewhere (project-work.js): new, with its passages.
+  const addCard = (anchors, text, more) => {
+    const card = Object.assign(cardBase(anchors[0], text), { anchors, ladderKey: null }, more);
+    S.data.cards.push(card);
+    App.log('card-created', { card: card.id, passage: anchors[0], from: 'project' });
+    return card;
+  };
   const newSavedCard = (pid, kind) => {
     const card = cardBase(pid, (SAVED_AS[kind] || SAVED_AS.explain)(pid));
     card.history = [{ date: TODAY(), from: 'new', to: 'new', event: 'save', reason: 'Saved by you from a result, with its source anchors.', why: { key: 'saved', p: {} } }];
@@ -1325,6 +1332,7 @@
     App.log('card-created', { card: card.id, passage: pid, from: kind || 'result' });
     return card;
   };
+  const savedCard = () => (S.data.cards[S.data.cards.length - 1].due > TODAY() ? 'snack.savedTomorrow' : 'snack.savedCard');
   const updateCard = (card) => { const i = S.data.cards.findIndex((c) => c.id === card.id); S.data.cards[i] = card; };
   // The place in the text: the first paragraph on screen and its offset.
   const readingAt = () => {
@@ -1344,18 +1352,15 @@
     // Wide windows: what is open beside the list folds back into its row.
     'close-pane'() {
       const { cardId, sourceId, termId, noteId, articleId, top, ...route } = S.route, ref = LinkPages.shown(S.route);
-      S.route = route; S.ui = { q: S.ui.q };
+      S.route = route; S.ui = {};
       App.focusAfter('#appbody .row' + (ref ? `[data-ref="${Links.keyOf(ref)}"]` : cardId ? `[data-card="${cardId}"]` : sourceId ? `[data-src="${sourceId}"]` : articleId ? `[data-article="${articleId}"]` : `[data-g="${termId}"]`));
       App.render(top == null ? {} : { scrolls: [[route.name, top]] }); // where the page stood before it folded to a list
     },
     close() { closeResult(); App.render(); },
     'close-dialog'() { S.ui.dialog = null; App.renderOverlay(); },
     'close-snack'() { App.closeSnack(); },
-    // Picking a way to add closes the Add sheet.
-    snack(el) {
-      if (S.ui.result && S.ui.result.kind === 'capture-menu') { closeResult(); App.render(); }
-      App.snack(el.dataset.msg);
-    },
+    undo() { if (S.snack && S.snack.undo) S.snack.undo(); },
+    snack(el) { App.snack(el.dataset.msg); },
     // Resizes the sheet in place: no re-render, so fields, scroll and focus stay (FC-6b).
     'sheet-size'(el) {
       S.ui.sheetFull = !S.ui.sheetFull;
@@ -1371,7 +1376,7 @@
       if (wide() && (el.dataset.from || 'today') === 'today' && S.route.name === 'today') { S.route = { name: 'today', cardId: id }; S.ui = {}; App.render(); return; }
       if (el.dataset.replace && S.route.name === 'card') { S.route = Object.assign({}, S.route, { cardId: id }); S.ui = {}; App.render(); return; }
       const from = el.dataset.from || 'today';
-      const queue = Domain.queue(S.data.cards, TODAY()).map((c) => c.id);
+      const queue = Plan.today(S.data, TODAY()).map((r) => r.card.id);
       App.go('card', { cardId: id, from, queue: from === 'today' && queue.includes(id) ? queue : undefined });
     },
     'open-source'(el) { SRC(el.dataset.src).lastOpened = TODAY(); App.go('reader', { sourceId: el.dataset.src, page: el.dataset.page ? Number(el.dataset.page) : undefined }); App.log('open-source', { source: el.dataset.src }); },
@@ -1389,6 +1394,12 @@
       App.go('reader', { sourceId: p.sourceId, flash: p.id, back: S.route.task ? { ...S.route } : S.route.back });
     },
     'lib-tab'(el) { S.route = Object.assign({}, S.route, { tab: el.dataset.tab, sourceId: undefined, termId: undefined, cardId: undefined, noteId: undefined }); App.render(); },
+    choose(el) {
+      const act = el.dataset.do, cur = { 'lib-course': S.route.course || '', 'lib-sort': S.route.sort || 'course', 'lib-filter': S.route.filter || '' }[act];
+      S.ui.menu = { kind: 'choose', act, cur, label: el.getAttribute('aria-label').split(':')[0], anchor: box(el, S.root), dir: 'down' };
+      App.focusAfter('#overlay .menu .mi.on'); App.renderOverlay();
+    },
+    chosen(el) { const m = S.ui.menu; S.ui.menu = null; App.focusAfter(`#appbody [data-do="${m.act}"]`); act[m.act](el); },
     'lib-course'(el) { S.route = Object.assign({}, S.route, { course: el.dataset.v }); App.render(); },
     'lib-sort'(el) { S.route = Object.assign({}, S.route, { sort: el.dataset.v }); App.render(); },
     // From a number in Progress to the cards it counts: a front page, so nothing is before it.
@@ -1396,32 +1407,13 @@
     'lib-filter'(el) { S.route = Object.assign({}, S.route, { filter: el.dataset.v }); App.render(); },
     'gloss-open'(el) { S.ui.glossOpen = S.ui.glossOpen === el.dataset.g ? null : el.dataset.g; App.render(); },
     'gloss-lock'(el) { const g = TERM(el.dataset.g); g.locked = !g.locked; App.render(); App.snack(g.locked ? 'snack.termLocked' : 'snack.termUnlocked', { t: quote(g.translation) }); },
-    // The typed query travels with the route, so the Answer screen shows what was asked.
-    // The Library route keeps the typed text too, so Back returns to the search as it was.
-    ask() {
-      const q = (S.ui.q || '').trim() || undefined;
-      if (S.route.name === 'library') S.route.q = S.ui.q || undefined;
-      App.go('ask', { q });
-    },
-    // Tapping the question on the Answer screen returns to the search with it, ready to edit (FC-4).
-    'ask-edit'() {
-      const q = S.route.q || Content.local(S.data.ai.ask.q);
-      const prev = S.history[S.history.length - 1];
-      if (prev && prev.name === 'library') App.back(); else App.go('library');
-      S.ui.q = q;
-      App.render();
-      const f = document.getElementById('lib-q');
-      if (f) { f.focus(); f.select(); }
-    },
-    scope(el) { S.ui.scope = el.dataset.v; App.render(); },
-    capture() { openResult({ kind: 'capture-menu' }); },
     'proj-tab'(el) { S.route = Object.assign({}, S.route, { tab: el.dataset.tab }); App.render(); },
 
     // reader
     view(el) {
       anchorReading();
       S.reading.view = el.dataset.v;
-      if (el.dataset.v === 'both') { S.data.passages.filter((p) => p.sourceId === (S.route.sourceId || 's-ch5') && pageTranslated(p)).forEach((p) => App.log('translation-shown', { passage: p.id, via: 'both' })); }
+      if (el.dataset.v === 'both') { S.data.passages.filter((p) => p.sourceId === S.route.sourceId && pageTranslated(p)).forEach((p) => App.log('translation-shown', { passage: p.id, via: 'both' })); }
       App.render();
     },
     'translate-page'(el) {
@@ -1448,8 +1440,8 @@
     'sel-explain'() { const s = S.ui.sel; openResult({ kind: 'explain', pid: s.pid, text: s.text }); },
     'sel-confused'() {
       const pid = S.ui.sel.pid;
-      const card = newCardFromPassage(pid);
-      openResult({ kind: 'confused', pid, cardId: card.id, text: S.ui.sel.text });
+      const card = newCardFromPassage(pid, S.ui.sel.text);
+      openResult({ kind: 'confused', pid, cardId: card.id, text: S.ui.sel.text, again: card.again });
       App.log('mark-confused', { passage: pid, card: card.id });
     },
     // The menu remembers the toolbar's rect and which side of the selection it was on, so it
@@ -1470,7 +1462,7 @@
       // From the page menu these cover the whole source: a titled sheet, no paragraph quote.
       if (k === 'related' || k === 'notes') { if (hasPane()) { anchorReading(); S.ui.pane = k; S.ui.sel = null; App.focusAfter(PANE_FIRST); App.render(); } else openResult({ kind: k, pid: m.kind === 'reader' ? undefined : pid }); return; }
       if (k === 'hl-y') { S.data.annotations.push({ id: Store.newId('a'), passageId: pid, color: 'y', quote: text || sentences(P(pid))[0] }); S.ui.sel = null; App.render(); App.snack('snack.highlighted', { m: quote(meaning('y')) }); return; }
-      if (k === 'about') { App.go('source', { sourceId: S.route.sourceId || 's-ch5' }); return; }
+      if (k === 'about') { App.go('source', { sourceId: S.route.sourceId }); return; }
       if (k === 'find') { App.renderOverlay(); App.snack('snack.find'); return; }
       if (k === 'copy') {
         // The clipboard API first; the older copy command on the live selection as a fallback.
@@ -1491,6 +1483,7 @@
     'rs-preset'(el) { S.reading.preset = el.dataset.v; App.render(); },
     'rs-font'(el) { S.reading[el.dataset.k] = el.dataset.v; App.render(); },
     'rs-measure'(el) { S.reading.measure = el.dataset.v; App.render(); },
+    'write-note'(el) { openResult({ kind: 'note', pid: el.dataset.pid }); },
     'add-term'(el) { openResult({ kind: 'addterm', pid: el.dataset.pid, text: el.dataset.text }); },
     'save-term'(el) {
       const value = (id) => document.getElementById(id).value.trim(), term = value('gt'), translation = value('gz');
@@ -1529,12 +1522,12 @@
     'pick-state'(el) { S.ui.result = Object.assign({}, S.ui.result, { pick: el.dataset.to }); rerenderResult(); },
     'save-card'(el) {
       newSavedCard(el.dataset.pid, el.dataset.kind);
-      closeResult(); App.render(); App.snack('snack.savedCard');
+      closeResult(); App.render(); App.snack(savedCard());
     },
     still(el) {
       const pid = el.dataset.pid;
       const card = newCardFromPassage(pid);
-      openResult({ kind: 'confused', pid, cardId: card.id });
+      openResult({ kind: 'confused', pid, cardId: card.id, again: card.again });
     },
 
     // help ladder and attempts
@@ -1546,6 +1539,7 @@
       help.opened += 1;
       const card = CARD(id);
       S.data.sessions.push({ card: id, event: 'help', level: Domain.LADDER[lvl].name, date: TODAY(), t: Date.now() });
+      if (card) Review.helped(card); // the same help as on the card's own page: today's answer is practice
       App.log('ladder-open', { card: card ? id : null, level: lvl, passage: card ? card.anchors[0] : id.replace('ask-', '') });
       // Focus goes to the help that just opened, not back to the top of the page.
       App.focusAfter(`[data-mk="hout:${id}:${lvl}"]`);
@@ -1598,21 +1592,10 @@
       p.questions.unshift({ id: Store.newId('q'), text: `Find evidence: ${quote(cl.text)}`, claim: cl.text, owner: Tasks.current(S.data), status: 'open', fromClaim: true });
       App.render(); App.snack('snack.questionAdded');
     },
-    'claim-search'(el) {
-      const p = S.data.projects[0]; const d = p.draft.find((x) => x.id === el.dataset.d); const cl = d.claims[Number(el.dataset.i)];
-      if (cl.status === 'none') { cl.status = 'partly'; cl.evidence = ['p7']; App.render(); App.snack('snack.foundPartly', { anchor: anchorLabel('p7') }); }
-      else App.snack('snack.noOther');
-    },
     'claim-own'(el) {
       const p = S.data.projects[0]; const d = p.draft.find((x) => x.id === el.dataset.d); const cl = d.claims[Number(el.dataset.i)];
       cl.status = 'own'; App.focusAfter('#needs-evidence'); App.render(); App.snack('snack.markedOwn');
     },
-    resolve(el) {
-      const p = S.data.projects[0]; const q = p.questions.find((x) => x.id === el.dataset.q);
-      q.status = 'resolved'; q.evidence = q.evidence || ['p-l21'];
-      App.render(); App.snack('snack.resolved', { anchor: anchorLabel(q.evidence[0]) });
-    },
-
     // settings
     // Kept in the data at once. A base URL the student has not edited follows the style.
     'api-style'(el) { const pv = provider(); setProvider({ url: pv.url === defaultUrl(pv.style) ? '' : pv.url, style: el.dataset.v }); App.render(); },
@@ -1657,8 +1640,7 @@
   };
   const input = {
     'attempt-text'(el) { clearErr(el); ui('attemptText')[el.dataset.card] = el.value; },
-    'card-note'(el) { const c = CARD(el.dataset.card); if (c) { Links.write(c, { note: Links.toStored(S.data, el.value) }); App.persistSoon(); } },
-    'lib-q'(el) { S.ui.q = el.value; },
+    'card-note'(el) { const c = CARD(el.dataset.card); if (c) { if (!c.note || c.asks) c.asks = !!el.value.trim(); Links.write(c, { note: Links.toStored(S.data, el.value) }); App.persistSoon(); } },
     // Model provider fields: saved as they are typed (no Save button to forget).
     prov(el) { setProvider({ [el.dataset.k]: el.value }); App.persist(); },
     // Generic field state: data-k names the value in S.ui.form.
@@ -1677,7 +1659,6 @@
     form(el) { input.form(el); if (el.dataset.k === 'r:glock') rerenderResult(); }, // the button reads Lock term or Add term
     'never-send'(el) { const c = COURSE(el.dataset.course); if (c) c.neverSend = el.checked; App.persist(); },
     'rs-size'(el) { S.reading.size = Number(el.value); App.render(); },
-    general(el) { S.ui.general = el.checked; App.snack(el.checked ? 'snack.generalOn' : 'snack.generalOff'); },
   };
 
   // ---------- for other files ----------
@@ -1702,15 +1683,15 @@
     // the day, the records, the window
     TODAY, P, SRC, CARD, TERM, COURSE, updateCard, compact, medium, wide,
     // pages and their parts
-    shell, page, bar, masthead, topbar, shortName, beside, inPane, group, facts, tabBar, choice, cbtn, optMark, backBtn, closeBtn,
+    libraryUnder, shell, page, bar, masthead, topbar, shortName, beside, inPane, group, facts, tabBar, choice, cbtn, optMark, backBtn, closeBtn,
     // words, sources and lists
-    en, enAttr, langOf, textOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, termHead, termMore, sourceAbout, whyText, rsAttrs,
+    en, enAttr, langOf, textOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, addCard, termHead, termMore, sourceAbout, nothing, whyText, rsAttrs,
     // fields that keep their value and show their error in place: data-input="form" data-k="key"
     F, tfCls, tfAria, tfSup, fieldFail, clearErr,
     // sheets and panes
     openResult, rerenderResult, closeResult, PANE_FIRST, anchorReading, announce,
     // help and the review
-    helpOf, ladderFor, checkOf, keyPointsFor, followUpFor, quizFor, todayIds,
+    savedCard, helpOf, ladderFor, checkOf, keyPointsFor, followUpFor, quizFor, todayIds,
   };
   window.Screens = { kit, add, names: (kind) => Object.keys({ routes: ROUTES, sheets: SHEETS }[kind]), render, overlay, snack, after, act, input, change, onSelection, place, destOf, backTo };
 })();

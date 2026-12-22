@@ -68,8 +68,8 @@ module.exports = async function journeys4(J) {
       ensure(await E(() => document.querySelector('#appbody .rvn').textContent.includes(I18n.date('2026-12-18'))), 'the page does not say when it can be proved');
       // The next day it is explained, and two checks on later days make it retained.
       await nextDay(1); await open('c2'); await write(c2.teach[1]); await click('rv-follow'); await write(c2.follow, 'rv-answer');
-      equal(await card('c2'), { state: 'explained', due: '2026-12-20', checks: 0 }, 'explained without help');
-      for (const [days, want] of [[2, { state: 'explained', due: '2026-12-26', checks: 1 }], [6, { state: 'retained', due: '2027-01-09', checks: 2 }]]) { await nextDay(days); await open('c2'); await write(c2.check[1]); equal(await card('c2'), want, 'after a check'); }
+      equal(await card('c2'), { state: 'explained', due: '2026-12-19', checks: 0 }, 'explained without help');
+      for (const [days, want] of [[1, { state: 'explained', due: '2026-12-25', checks: 1 }], [6, { state: 'retained', due: '2027-01-08', checks: 2 }]]) { await nextDay(days); await open('c2'); await write(c2.check[1]); equal(await card('c2'), want, 'after a check'); }
     });
   }
   await check('journey', 'other misses lead back too: “I don’t know”, the last question, a practice question, an unclear answer', async () => {

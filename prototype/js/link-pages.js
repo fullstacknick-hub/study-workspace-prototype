@@ -10,11 +10,12 @@
   const K = Screens.kit;
   const { esc, words, mastery, aiTag, fmtDate, quote } = UI;
   const { CARD, P, TERM, COURSE, en } = K;
+  const course = (id) => (COURSE(id) ? id : ''); // the course of a draft may be deleted since
   const st = () => window.S, D = () => window.S.data;
   const { keyOf, refOf } = Links;
   const kind = (type) => ({ source: t('graph.aSource'), card: t('graph.aCard'), term: t('graph.aTerm'), note: t('graph.aNote') }[type]);
   const nameOf = (ref) => Links.titleOf(D(), ref);
-  const courseOf = (ref) => { const id = Links.courseOf(D(), ref); return id && COURSE(id) ? esc(K.courseShort(id)) : ''; };
+  const courseOf = (ref) => { const id = Links.courseOf(D(), ref); return id && COURSE(id) ? en(K.courseShort(id)) : ''; };
   const noteText = (n) => Content.of(n, 'text') || '';
   const NAV = { source: 'sourceId', card: 'cardId', term: 'termId', note: 'noteId' }; // in the route of a page
   // A closed-book page gives nothing away (review.js).
@@ -70,7 +71,7 @@
   }
   // The quiet actions every item has.
   const actions = (ref) => `${closed(ref) ? '' : `<button class="btn outlined" data-act="graph" data-key="${keyOf(ref)}">${t('graph.show')}</button>`}
-      <span class="quiet">${st().ui.rename === keyOf(ref) ? '' : `<button class="btn text" data-act="rename" data-ref="${keyOf(ref)}">${t('item.rename')}</button>`}${ref.type === 'card' || ref.type === 'note' ? `<button class="btn text" data-act="edit" data-ref="${keyOf(ref)}">${t(D().drafts[keyOf(ref)] ? 'item.resume' : 'item.edit')}</button>` : ''}</span>`;
+      <span class="quiet">${st().ui.rename === keyOf(ref) ? '' : `<button class="btn text" data-act="rename" data-ref="${keyOf(ref)}">${t('item.rename')}</button>`}${ref.type === 'card' || ref.type === 'note' ? `<button class="btn text" data-act="edit" data-ref="${keyOf(ref)}">${t(D().drafts[keyOf(ref)] ? 'item.resume' : 'item.edit')}</button>` : ''}${ref.type === 'source' ? Adding.deleteBtn(Links.recordOf(D(), ref)) : ''}</span>`;
 
   // ---------- the four items ----------
   // What stands under the name. h: the level of the headings.
@@ -120,7 +121,7 @@
   };
   function noteList(items) {
     const list = (course) => items.filter((n) => Links.courseOf(D(), { type: 'note', id: n.id }) === course);
-    const parts = [...D().courses.map((c) => [c.id, K.courseName(c), esc(c.code)]), [null, t('graph.noCourse'), '']].filter(([id]) => list(id).length);
+    const parts = [...D().courses.map((c) => [c.id, K.courseName(c), Courses.note(c)]), [null, t('graph.noCourse'), '']].filter(([id]) => list(id).length);
     // A new note that was not saved yet is not lost from view either.
     const half = Object.entries(D().drafts).filter(([key]) => key.startsWith('new')).map(([key, { now, route }]) => `<li><button class="row crd" data-act="note-resume" data-key="${esc(key)}"><span class="head">${words(en(now.title || route.title || Links.short(Links.plain(D(), now.text)) || t('cap.note')))}</span>${K.facts([t('note.unsaved')])}</button></li>`).join('');
     return `<div class="exits"><button class="btn outlined" data-act="note-new">${t('note.write')}</button></div>${half && `<ul>${half}</ul>`}${parts.map(([id, title, code]) => K.group(title, code, `<ul>${list(id).map(noteRow).join('')}</ul>`)).join('') || `<p class="empty">${t('common.noneYet')}</p>`}`;
@@ -142,7 +143,7 @@
     return k === 'points' ? (rec.ownPoints || []).join('\n') : k === 'courseId' ? Links.courseOf(D(), ref) || '' : rec[fieldOf(k)] || '';
   }
   // What the form shows before anything is changed.
-  const start = (ref, k) => (!ref.id ? st().route[k] || '' : ['points', 'courseId'].includes(k) ? saved(ref, k) : Content.of(Links.recordOf(D(), ref), fieldOf(k)) || '');
+  const start = (ref, k) => (!ref.id ? (k === 'courseId' ? course(st().route.courseId) : st().route[k]) || '' : ['points', 'courseId'].includes(k) ? saved(ref, k) : Content.of(Links.recordOf(D(), ref), fieldOf(k)) || '');
   const value = (k) => { const d = D().drafts[draftKey()]; return d && k in d.now ? d.now[k] : start(target(), k); };
   function setDraft(k, typed) {
     const ref = target(), key = draftKey(), { name: _, ...route } = st().route, v = inStore(k, typed);
@@ -167,7 +168,7 @@
     const title = field('title', { hint: t('edit.titleHint') }), linked = { linked: true, hint: t('edit.linkHint') };
     const form = card
       ? title + field('question', { rows: 2, hint: made ? t('edit.questionHint') : '' }) + field('note', { rows: 3, ...linked }) + field('points', { rows: 3, hint: t('edit.pointsHint') })
-      : `${title}${field('text', { rows: 8, ...linked })}<div class="fieldgroup"><span class="fieldlabel">${t('lib.course')}</span>${K.choice(t('lib.course'), 'edit-course', [...D().courses.map((c) => [c.id, esc(K.courseShort(c.id))]), ['', t('graph.noCourse')]], value('courseId'))}</div>`;
+      : `${title}${field('text', { rows: 8, ...linked })}<div class="fieldgroup"><span class="fieldlabel">${t('lib.course')}</span>${K.choice(t('lib.course'), 'edit-course', [...D().courses.map((c) => [c.id, en(K.courseShort(c.id))]), ['', t('graph.noCourse')]], value('courseId'))}</div>`;
     return K.shell(`${K.topbar({ title: t(card ? 'edit.card' : ref.id ? 'edit.note' : 'cap.note') })}<div class="scroll" data-keep-scroll="edit:${draftKey()}"><div class="listing"><div class="form">${form}
       <div class="exits stick"><button class="btn filled" data-act="edit-save">${t('common.save')}</button><button class="btn text" data-act="edit-drop">${t('common.cancel')}</button>${ref.id ? `<button class="btn text away" data-act="delete" data-ref="${keyOf(ref)}">${t(card ? 'del.card' : 'del.note')}</button>` : ''}</div></div></div></div>`);
   }
@@ -196,14 +197,10 @@
     },
     'edit-drop': () => `<div class="result"><h3>${t('drop.q')}</h3><p class="t-bl">${t('drop.text')}</p>
       <div class="exits"><button class="btn text" data-act="close">${t('drop.no')}</button><button class="btn danger" data-act="do-drop">${t('drop.yes')}</button></div></div>`,
-    delete(r) {
-      const ref = refOf(r.key), n = Links.backlinks(D(), ref).length;
-      return `<div class="result"><h3>${t('del.q', { name: quote(en(nameOf(ref))) })}</h3><p class="t-bl">${t(ref.type === 'card' ? 'del.cardText' : 'del.text')}</p>${n ? `<p class="t-bl">${t('del.linked', { n })}</p>` : ''}
-        <div class="exits"><button class="btn text" data-act="close">${t('common.cancel')}</button><button class="btn danger" data-act="do-delete" data-ref="${r.key}">${t('del.yes')}</button></div></div>`;
-    },
   };
 
   // ---------- actions ----------
+  const short = (s) => { const x = Links.line(s); return x.length > 30 ? x.slice(0, 29) + '…' : x; }; // a notice is one line
   const go = (ref) => { const to = Links.routeOf(ref); App.focusAfter('#appbody .title'); App.go(to.name, to.params); };
   const act = {
     'open-link'(el) {
@@ -217,7 +214,7 @@
       const ref = refOf(el.dataset.ref), S = st();
       if (!inList(ref.type)) { go(ref); return; }
       S.route = Object.assign({}, S.route, { [NAV[ref.type]]: ref.id });
-      S.ui = { q: S.ui.q }; App.render();
+      S.ui = {}; App.render();
     },
     rename(el) {
       const S = st(), id = 'rn-' + fieldsOf(refOf(el.dataset.ref))[0][0];
@@ -265,7 +262,8 @@
       if (ref.id) {
         const rec = Links.recordOf(D(), ref), { points, courseId } = now, before = rec.text;
         Links.write(rec, Object.fromEntries(Object.keys(now).filter((k) => !['points', 'courseId'].includes(k)).map((k) => [fieldOf(k), text(k)])));
-        if (courseId !== undefined) rec.courseId = courseId || null;
+        if (now.note !== undefined && rec.asks) rec.asks = null; // it may hold the answer now, so it no longer stands beside the question
+        if (courseId !== undefined) rec.courseId = course(courseId) || null;
         if (points !== undefined) {
           const own = points.split('\n').map((x) => x.trim()).filter(Boolean);
           // The points a miss was judged by are the old ones: the next answer is compared with the new.
@@ -275,11 +273,11 @@
         if (ref.type === 'card' && rec.text !== before) {
           if (rec.origin === 'ai') rec.edited = true;
           // The question that was to follow, and one kept after a miss (review.js), belong to the old one.
-          const open = D().review[rec.id]; if (open) { delete open.asked; if (open.page === 'follow' || open.page === 'done') open.page = 'ask'; open.more = false; }
+          const open = D().review[rec.id]; if (open) { delete open.asked; if (open.page === 'follow' || open.page === 'done' || open.passed) open.page = 'ask'; open.more = open.passed = false; }
         }
       } else {
         ref.id = Store.newId('n');
-        D().notes.push({ id: ref.id, title: text('title'), text: text('text'), courseId: value('courseId') || null, passageId: null, date: K.TODAY() });
+        D().notes.push({ id: ref.id, title: text('title'), text: text('text'), courseId: course(value('courseId')) || null, passageId: null, date: K.TODAY() });
         if (from) Links.repair(D(), refOf(from), raw, ref);
         App.log('note', {});
       }
@@ -287,15 +285,19 @@
       Links.settle(D());
       leave(ref); App.snack('snack.saved');
     },
-    delete(el) { K.openResult({ kind: 'delete', key: el.dataset.ref }); },
-    'do-delete'(el) {
-      const S = st(), ref = refOf(el.dataset.ref), nav = NAV[ref.type];
-      Links.remove(D(), ref);
-      delete D().drafts[el.dataset.ref];
-      // No way back leads to its page or its form. A list it was open beside stays.
-      S.history = S.history.filter((r) => r.ref !== el.dataset.ref && (r[nav] !== ref.id || ['library', 'today'].includes(r.name)));
-      S.history.forEach((r) => { if (r[nav] === ref.id) delete r[nav]; });
-      App.back(); App.snack('snack.deleted');
+    // No question before it: the notice says what went, and Undo brings all of it back, its history too.
+    delete(el) {
+      const S = st(), { ref: key } = el.dataset, ref = refOf(key), nav = NAV[ref.type], name = quote(short(nameOf(ref))), n = Links.backlinks(D(), ref).length;
+      App.undoable(n ? 'snack.deletedLinked' : 'snack.deletedName', { name, n }, () => {
+        Links.remove(D(), ref);
+        delete D().drafts[key];
+        // No way back leads to its page or its form. A list it was open beside stays.
+        S.history = S.history.filter((r) => r.ref !== key && (r[nav] !== ref.id || ['library', 'today'].includes(r.name)));
+        S.history.forEach((r) => { if (r[nav] === ref.id) delete r[nav]; });
+        // On a list that shows it beside itself, only that side closes.
+        S.ui.result = null;
+        if (['library', 'today'].includes(S.route.name) && S.route[nav] === ref.id) { delete S.route[nav]; App.render(); } else App.back();
+      });
     },
   };
   const input = { edit(el) { K.clearErr(el); el.lang = fieldLang(el.value); setDraft(el.dataset.k, el.value); } };
@@ -303,7 +305,7 @@
   const view = (type) => ({ view: () => page(type), dest: 'library' });
   Screens.add({
     routes: { source: view('source'), cardinfo: view('card'), term: view('term'), note: view('note'), edit: { view: editPage, dest: 'library', bare: 'phone' } },
-    sheets: { 'link-miss': { view: SHEETS['link-miss'], label: 'link.list', modal: true, long: true }, 'edit-clash': { view: SHEETS['edit-clash'], label: 'item.edit', modal: true, long: true }, 'edit-drop': { view: SHEETS['edit-drop'], label: 'item.edit', modal: true, own: true, long: true }, delete: { view: SHEETS.delete, label: 'del.yes', modal: true, own: true, long: true } },
+    sheets: { 'link-miss': { view: SHEETS['link-miss'], label: 'link.list', modal: true, long: true }, 'edit-clash': { view: SHEETS['edit-clash'], label: 'item.edit', modal: true, long: true }, 'edit-drop': { view: SHEETS['edit-drop'], label: 'item.edit', modal: true, own: true, long: true } },
     act, input,
   });
   window.LinkPages = { kind, courseOf, inline, body, beside, shown, row, noteRow, noteList };

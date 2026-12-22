@@ -26,7 +26,7 @@
   const siteOf = (a) => en(zhUi() ? a.sourceZh : a.source);
   // The year stands in a date only when it is not the year of the snapshot.
   const dateOf = (a) => (a.date.slice(0, 4) === ARTICLES.captured.slice(0, 4) ? I18n.date(a.date) : I18n.dateYear(a.date));
-  const shortOf = (id) => esc(K.courseShort(id));
+  const shortOf = (id) => en(K.courseShort(id));
   const because = (r) => (r.courseId ? t('art.because', { course: shortOf(r.courseId) }) : '');
   const factsOf = (a, date = dateOf(a)) => [`<b>${siteOf(a)}</b>`, date, t('art.minutes', { n: a.minutes })];
   const original = (url, cls) => `<a class="btn ${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t('art.read')}</a>`;
@@ -50,7 +50,7 @@
   function daily(beside) {
     const rows = ranked(), open = st().route.articleId, n = Object.keys(st().data.feed.saves).filter(item).length;
     const all = (show, label) => `<button class="btn text" data-act="all-articles" data-v="${show}">${label}</button>`;
-    return `<section class="daily"><h2 class="sect">${t('art.daily')}<span>${t('art.until', { date: I18n.dateYear(ARTICLES.captured) })}</span></h2>
+    return `<section class="daily"><h2 class="sect">${t('art.daily')}</h2>
       <div class="acols">${SECTIONS.map((s) => `<section><h3 class="sect">${t('art.' + s)}</h3><ul>${rows.filter((r) => r.item.section === s).slice(0, ON_TODAY).map((r) => row(r, { picture: !beside, open, reason: !beside })).join('')}</ul></section>`).join('')}</div>
       <div class="exits">${all('', t('art.all', { n: rows.length }))}${n ? all('saved', t('art.savedCount', { n })) : ''}</div></section>`;
   }
@@ -60,7 +60,7 @@
     const rows = ranked().filter((r) => !show || (show === 'saved' ? saved(r.item.id) : r.item.section === show));
     const head = K.topbar({ title: t('art.daily'), sub: t('art.until', { date: I18n.dateYear(ARTICLES.captured) }) });
     const body = `<div class="listing"><div class="picks">${K.choice(t('art.show'), 'show-articles', [['', t('lib.all')], ...SECTIONS.map((s) => [s, t('art.' + s)]), ['saved', t('art.saved')]], show)}</div>
-      <p class="settext">${t('art.order')}</p>
+      ${rows.length ? `<p class="settext">${t('art.order')}</p>` : ''}
       ${rows.length ? SECTIONS.map((s) => [s, rows.filter((r) => r.item.section === s)]).filter(([, l]) => l.length).map(([s, l]) => K.group(t('art.' + s), t('art.count', { n: l.length }), `<ul>${l.map((r) => row(r, { open: open && open.id })).join('')}</ul>`)).join('') : `<p class="empty">${t('art.noneSaved')}</p>`}</div>`;
     return open ? K.beside(head, 'articles', body, `[data-article="${open.id}"]`, view(open)) : K.shell(`${head}<div class="scroll" data-keep-scroll="articles">${body}</div>`);
   }
@@ -134,7 +134,7 @@
   const SHEETS = {
     'add-article': (r) => `<div class="result"><h3>${t('art.add')}</h3><p>${t('art.addWhat')}</p>
       <h4 class="tb-h" id="ac-l">${t('art.course')}</h4>
-      <ul class="list" role="radiogroup" aria-labelledby="ac-l">${st().data.courses.map((c) => `<li><button class="li${r.course === c.id ? ' sel' : ''}" role="radio" aria-checked="${r.course === c.id}" data-act="article-course" data-course="${c.id}"><span class="body"><span class="hd">${K.courseName(c)}</span><span class="sp">${esc(c.code)}</span></span></button></li>`).join('')}</ul>
+      ${st().data.courses.length ? '' : `<div class="exits">${Courses.newBtn('btn outlined')}</div>`}<ul class="list" role="radiogroup" aria-labelledby="ac-l">${st().data.courses.map((c) => `<li><button class="li${r.course === c.id ? ' sel' : ''}" role="radio" aria-checked="${r.course === c.id}" data-act="article-course" data-course="${c.id}"><span class="body"><span class="hd">${K.courseName(c)}</span><span class="sp">${esc(c.code)}</span></span></button></li>`).join('')}</ul>
       <div class="exits">${cancel()}<button class="btn filled" data-act="do-add-article"${r.course ? '' : ' disabled'}>${t('art.addTo')}</button></div></div>`,
     'change-pasted'(r) {
       const p = P(r.para), key = textKey('change-pasted', p);
@@ -142,8 +142,6 @@
       <div class="${K.tfCls('cp')}"><label for="cp">${t('paste.label')}</label><textarea id="cp" data-input="form" data-k="${key}" ${K.tfAria('cp')}>${esc(F(key, p.text))}</textarea>${K.tfSup('cp')}</div>
       <div class="exits"><button class="btn text" data-act="delete-pasted" data-p="${r.para}">${t('paste.delete')}</button>${cancelText(key)}<button class="btn filled" data-act="save-pasted" data-p="${r.para}">${t('common.save')}</button></div></div>`;
     },
-    'delete-pasted': (r) => `<div class="result"><h3>${t('paste.deleteQ')}</h3><p class="t-bl">${t(P(r.para).zh || P(r.para).en ? 'paste.deleteWarnTr' : 'paste.deleteWarn')}</p>
-      <div class="exits">${cancel()}<button class="btn danger" data-act="do-delete-pasted" data-p="${r.para}">${t('paste.delete')}</button></div></div>`,
     'own-translation'(r) {
       const p = P(r.para), zh = K.langOf(p) === 'zh', key = textKey('own-translation', p);
       return `<div class="result"><h3>${t('reader.ownTr')}</h3><p class="rvpass" lang="${K.langOf(p)}">${esc(p.text)}</p>
@@ -156,6 +154,17 @@
   const value = (id) => document.getElementById(id).value;
   const drop = (key) => { if (st().ui.form) delete st().ui.form[key]; };
   const done = (msg, params) => { K.closeResult(); App.render(); if (msg) App.snack(msg, params); };
+  // An open source task (back to the source after a miss) keeps only the passages that are still there.
+  function remove(S, id) {
+    ArticleSource.remove(S.data, id);
+    const { task } = S.route;
+    if (task && task.anchors.includes(id)) {
+      task.anchors = task.anchors.filter((x) => x !== id);
+      task.at = Math.min(task.at, Math.max(0, task.anchors.length - 1));
+      if (!task.anchors.length) S.route = { ...task.back };
+    }
+    if (S.ui.focus === id) S.ui.focus = null; // what the page menu is about
+  }
   const act = {
     'open-article'(el) {
       const S = st(), id = el.dataset.article;
@@ -206,19 +215,11 @@
       if (!ArticleSource.change(st().data, el.dataset.p, value('cp'))) { K.fieldFail('cp', 'err.paste'); return; }
       drop(textKey('change-pasted', P(el.dataset.p))); done();
     },
-    'delete-pasted'(el) { K.openResult({ kind: 'delete-pasted', para: el.dataset.p }); },
-    'do-delete-pasted'(el) {
-      const S = st();
-      ArticleSource.remove(S.data, el.dataset.p);
-      // An open source task (back to the source after a miss) keeps only the passages that are still there.
-      const { task } = S.route;
-      if (task && task.anchors.includes(el.dataset.p)) {
-        task.anchors = task.anchors.filter((id) => id !== el.dataset.p);
-        task.at = Math.min(task.at, Math.max(0, task.anchors.length - 1));
-        if (!task.anchors.length) S.route = { ...task.back };
-      }
-      if (S.ui.focus === el.dataset.p) S.ui.focus = null; // what the page menu is about
-      done('snack.pastedGone');
+    // No question before it: Undo brings the paragraph back, with the translation the student wrote.
+    'delete-pasted'(el) {
+      const S = st(), p = P(el.dataset.p), lang = K.langOf(p);
+      K.closeResult();
+      App.undoable((lang === 'zh' ? p.en : p.zh) ? 'snack.paraGoneTr' : 'snack.paraGone', {}, () => { remove(S, el.dataset.p); App.render(); }, () => ArticleSource.number(S.data, p.sourceId));
     },
     'own-translation'(el) { K.openResult({ kind: 'own-translation', para: el.dataset.p }); },
     'save-translation'(el) {
@@ -236,7 +237,6 @@
     sheets: {
       'add-article': modal('add-article', 'art.add', { tall: true }),
       'change-pasted': modal('change-pasted', 'paste.change', { tall: true }),
-      'delete-pasted': modal('delete-pasted', 'paste.deleteQ'),
       'own-translation': modal('own-translation', 'reader.ownTr', { tall: true }),
     },
     act,

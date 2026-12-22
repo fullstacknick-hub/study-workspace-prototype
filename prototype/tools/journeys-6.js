@@ -138,7 +138,10 @@ module.exports = async function journeys(J) {
     const { teach: [, all] } = await E(() => SAMPLES.c3.en);
     await E(() => { App.go('card', { cardId: 'c3', from: 'library' }); }); await page.fill('#appbody .rvw', all); await click('rv-submit');
     equal(await E(() => [S.data.review.c3.more, Tasks.day(S.data.projects[0], 'me', 'me', Store.today(S.data)).map((e) => e.n)]), [true, [1]], 'an explanation with a question to follow'); await click('back');
-    for (let i = 0; i < 2; i += 1) { await page.fill('#appbody .rvw', whole); await click('rv-submit'); await page.click('#appbody .rvfoot .r button'); await click('open-card', '[data-card="c2"]'); }
+    for (let i = 0; i < 2; i += 1) {
+      if (i) { equal(await E(() => [!!document.querySelector('#appbody .rvw'), document.querySelector('#rv-h').textContent]), [false, 'You passed the check'], 'a card that was passed today, opened again'); await click('rv-again'); }
+      await page.fill('#appbody .rvw', whole); await click('rv-submit'); await page.click('#appbody .rvfoot .r button'); await click('open-card', '[data-card="c2"]');
+    }
     await click('back'); await click('back'); await page.click('#appbody .tb[data-tab="sources"]'); await click('open-source', '[data-src="s-ch5"]');
     await E(() => { Screens.kit.openResult({ kind: 'explain', pid: 'p5' }); }); await click('save-card'); await click('close-snack');
     await click('back'); await click('nav', '[data-to="projects"]'); await click('open-project'); await tab('activity');
@@ -157,7 +160,7 @@ module.exports = async function journeys(J) {
       equal(await inside(), { tabs: 0, cells: 0, said: true }, dev + ', the project');
       await E(() => { S.route = { name: 'task', projectId: 'pr1', taskId: 'k5' }; App.render(); });
       equal(await inside(), { tabs: 0, cells: 0, said: true }, dev + ', a task');
-      await click('nav', '[data-to="today"]'); equal(await E(() => document.querySelectorAll('#appbody .due li').length), 4, dev + ', Today');
+      await click('nav', '[data-to="today"]'); equal(await E(() => document.querySelectorAll('#appbody .due li').length), 6, dev + ', Today');
     }
   });
 };

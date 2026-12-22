@@ -95,11 +95,12 @@ module.exports = async function journeys3(J) {
     await page.wait(400); await page.reload(); equal((await pasted()).length, 2, 'paragraphs after a reload');
     // Change the first, delete the second: its card stays.
     await page.click('#rs .para.tap'); await click('change-pasted'); await page.fill('#cp', 'Changed.\n\nNew behind it.'); await click('save-pasted');
-    await click('change-pasted'); await click('delete-pasted'); ensure(await E(() => document.querySelector('#overlay .result').textContent.includes('译文')), 'the question does not say that the translation goes too'); await page.click('button' + act('close'));
+    await click('change-pasted'); const full = await pasted(); await click('delete-pasted'); ensure(await E(() => document.querySelector('.snack').textContent.includes('译文')), 'the notice does not say that the translation went too'); equal((await pasted()).length, full.length - 1, 'one paragraph went');
+    await click('undo'); equal(await pasted(), full, 'after Undo');
     equal((await pasted()).map((p) => p[0]), ['Changed.', 'New behind it.', ZH], 'after a change');
     await E(() => document.querySelectorAll('#rs .para.tap')[2].setAttribute('id', 'last')); await page.click('#last'); await page.click('#rs .para.tap:last-of-type ~ .notr [data-act="change-pasted"], #rs .inter:last-of-type [data-act="change-pasted"]');
     const cards = await E(() => S.data.cards.length);
-    await click('delete-pasted'); await look('the question before a deletion'); ensure(await E(() => !document.querySelector('#overlay .result').textContent.includes('译文')), 'the question speaks of a translation that does not exist'); await click('do-delete-pasted');
+    await click('delete-pasted'); await look('the notice after a deletion'); ensure(await E(() => !document.querySelector('.snack').textContent.includes('译文')), 'the notice speaks of a translation that did not exist');
     equal([(await pasted()).length, await E(() => S.data.cards.length)], [2, cards], 'paragraphs and cards after the deletion');
     await click('close-snack'); await click('back'); await click('open-source'); await click('back'); await click('nav', '[data-to="library"]'); await page.click('#appbody .tb[data-tab="cards"]');
     await click('item', `[data-ref="c:${await E(() => S.data.cards.slice(-1)[0].id)}"]`); await look('the page of a card whose paragraph is gone'); await click('open-card'); await click('rv-about'); await look('a card whose paragraph is gone');
@@ -124,12 +125,12 @@ module.exports = async function journeys3(J) {
       await click('rv-submit'); await click('rv-self', '[data-v="clear"]'); equal((await card())[0], 'practicing', 'clear, right after the source');
       await click('rv-again'); await write('Once more.'); await click('rv-self', '[data-v="clear"]'); equal((await card())[0], 'practicing', 'and once more');
       await click('back'); await nextDay(1); await open(); await write('The next day.'); await click('rv-self', '[data-v="clear"]'); await look('clear');
-      equal(await card(), ['explained', '2026-12-20', 0, true], 'clear, without help');
-      await nextDay(2);
+      equal(await card(), ['explained', '2026-12-19', 0, true], 'clear, without help');
+      await nextDay(1);
       // The source was shown: leaving and opening the card again leads back to the two buttons, not to an empty page.
       await open(); await write('Again, in my words.'); await click('back'); await click('open-card');
-      equal(await E(() => [document.querySelectorAll('[data-act="rv-self"]').length, document.querySelectorAll('#appbody .rvw').length, document.querySelector('#appbody .rvtext').textContent]), [2, 0, 'Again, in my words.'], 'the comparison after Back'); await click('rv-self', '[data-v="clear"]'); equal(await card(), ['explained', '2026-12-26', 1, true], 'the first check');
-      await click('back'); await nextDay(6); await open(); await click('rv-forgot'); equal(await card(), ['practicing', '2026-12-27', 0, true], 'not remembered at the second'); await look('not remembered');
+      equal(await E(() => [document.querySelectorAll('[data-act="rv-self"]').length, document.querySelectorAll('#appbody .rvw').length, document.querySelector('#appbody .rvtext').textContent]), [2, 0, 'Again, in my words.'], 'the comparison after Back'); await click('rv-self', '[data-v="clear"]'); equal(await card(), ['explained', '2026-12-25', 1, true], 'the first check');
+      await click('back'); await nextDay(6); await open(); await click('rv-forgot'); equal(await card(), ['practicing', '2026-12-26', 0, true], 'not remembered at the second'); await look('not remembered');
       equal(await E(() => S.data.sessions.filter((s) => s.event === 'self-assess').map((s) => [s.pass, s.assisted])), [[false, false], [true, true], [true, false], [true, false], [true, false], [false, false]], 'the records');
     });
   }

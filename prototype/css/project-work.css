@@ -4,10 +4,11 @@
 
 /* Five tabs on a phone, all in view */
 .wc-compact .tabs:has(> :nth-child(5)) { gap: var(--s2); justify-content: space-between; }
-.wc-compact .tabs:has(> :nth-child(5)) .tb { font-size: 18px; }
+.wc-compact .tabs:has(> :nth-child(5)) .tb { font: var(--type-label-m); }
+.wc-compact .tabs:has(> :nth-child(5)) .tb.on { font-weight: 700; }
 
 /* Who acts, when it is not the student */
-.acting { flex: none; margin: 0 var(--m); padding: var(--s2) 0; border-bottom: var(--hairline) solid var(--outline-variant); font: var(--type-label-s); }
+.acting { flex: none; margin: 0 var(--m); padding: var(--s2) 0; font: var(--type-label-s); }
 :is(.pad, .listpane) .acting { margin-inline: 0; }
 .detailpane > .empty { padding-inline: var(--pane-pad); }
 
@@ -25,14 +26,13 @@
 .sent { max-width: 36em; padding-left: var(--s3); }
 .task .sent > li { border: 0; }
 /* What a reviewer asks for */
-.change { margin-top: var(--s5); padding-left: var(--s3); border-left: var(--mark) solid var(--on-surface); }
+.change { margin-top: var(--s5); }
 .now { margin: var(--s5) 0 var(--s6); }
 .task .sect { margin-top: var(--s6); }
 .tline > li { padding: var(--s3) 0; }
 .tline > li:first-child { padding-top: 0; }
 :is(.tline, .change) .t-bl { max-width: 36em; margin: var(--s1) 0; }
 .tline + .tf { margin-top: var(--s3); }
-.choices .setrow + .setrow { border-top: var(--hairline) solid var(--outline-variant); }
 
 /* An empty date shows no pattern to fill in, until it has the focus */
 input.blank:not(:focus)::-webkit-datetime-edit { visibility: hidden; }
@@ -44,12 +44,14 @@ input.blank:not(:focus)::-webkit-datetime-edit { visibility: hidden; }
 .scheme-dark { --heat1: 16%; --heat2: 36%; --heat3: 72%; }
 .weeks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s4); margin-bottom: var(--s2); font: var(--type-label-m); }
 .hrow { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); font: var(--type-label-m); }
-.wk { grid-column: span 7; padding-left: var(--s1); border-left: var(--hairline) solid var(--outline); white-space: nowrap; }
+.wk { grid-column: span 7; white-space: nowrap; }
 .wd { text-align: center; }
-.mname { grid-column: 1 / -1; padding-top: var(--s3); font: var(--type-title-s); }
+.mname { grid-column: 1 / -1; padding-top: var(--s3); font: var(--type-label-s); }
 .cell { position: relative; height: 44px; padding: 2px 1px 6px; }
 .cell[aria-selected="true"] { font-weight: 700; }
-.cell[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 1px 0; height: var(--heavy); background: var(--primary); }
+.cell[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 1px 0; height: var(--mark); background: var(--primary); }
+@media (hover: hover) and (pointer: fine) { .cell:not([aria-selected="true"]):hover::after { content: ""; position: absolute; inset: auto 1px 0; height: var(--mark); background: var(--outline); } }
+.cell:active::after { content: ""; position: absolute; inset: auto 1px 0; height: var(--mark); background: var(--primary); }
 .cell:focus-visible { z-index: 1; }
 .sq { display: grid; place-items: center; height: 100%; border: var(--hairline) solid transparent; font-variant-numeric: tabular-nums; }
 .sq.h0 { border-color: var(--outline-variant); }
@@ -61,5 +63,4 @@ input.blank:not(:focus)::-webkit-datetime-edit { visibility: hidden; }
 .legend > :first-child { margin-right: var(--s2); }
 .legend .sq { min-width: 34px; height: 32px; padding: 0 var(--s1); }
 .heatday { margin-top: var(--s6); }
-.heatday .sect > span { font: var(--type-title-s); }
 .heatday > p { padding: var(--s3) 0; }

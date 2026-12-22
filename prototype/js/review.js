@@ -39,6 +39,7 @@
   // the student starts on an empty page (old). What was submitted stands in the records (judge()), so a page
   // that holds nothing else (sent) starts empty.
   const fresh = () => ({ date: TODAY(), page: 'ask', text: '', helped: false, tries: 0 });
+  const nextCheck = (due) => (due === Domain.addDays(TODAY(), 1) ? t('rv.nextTomorrow') : t('rv.nextCheck', { date: fmtDate(due) }));
   const isToday = (r) => !!r && r.date === TODAY();
   const said = (r) => [r.text, r.fu].filter(Boolean).join('\n');
   const rec = (id) => {
@@ -56,7 +57,7 @@
     return { mode, own: !!c, said: !c && (card.written || []).includes('text'), text: c ? c.prompt : card.text, points: (c && c.keyPoints) || K.keyPointsFor(card) };
   }
   const askedOf = (card, r) => r.asked || question(card, r.page === 'ask' ? undefined : r.mode);
-  const promptOf = (q) => { const text = q.said ? q.text : L(q.text); return K.en(q.mode === 'check' && !q.own ? t('check.prompt', { text }) : text); };
+  const promptOf = (q) => { const text = q.said ? q.text : L(q.text); return K.en(text); };
   // What was missed on the page that is open, or null when nothing was. from: the kind of question, as the
   // records name it. Reads the record as it is, also when the day has moved since.
   const hasText = (id) => { const p = P(id); return !!p && !!K.textOf(p).trim(); };
@@ -78,9 +79,11 @@
     const next = st().data.review[card.id] = Object.assign(fresh(), { text: r.text || '', asked: askedOf(card, r), helped: true, held: true, tries: r.tries || 0 }, follow && { page: 'follow', mode: r.mode, fu: r.fu });
     next.sent = said(next);
   }
+  // A page that was passed today is shown as it was, with the way to answer once more.
   // A comparison without a verdict stays open: its source was shown, so a new page would let an answer
   // read off the source pass as one without help.
-  const enter = (id) => { const { page, result, self } = rec(id); if (page === 'done' || (page === 'result' && (result || self))) again(id); };
+  // A verdict that no longer holds, because the card was marked or set by hand since, is not shown.
+  const enter = (id) => { const { page, result, self, passed } = rec(id), c = CARD(id), holds = ['explained', 'retained'].includes(c.state) && (!c.due || c.due > TODAY()); if (passed && holds && page !== 'follow') rec(id).back = true; else if (page === 'done' || (page === 'result' && (result || self))) again(id); };
 
   // ---------- where this card is in the review ----------
   // A phone review goes through the queue it started with; Today's list on wide windows goes on
@@ -89,9 +92,8 @@
     const S = st();
     if (S.route.name === 'today') {
       const ids = K.todayIds(), i = ids.indexOf(card.id);
-      const due = new Set(Domain.queue(S.data.cards, TODAY()).map((c) => c.id));
-      const seen = (id) => { const r = S.data.review[id]; return isToday(r) && ['result', 'done'].includes(r.page); };
-      return { i, total: ids.length, next: [...ids.slice(i + 1), ...ids.slice(0, Math.max(0, i))].find((x) => x !== card.id && due.has(x) && !seen(x)) };
+      const due = new Set(Plan.today(S.data, TODAY()).map((r) => r.card.id));
+      return { i, total: ids.length, next: [...ids.slice(i + 1), ...ids.slice(0, Math.max(0, i))].find((x) => x !== card.id && due.has(x)) };
     }
     const ids = (S.route.queue || []).filter(CARD), i = ids.indexOf(card.id);
     return { i, total: ids.length, next: i >= 0 ? ids[i + 1] : undefined };
@@ -112,16 +114,20 @@
   const passageRows = (ids) => `<ul class="list srcrows">${ids.filter(P).map((id, i) => `<li><button class="li" data-act="rv-passage" data-p="${esc(id)}">
       <span class="src" aria-hidden="true">${i + 1}</span><span class="body"><span class="sp">${esc(K.anchorLabel(id))}</span><span class="sp">${K.en(K.snippet(id))}</span></span></button></li>`).join('')}</ul>`;
   const field = (card, key, value) => `<label class="rvlab" for="rv-${key}">${t('rv.write')}</label><textarea class="rvw" id="rv-${key}" data-input="rv-${key}" data-card="${card.id}" aria-describedby="rv-h" spellcheck="false">${esc(value || '')}</textarea>`;
+  // Over the student's own words where they stand beside a verdict. Without a margin one line says what the
+  // highlighter means; with one, a note beside each sentence does.
+  const yours = (g) => `<h2 class="rvs yours">${t('src.yours')}</h2>${g && g.covered.length ? `<p class="rvlegend">${t('rv.legend')}</p>` : ''}`;
   const enough = (s) => String(s || '').trim().length >= 4;
 
   // The student's own words, marked the way a reader marks a book. Colour is never the only
   // signal: each mark names its key point to screen readers, and a contradiction is underlined.
+  const noted = (head, text = '') => `<span class="rvm" aria-hidden="true" lang="${I18n.lang === 'zh' ? 'zh-CN' : 'en'}"><b>${head}</b>${K.en(text)}</span>`;
   function marked(text, r) {
     return `<p class="rvtext" lang="${isZh(text) ? 'zh' : 'en'}">${pieces(text).map((s, i) => {
       if (i % 2 || !s) return esc(s);
-      if (r.contradictions.some((c) => c.at === i)) return `<span class="contra" aria-description="${esc(t('rv.differs'))}">${esc(s)}</span>`;
-      const k = r.covered.filter((c) => c.at.includes(i)).map((c) => L(c.text)).join(' ');
-      return k ? `<mark class="y" aria-description="${esc(t('rv.covers', { k }))}">${esc(s)}</mark>` : esc(s);
+      if (r.contradictions.some((c) => c.at === i)) return `${noted(t('rv.differs'))}<span class="contra" aria-description="${esc(t('rv.differs'))}">${esc(s)}</span>`;
+      const k = r.covered.filter((c) => c.at.includes(i)).map((c) => L(c.text)).join(I18n.lang === 'zh' ? '；' : '; ');
+      return k ? `${noted(t('rv.said'), k)}<mark class="y" aria-description="${esc(t('rv.covers', { k }))}">${esc(s)}</mark>` : esc(s);
     }).join('')}</p>`;
   }
 
@@ -142,8 +148,10 @@
     return modeOf(card) === 'teach' ? t('src.practice', { n: Domain.STEPS[0] }) : t('why.checkAssisted');
   };
   // What an answer changed, or why it changed nothing.
+  // The same passage was missed on several days (plan.js): another way in, besides reading it again.
+  const stuckNote = (card) => { const s = missOf(card) && Plan.stuck(st().data, card); return s ? `<p class="rvn" id="rv-stuck">${t('rv.stuck', { n: s.days })} <button class="linkbtn" data-act="edit" data-ref="c:${card.id}">${t('rv.rewrite')}</button></p>` : ''; };
   const noteOf = (card, r) => (r.helped ? practiceNote(card, r) : r.twice ? t('why.checkSameDay')
-    : r.passed && r.as !== 'free' && card.due ? t('rv.nextCheck', { date: fmtDate(card.due) })
+    : r.passed && r.as !== 'free' && card.due ? nextCheck(card.due)
     : r.as === 'free' && (r.passed || modeOf(card) !== 'teach') ? practiceNote(card, r) : '');
   // No key points to mark against: the student reads their words and the sources side by side, and says
   // whether the explanation was clear. What they say follows the normal rules (assess()). Not clear, or "I don't
@@ -151,13 +159,16 @@
   // the passage, the page says so and asks for the verdict alone. Key points of the student's own stand first.
   function compare(card, r, pos, retry) {
     const sources = card.anchors.filter(hasText).map(P), miss = missOf(card), own = r.text && !r.forgot, mine = (!miss && card.ownPoints) || [];
-    const title = r.forgot ? t('rv.unknown') : r.self === 'clear' ? t('rv.selfClear') : r.self ? t('rv.selfNotYet') : t(sources.length ? 'rv.compare' : 'rv.judge');
+    const title = r.forgot ? t('rv.unknown') : r.self === 'clear' ? (checked(r) ? t('rv.checkPassed') : t('rv.selfClear')) : r.self ? t('rv.selfNotYet') : t(sources.length ? 'rv.compare' : 'rv.judge');
     const note = r.self && noteOf(card, r);
-    const body = `${miss ? ReturnSource.offer(card, miss.sources) : ''}${own ? `<p class="rvtext"${K.enAttr(r.text)}>${esc(r.text)}</p>` : ''}${note ? `<p class="rvn">${note}</p>` : ''}
+    const body = `${miss ? ReturnSource.offer(card, miss.sources) : ''}${own ? `${yours()}<p class="rvtext"${K.enAttr(r.text)}>${esc(r.text)}</p>` : ''}${note ? `<p class="rvn">${note}</p>` : ''}
       ${mine.length ? `<h2 class="rvs">${t('item.points')}</h2><ul class="rvl">${mine.map((x) => `<li>${K.en(x)}</li>`).join('')}</ul>` : ''}${!sources.length ? (mine.length ? '' : `<p class="rvn">${t('rv.noSource')}</p>`) : miss ? '' : sources.map((p) => `<figure class="rvsrc"><figcaption>${esc(K.anchorLabel(p.id))}</figcaption><blockquote class="rvq" lang="${K.langOf(p)}">${esc(K.textOf(p))}</blockquote></figure>`).join('')}`;
     const say = (v, label) => `<button class="btn outlined" data-act="rv-self" data-card="${card.id}" data-v="${v}">${label}</button>`;
-    return r.self ? { title, body, left: r.passed || r.twice ? '' : retry, right: onward(card, pos) } : { title, body, left: say('notYet', t('rv.notYet')), right: say('clear', t('rv.clear')) };
+    return r.self ? { title, body, left: (r.passed && !r.back) || r.twice ? '' : retry, right: onward(card, pos) } : { title, body, left: say('notYet', t('rv.notYet')), right: say('clear', t('rv.clear')) };
   }
+
+  // A check passed without help: what the whole review is for, so the page says it in its headline.
+  const checked = (r) => r.passed && r.mode === 'check' && r.as !== 'free';
 
   // ---------- the pages ----------
   // Each returns the page's headline, its body, its quiet action and its main button; ai: the model judged,
@@ -165,7 +176,7 @@
   const PAGES = {
     ask(card, r, mode) {
       const left = (mode === 'check' ? '' : quiet('rv-hint', t('help.hint'), `data-card="${card.id}"`)) + forgot(card);
-      return { title: promptOf(askedOf(card, r)), body: `${r.old ? `<p class="rvn">${t('src.old')} <button class="linkbtn" data-act="rv-blank" data-card="${card.id}">${t('src.blank')}</button></p>` : r.helped && r.asked ? `<p class="rvn">${t('rv.helped')}</p>` : ''}${field(card, 'text', r.text)}`, left, right: main('rv-submit', t('rv.submit'), `data-card="${card.id}" id="rv-go" ${enough(r.text) ? '' : 'disabled'}`) };
+      return { title: promptOf(askedOf(card, r)), body: `${r.old ? `<p class="rvn">${t('src.old')} <button class="linkbtn" data-act="rv-blank" data-card="${card.id}">${t('src.blank')}</button></p>` : r.helped ? `<p class="rvn">${t('rv.helped')}</p>` : ''}${field(card, 'text', r.text)}`, left, right: main('rv-submit', t('rv.submit'), `data-card="${card.id}" data-day="${TODAY()}" id="rv-go" ${enough(r.text) ? '' : 'disabled'}`) };
     },
     result(card, r, mode, pos) {
       const g = r.result, miss = missOf(card);
@@ -173,11 +184,14 @@
       if (!g) return compare(card, r, pos, retry);
       const own = r.text && !r.forgot, note = noteOf(card, r);
       const total = g.covered.length + g.missing.length, optional = { ...r, points: true };
-      const title = miss ? missed(miss) : g.missing.length ? t('rv.score', { n: g.covered.length, total }) : t('rv.all');
-      const body = `${miss ? ReturnSource.offer(card, miss.sources) : ''}${own ? marked(r.text, g) : ''}${own && g.contradictions.length ? `<p class="rvn">${t('src.wavy')}</p>` : ''}
+      const title = miss ? missed(miss) : g.missing.length ? t('rv.score', { n: g.covered.length, total }) : checked(r) ? t('rv.checkPassed') : t('rv.all');
+      const back = miss ? ReturnSource.offer(card, miss.sources) : '', wrong = !!g.contradictions.length;
+      const said = `${own ? yours(g) + marked(r.text, g) : ''}${own && wrong ? `<p class="rvn">${t('src.wavy')}</p>${g.missing.length ? `<p class="rvn">${t('src.missedToo', { n: g.missing.length })}</p>` : ''}` : ''}`;
+      // A sentence that is wrong is looked at first, then the way to the source.
+      const body = `${wrong ? said + back : back + said}
         ${miss ? points(card, r, miss, (pid) => ReturnSource.chip(card, miss.sources, pid)) : points(card, optional, { missing: g.missing, contradictions: [] }, (pid) => chip(Domain.sourceOrder(g).indexOf(pid) + 1, pid))}
         ${note ? `<p class="rvn">${note}</p>` : ''}`;
-      return { title, body, ai: true, left: r.passed || r.more || r.twice ? '' : retry, right: r.more ? main('rv-follow', t('rv.follow'), `data-card="${card.id}"`) : onward(card, pos) };
+      return { title, body, ai: true, left: (r.passed && !r.back) || r.more || r.twice ? '' : retry, right: r.more ? main('rv-follow', t('rv.follow'), `data-card="${card.id}"`) : onward(card, pos) };
     },
     follow(card, r) {
       const fu = K.followUpFor(card);
@@ -186,27 +200,35 @@
     done(card, r, mode, pos) {
       const miss = missOf(card), own = r.fu ? `<p class="rvtext"${K.enAttr(r.fu)}>${esc(r.fu)}</p>` : '';
       return r.passed
-        ? { title: t('rv.passed'), ai: true, body: `<p class="rvn">${t('rv.nextCheck', { date: fmtDate(card.due) })}</p>${r.text ? (r.result ? marked(r.text, r.result) : `<p class="rvtext"${K.enAttr(r.text)}>${esc(r.text)}</p>`) : ''}${own}`, left: '', right: onward(card, pos) }
+        ? { title: t('rv.passed'), ai: true, body: `<p class="rvn">${nextCheck(card.due)}</p>${r.text ? yours(r.result) + (r.result ? marked(r.text, r.result) : `<p class="rvtext"${K.enAttr(r.text)}>${esc(r.text)}</p>`) : ''}${own}`, left: r.back ? quiet('rv-again', t('rv.again'), `data-card="${card.id}"`) : '', right: onward(card, pos) }
         : { title: miss ? t('rv.almost') : t('src.answered'), body: `${miss ? ReturnSource.offer(card, miss.sources) : ''}${own}<p class="rvn">${miss ? t('tb.fuMiss') : practiceNote(card, r)}</p>`, ai: true, left: quiet('rv-again', t('rv.again'), `data-card="${card.id}"`), right: onward(card, pos) };
     },
   };
 
-  const forgot = (card) => quiet('rv-forgot', t('rv.forgot'), `data-card="${card.id}"`);
-  const missed = (miss) => (miss.missing.length ? t('src.missed', { n: miss.missing.length }) : t('rv.differs'));
+  const forgot = (card) => quiet('rv-forgot', t('rv.forgot'), `data-card="${card.id}"${rec(card.id).page === 'ask' ? ` data-day="${TODAY()}"` : ''}`);
+  // What the source says otherwise weighs more than what is left out, so it is the headline.
+  const missed = (miss) => (miss.contradictions.length ? t('rv.differs') : t('src.missed', { n: miss.missing.length }));
 
   // The whole page. pane: beside Today's column, where it closes instead of going back.
   function view(card, { pane = false } = {}) {
     const r = rec(card.id), q = askedOf(card, r), mode = r.page === 'ask' ? q.mode : r.mode;
     const pos = place(card);
     const p = PAGES[r.page](card, r, mode, pos);
+    if (r.page !== 'ask') p.body += stuckNote(card);
     const a = K.rsAttrs();
     // A check asks something other than the card's title, so the title stays in view above it.
-    const name = q.own && r.page === 'ask' ? `<p class="rvname">${words(K.en(Content.of(card, 'text')))}</p>` : '';
+    const asked = r.page !== 'ask' && r.page !== 'follow' ? promptOf(askedOf(card, r)) : ''; // the question stays in sight over the answer
+    const name = asked ? `<p class="rvname">${words(asked)}</p>` : q.own && r.page === 'ask' ? `<p class="rvname">${words(K.en(Content.of(card, 'text')))}</p>` : '';
+    // What the student wrote when they marked the passage: the question they want to be able to answer.
+    const wondered = card.asks && card.note ? `<p class="rvask">${t('rv.wondered', { note: LinkPages.inline(Content.of(card, 'note'), { type: 'card', id: card.id }, false) })}</p>` : '';
     const leave = pane ? K.closeBtn() : K.backBtn();
+    // Why the card is asked today stands in the margin until it is answered. Beside Today the list says it.
+    const row = !pane && r.page === 'ask' && Plan.today(st().data, TODAY()).find((x) => x.card.id === card.id), why = row ? Today.reasonText(row.reason) : '';
     return `<div class="rv ${a.cls}" style="${a.style}">
       <header class="bar-top">${leave}<button class="word" data-act="rv-about" data-card="${card.id}" aria-haspopup="dialog">${t('rv.about')}</button></header>
-      <div class="scroll" data-keep-scroll="rv:${card.id}:${r.page}"><div class="rvcol">${name}<h1 class="rvh" id="rv-h" tabindex="-1">${words(p.title)}</h1><p class="facts">${mastery(card.state, 'rvst:' + card.id)}<span>${esc(K.courseShort(card.courseId))}</span>${p.ai ? aiTag('role.check', false, card.anchors) : ''}</p>${p.body}</div></div>
-      <footer class="rvfoot"><span class="l">${p.left}</span><span class="c">${pos.i >= 0 ? `<span aria-label="${t('card.review', { i: pos.i + 1, total: pos.total })}">${pos.i + 1}/${pos.total}</span>` : ''}</span><span class="r">${p.right}</span></footer>
+      <div class="scroll" data-keep-scroll="rv:${card.id}:${r.page}"><div class="rvcol"><div class="note">${why ? `<b>${why}</b>` : ''}${mastery(card.state, 'rvst:' + card.id)}<span>${esc(K.courseShort(card.courseId))}</span>${pos.i >= 0 && pos.total > 1 ? `<span aria-label="${t('card.review', { i: pos.i + 1, total: pos.total })}">${t('rv.place', { i: pos.i + 1, total: pos.total })}</span>` : ''}${p.ai ? aiTag('role.check', false, card.anchors) : ''}</div>
+        <div class="rvmain">${name}${r.page === 'ask' ? '' : wondered}<h1 class="rvh" id="rv-h" tabindex="-1">${words(p.title)}</h1>${r.page === 'ask' ? wondered : ''}${p.body}</div></div></div>
+      <footer class="rvfoot"><span class="l">${p.left}</span><span class="r">${p.right}</span></footer>
     </div>`;
   }
   function screen() {
@@ -256,7 +278,8 @@
         <ul class="list">${row('override', mastery(card.state), '', why ? esc(K.whyText(why)) : '')}
           ${!hide ? card.anchors.filter(P).map((a) => row('rv-passage', esc(K.anchorLabel(a)), `data-p="${a}"`, P(a).kind === 'summary' ? '' : t('anchor.para', { n: P(a).anchor.para }))).join('') : ''}
           ${!hide && K.quizFor(card) ? row('rv-quiz', t('practice.title')) : ''}
-          ${last ? row('history', t('card.history', { n: card.history.length }), `aria-expanded="${st().ui.showHistory === card.id}"`) : ''}</ul>
+          ${last ? row('history', t('card.history', { n: card.history.length }), `aria-expanded="${st().ui.showHistory === card.id}"`) : ''}
+          ${row('delete', t('del.card'), `data-ref="c:${card.id}"`)}</ul>
         ${st().ui.showHistory === card.id ? `<ul class="ruled">${card.history.map((h) => `<li class="facts">${mastery(h.to)}<span>${fmtDate(h.date)}</span>${h.self ? `<span>${t('rv.self')}</span>` : ''}</li>`).join('')}</ul>` : ''}
         ${card.origin === 'ai' ? `<div class="exits">${aiTag('role.card', card.edited, card.anchors)}</div>` : ''}</div>`;
     },
@@ -275,7 +298,7 @@
   // one, and nothing more can be proved on that day.
   function helped(card, hold = !!missOf(card)) {
     const r = rec(card.id);
-    r[r.page === 'ask' ? 'helped' : 'seen'] = true;
+    r[r.page === 'ask' || r.page === 'follow' ? 'helped' : 'seen'] = true;
     r.held = r.held || hold; r.old = false;
   }
   // A written answer was submitted: the activity of a project counts it, whatever the verdict (project-work.js).
@@ -332,10 +355,16 @@
     App.log('self-assess', { card: card.id, pass });
   }
 
+  // Midnight passed while a page was open. The verdict and the follow-up question belong to the answer above
+  // them, so that page goes on, with today's date. A question that was not answered is asked as today asks it: it
+  // may be another one now, and nobody is judged by a question they did not see. The words stay.
+  const goOn = (id) => { const r = st().data.review[id]; if (r && (r.page === 'result' || r.page === 'follow')) r.date = TODAY(); };
+  const stale = (el) => { if (!el.dataset.day || el.dataset.day === TODAY()) return false; rec(el.dataset.card); turn(); return true; };
+
   const act = {
-    'rv-self'(el) { assess(CARD(el.dataset.card), el.dataset.v === 'clear'); turn(); },
-    'rv-submit'(el) { const card = CARD(el.dataset.card); judge(card); completed(card); turn(); },
-    'rv-forgot'(el) { const card = CARD(el.dataset.card); (rec(card.id).page === 'follow' ? answerFollowUp : judge)(card, true); turn(); },
+    'rv-self'(el) { goOn(el.dataset.card); assess(CARD(el.dataset.card), el.dataset.v === 'clear'); turn(); },
+    'rv-submit'(el) { if (stale(el)) return; const card = CARD(el.dataset.card); judge(card); completed(card); turn(); },
+    'rv-forgot'(el) { goOn(el.dataset.card); if (stale(el)) return; const card = CARD(el.dataset.card); (rec(card.id).page === 'follow' ? answerFollowUp : judge)(card, true); turn(); },
     'rv-points'(el) { const card = CARD(el.dataset.card); helped(card); rec(card.id).points = true; App.focusAfter('#rv-points'); App.render(); },
     'rv-again'(el) { again(el.dataset.card); turn(); },
     // The words of the day before go to the records, and the empty page can prove something again.
@@ -345,8 +374,10 @@
       Object.assign(r, { text: '', fu: '', helped: false, old: false });
       App.focusAfter('#rv-text'); App.render();
     },
-    'rv-follow'(el) { rec(el.dataset.card).page = 'follow'; turn(); },
-    'rv-answer'(el) { answerFollowUp(CARD(el.dataset.card)); turn(); },
+    // What was looked at beside the result was help for the question that follows.
+    'rv-follow'(el) { goOn(el.dataset.card); const r = rec(el.dataset.card); r.helped = r.helped || !!r.seen; r.page = 'follow'; turn(); },
+    'rv-answer'(el) { goOn(el.dataset.card); answerFollowUp(CARD(el.dataset.card)); turn(); },
+    // The free space under the answer: the words go on where they stopped.
     'rv-end'() { const S = st(); S.route = { name: 'today' }; S.ui = {}; App.render(); },
     'rv-hint'(el) {
       const card = CARD(el.dataset.card);
@@ -376,6 +407,7 @@
   };
   // Typing only updates the record and the button, with no re-render under the cursor.
   const typed = (key) => (el) => {
+    goOn(el.dataset.card);
     rec(el.dataset.card)[key] = el.value;
     const b = document.getElementById('rv-go'); if (b) b.disabled = !enough(el.value);
     App.persistSoon();
