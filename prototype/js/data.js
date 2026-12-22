@@ -491,6 +491,15 @@
       { id: 'g12', courseId: 'writ', term: 'signal phrase', translation: '引述短语', definition: 'Words that tell the reader whose idea comes next.', field: 'Academic writing', anchors: ['p-w4'], locked: false },
     ],
 
+    // What each course is about, English and Chinese, for choosing the daily reading (recommend.js): the
+    // words an article would use, which are seldom the terms of the glossary. Only words that mean little
+    // outside the course.
+    topics: {
+      econ: [['price elasticity', '价格弹性'], ['elasticity', '弹性'], ['demand', '需求'], ['supply', '供给'], ['price', '价格'], ['pricing', '定价'], ['tax', '税收'], ['consumer', '消费者'], ['market', '市场'], ['market share', '市场份额'], ['income', '收入'], ['incentive', '激励'], ['subsidy', '补贴'], ['welfare', '福利'], ['consumer surplus', '消费者剩余'], ['equilibrium', '均衡'], ['inflation', '通胀'], ['trade', '贸易'], ['export', '出口'], ['opportunity cost', '机会成本'], ['competition', '竞争'], ['antitrust', '反垄断'], ['profit', '利润']],
+      stat: [['p-value', 'p 值'], ['statistical significance', '统计显著性'], ['statistically significant', '统计显著'], ['hypothesis testing', '假设检验'], ['null hypothesis', '零假设'], ['sample size', '样本量'], ['sample', '样本'], ['survey', '调查'], ['respondent', '受访者'], ['poll', '民调'], ['statistics', '统计'], ['median', '中位数'], ['chart', '图表'], ['data visualisation', '数据可视化'], ['regression', '回归'], ['probability', '概率'], ['variance', '方差'], ['effect size', '效应量']],
+      writ: [['academic writing', '学术写作'], ['writing', '写作'], ['plagiarism', '抄袭'], ['citation', '引用'], ['academic integrity', '学术诚信'], ['authorship', '署名'], ['literature review', '文献综述'], ['peer review', '同行评议'], ['research paper', '论文'], ['journal', '期刊'], ['thesis', '学位论文'], ['note-taking', '做笔记'], ['argument', '论点']],
+    },
+
     // Highlights and notes attach to the original text (F3.7). The student names
     // what each highlighter color means.
     highlighterMeaning: { y: 'Exam', g: 'Definition', b: 'Example', p: 'Ask in class' },
@@ -1046,6 +1055,8 @@
       },
     ],
 
+    // The daily reading: the articles the student likes or saved, by article id, with the day.
+    feed: { likes: {}, saves: {} },
     sessions: [],
     // Today's help and answers for each card (screens.js helpOf, review.js rec).
     help: {}, review: {},

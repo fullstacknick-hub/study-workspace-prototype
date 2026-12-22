@@ -98,6 +98,81 @@
     'today.continue': ['Continue reading', '继续阅读'],
     'today.upToDate': ['You’re up to date', '都复习完了'], // Front page, nothing due. A status, not praise.
 
+    // ## Daily reading and articles in the library
+    'art.daily': ['Daily reading', '每日阅读'], // The second part of Today, and the title of the page with all articles.
+    'art.until': ['Articles as of {date}', '内容截至 {date}'], // The day the articles were collected. They are a fixed set, so the app must not look as if it were live.
+    'art.press': ['Foreign press', '外刊'], // The three sections.
+    'art.academic': ['Academic', '学术资料'],
+    'art.news': ['Research news', '科研新闻'],
+    'art.inEn': ['In English', '英文'], // Language of an article, in the line of facts.
+    'art.inZh': ['In Chinese', '中文'],
+    'art.minutes': ['{n} min read', '约 {n} 分钟'], // Reading time, from the length of the article.
+    'art.all': [['All {n} article', 'All {n} articles'], '全部 {n} 篇'], // Under the three sections. Opens the page with all articles.
+    'art.savedCount': ['{n} saved', '收藏 {n} 篇'], // Beside it, once something is saved.
+    'art.count': [['{n} article', '{n} articles'], '{n} 篇'],
+    'art.show': ['Show', '显示'], // Screen-reader name of the choice of a section.
+    'art.saved': ['Saved', '已收藏'], // Choice of the saved articles, and the mark on a saved one.
+    'art.noneSaved': ['No saved articles yet. Choose Save on an article to keep it here.', '还没有收藏的文章。在文章里点“收藏”，就会留在这里。'],
+    'art.order': ['The closer an article is to your courses, the higher it stands. If you like or save one, others from the same course move up a little the next day.', '和你的课程越相关，排得越靠前。喜欢或收藏一篇之后，同一门课的其他文章第二天会再靠前一点。'], // Says how the order is made. Only courses, likes and saves count.
+    'art.because': ['Because you are taking {course}', '因为你在学{course}'], // Shown only when words of the course really stand in the article.
+    'art.matched': ['Words from your course in this article: {words}', '文中和这门课有关的词：{words}'], // Under the reason, on the article’s page.
+    'art.by': ['By {names}', '作者：{names}'],
+    'art.byMore': ['By {names} and others', '作者：{names} 等'], // More than three authors.
+    'art.read': ['Read on the original site', '去原站阅读'],
+    'art.outside': ['Opens {host} in a new tab.', '会在新标签页打开 {host}。'], // Says that the link leaves the app, and where to.
+    'art.like': ['Like', '喜欢'], // On or off. The word stays the same, weight and a green rule show that it is on.
+    'art.save': ['Save', '收藏'], // Not 保存, which keeps what was typed.
+    'art.summary': ['Summary', '摘要'],
+    'art.ours': ['We wrote this summary. It is not the article’s own text.', '这段摘要是我们写的，不是文章原文。'], // Under every summary. It was written by hand for this app, so it has no AI label.
+    'art.credit': ['Image: {credit}', '图片：{credit}'], // Credit under a picture, as its licence asks.
+    'art.resized': ['Made smaller, cropped in lists', '已缩小，列表中有裁切'], // Open licences ask to say what was changed.
+    'art.add': ['Add to Library', '加入资料库'],
+    'art.addWhat': ['This adds the title, our summary and the link. The article itself is not copied: you can paste the paragraphs you need.', '会存下标题、摘要和原文链接，不会复制文章。需要细读的段落，可以自己粘贴进来。'],
+    'art.course': ['Which course is it for?', '放进哪门课程？'],
+    'art.addTo': ['Add', '加入'],
+    'art.inLibrary': ['In your library, {course}.', '已在资料库，属于{course}。'],
+    'snack.artSaved': ['Saved. Find it in Daily reading, under Saved.', '已收藏，在“每日阅读”的“已收藏”里。'],
+    'snack.artAdded': ['Added to Library, {course}.', '已加入资料库，放在{course}。'],
+    'src.article': ['Article, {s}', '文章，{s}'], // Kind of source, with the name of the site.
+    'lib.countParas': [['{n} pasted paragraph', '{n} pasted paragraphs'], '粘贴了 {n} 段'], // Size of an article in the library.
+    'anchor.article': ['{title}, paragraph {para}', '{title}，第 {para} 段'], // An article has no pages.
+    'anchor.summary': ['{title}, summary', '{title}，摘要'], // So that a summary is never taken for the original.
+    'anchor.gone': ['A passage that was deleted', '已删除的段落'], // In place of a source whose passage the student deleted.
+    'paste.own': ['Pasted from the original', '粘贴的原文'], // Heading over the paragraphs the student copied into an article.
+    'paste.count': [['{n} paragraph', '{n} paragraphs'], '{n} 段'],
+    'paste.tap': ['Tap a paragraph to translate, change or delete it. Select words to mark them.', '点一下段落，可以写译文、修改或删除。选中文字可以标记。'],
+    'paste.title': ['Paste paragraphs from the original', '粘贴原文段落'],
+    'paste.why': ['The app does not copy articles. Open the original, copy the paragraphs you want to study and paste them here. What you paste stays on this device.', '应用不会复制文章原文。打开原文，复制想细读的段落，粘贴到这里。粘贴的内容只存在这台设备上。'],
+    'paste.label': ['Text, with an empty line between paragraphs', '原文，段落之间空一行'],
+    'paste.add': ['Add paragraphs', '添加段落'],
+    'paste.change': ['Change paragraph', '修改这一段'], // Opens the pasted text to correct or delete it.
+    'paste.delete': ['Delete paragraph', '删除这一段'],
+    'paste.deleteQ': ['Delete this paragraph?', '要删除这一段吗？'],
+    'paste.deleteWarn': ['It cannot be brought back. Cards, notes, highlights and terms you made from it stay, but they no longer lead to the text.', '删除后无法恢复。由它生成的卡片、笔记、高亮和术语都会保留，但不能再打开这一段。'],
+    'paste.deleteWarnTr': ['It cannot be brought back, and the translation you wrote for it is deleted too. Cards, notes, highlights and terms you made from it stay, but they no longer lead to the text.', '删除后无法恢复，你写的译文也会一起删除。由它生成的卡片、笔记、高亮和术语都会保留，但不能再打开这一段。'], // The same when the paragraph has a translation by the student.
+    'err.paste': ['Paste a paragraph first.', '请先粘贴一段文字。'],
+    'snack.pasted': [['{n} paragraph added.', '{n} paragraphs added.'], '已添加 {n} 段。'],
+    'snack.pastedGone': ['Paragraph deleted.', '已删除这一段。'],
+    'reader.noTr': ['No translation yet.', '还没有译文。'], // In the place of a translation that does not exist.
+    'reader.writeTr': ['Write a translation', '写译文'],
+    'reader.changeTr': ['Change translation', '修改译文'],
+    'reader.ownTr': ['Your translation', '你写的译文'], // Label of a translation the student wrote. Never AI translation.
+    'reader.oldTr': ['Your translation from before the change: {text}', '修改这一段之前，你写的译文：{text}'], // Under “No translation yet”, when a change switched the language of the paragraph.
+    'reader.trZh': ['In Chinese', '中文译文'], // Field for the student’s translation of an English paragraph.
+    'reader.trEn': ['In English', '英文译文'], // The same for a Chinese paragraph.
+    'task.translationEn': ['Translate paragraph {para} of {anchor} into English, with your {n} locked terms', '把{anchor}的第 {para} 段译成英文，使用你锁定的 {n} 个译法'], // Task line for a Chinese original.
+    'task.translationManyEn': ['Translate {k} paragraphs of {title} into English, with your {n} locked terms', '把《{title}》的 {k} 段译成英文，使用你锁定的 {n} 个译法'],
+    'rv.clear': ['Explained clearly', '讲清了'], // The student’s own verdict on a card without key points. Both answers look the same, so neither is suggested.
+    'rv.notYet': ['Not clear yet', '还没讲清'],
+    'rv.judge': ['Was your explanation clear?', '你讲清了吗？'], // In place of “Compare it with your source” when the passage was deleted.
+    'rv.noSource': ['The passage for this card was deleted, so there is nothing to compare with.', '这张卡片对应的段落已经删除，没有原文可以对照。'], // On the same page, in place of the source.
+    'rv.selfClear': ['You judged it clear', '你觉得讲清了'], // Title after the verdict.
+    'rv.selfNotYet': ['You judged it not clear yet', '你觉得还没讲清'],
+    'rv.self': ['Judged by you', '自评'], // In the history of a card, beside a change that the student’s own verdict made.
+    'why.tbPassSelf': ['Explained: you judged your explanation clear. First check without help on {date}.', '能讲清：你觉得自己讲清了。首次自测在 {date}。'],
+    'why.tbFailSelf': ['Practising: you judged your explanation not clear yet.', '练习中：你觉得还没讲清。'],
+    'why.checkFailedSelf': ['Back to practising: you judged that you could not explain it yet.', '回到“练习中”：你觉得自己还讲不清。'],
+
     // ## Card
     'card.title': ['Card', '卡片'],
     'card.review': ['Review · {i} of {total}', '复习 · 第 {i}/{total} 张'], // Top bar during a review.
@@ -151,7 +226,7 @@
     'rv.missing': ['Still missing', '还差一点'],
     'rv.differs': ['Your source says otherwise', '原文不是这样说的'], // Heading over the source sentence that a wavy-underlined sentence contradicts.
     'rv.covers': ['Covers: {k}', '讲到了：{k}'], // Screen readers, on a highlighted sentence.
-    'rv.compare': ['Compare with your source', '和原文对照一下'], // A card with no key points to mark against.
+    'rv.compare': ['Compare it with your source. Was it clear?', '和原文对照一下，讲清了吗？'], // A card with no key points to mark against: the student decides.
     'rv.passed': ['You can explain this', '你讲清楚了'],
     'rv.almost': ['Almost there', '还差一步'], // The follow-up was missed.
     'rv.nextCheck': ['Check again on {date}.', '{date}再自测一次。'],
@@ -687,6 +762,8 @@
     'why.tbFailMoved': 'Not passed yet: some key points were missing. Moved to practicing; see what to add.',
     'why.checkFailed': 'Back to practicing: you missed {missed}. A short re-teach of that point can make it explained again.',
     'why.checkFailedAny': 'Back to practicing: you missed a key point. A short re-teach of that point can make it explained again.',
+    'why.tbFailSelf': 'Practicing: you judged your explanation not clear yet.',
+    'why.checkFailedSelf': 'Back to practicing: you judged that you could not explain it yet.',
     'test.v3': 'The color composition is attractive.',
   };
 

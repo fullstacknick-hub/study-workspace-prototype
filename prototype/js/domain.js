@@ -44,6 +44,8 @@
    * words it in the student's UI language (i18n.js, keys why.*; dates stay ISO and states
    * stay keys in p). null means the event does not apply and the card is unchanged.
    * today is the day the data is on (Store.today), never the computer's clock.
+   * ev.self: the card has no key points, and the student judged the answer. The same rules apply; the
+   * reason and the history entry say who judged.
    */
   function transition(card, ev, today) {
     const c = Object.assign({}, card);
@@ -83,12 +85,14 @@
           log(3);
           reason = `Explained: all key points, no contradictions, follow-up answered. First check without help on ${day(c.due)}.`;
           why = { key: 'tbPass', p: { date: c.due } };
+          if (ev.self) { reason = `Explained: you judged your explanation clear. First check without help on ${day(c.due)}.`; why.key = 'tbPassSelf'; }
         } else { // T5
           c.state = 'practicing';
           reason = from === 'practicing'
             ? 'Not passed yet: some key points were missing. Still practising; see what to add.'
             : 'Not passed yet: some key points were missing. Moved to practising; see what to add.';
           why = { key: from === 'practicing' ? 'tbFailStill' : 'tbFailMoved', p: {} };
+          if (ev.self) { reason = 'Practising: you judged your explanation not clear yet.'; why.key = 'tbFailSelf'; }
         }
         break;
 
@@ -124,6 +128,7 @@
           log(1);
           reason = `Back to practising: you missed ${ev.missed || 'a key point'}. A short re-teach of that point can make it explained again.`;
           why = ev.missed ? { key: 'checkFailed', p: { missed: ev.missed } } : { key: 'checkFailedAny', p: {} };
+          if (ev.self) { reason = 'Back to practising: you judged that you could not explain it yet.'; why = { key: 'checkFailedSelf', p: {} }; }
         }
         break;
 
@@ -140,7 +145,7 @@
     if (!reason) return { card, reason: null, why: null };
     // A state the student earns later replaces the one they set: the "Set by you" mark goes.
     if (ev.type !== 'override') c.setByStudent = false;
-    c.history = (c.history || []).concat([{ date: today, from, to: c.state, event: ev.type, reason, why }]);
+    c.history = (c.history || []).concat([{ date: today, from, to: c.state, event: ev.type, reason, why, ...(ev.self && { self: true }) }]);
     return { card: c, reason, why };
   }
 

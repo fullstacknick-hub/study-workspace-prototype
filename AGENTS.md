@@ -39,7 +39,7 @@ A card's state never changes without a reason the student can read.
 
 ## The look: Broadsheet (版面)
 
-A newspaper page: paper, ink, rules, columns, one green. The owner chose it from the samples in `prototype/directions/`, which stay as a record and are not changed. Use the tokens, never raw values:
+A newspaper page: paper, ink, rules, columns, one green. The owner chose it from the samples in `prototype/directions/`, which stay as a record and are not changed. Only their sample articles were replaced, in stage 3, with verified ones. Use the tokens, never raw values:
 
 | For | Token | File in `prototype/css/` |
 |---|---|---|
@@ -68,24 +68,33 @@ A newspaper page: paper, ink, rules, columns, one green. The owner chose it from
 
 Write the Chinese as a Chinese writer would, short and plain, not as a translation. Never join two strings into a sentence. Chinese for the sample course is in `content-zh.js`, keyed by the English text, so change both together. Toolbar and test panel are in English only, except what the participant of a student test reads.
 
+## Articles
+
+- The list in `articles.js` is fixed and says its date on screen. The app never fetches an article, and no check in `test.js` uses the network.
+- Take an article only from a site whose robots.txt and terms allow it. Store the title, date, authors and link as the page gives them, and a summary of our own in both languages, at most two sentences. Never store the text of the article.
+- To add one: open the page, fill in every field that the header of `articles.js` names (with `checked` and `terms`), then run `node prototype/tools/check-articles.js <id>` and `node prototype/js/test.js --logic`. The tool reads robots.txt for all programs and for the AI crawlers it names; a rule it cannot read, read by hand.
+- A cover is in `prototype/img/articles/` and is CC BY, CC BY-SA or CC0. Its credit and licence are in the list and shown on the article's page. Without such a picture the cover is set from the title.
+- A reason ("Because you are taking …") stands only where a word of the course is really in the article.
+
 ## The prototype's files
 
 Classic scripts that share globals, in the order of `index.html`. Those before `screens.js` must run without a page, because Node loads them for the checks.
 
 | File in `prototype/js/` | What it holds |
 |---|---|
-| `data.js`, `content-zh.js`, `samples.js` | The sample course, its Chinese, sample answers |
+| `data.js`, `content-zh.js`, `samples.js` | The sample course with the topic words of each course, its Chinese, sample answers |
 | `i18n.js`, `ui.js` | Strings and dates; small drawing helpers |
 | `domain.js`, `grade.js` | Learning rules, schedule, arithmetic; grading of an answer |
 | `store.js` | Saved data: the day, ids, migration, and the place of each person's data |
 | `auth.js` | Accounts: `Auth.repo`, simulated on this device |
 | `tasks.js` | Group work: the states of a task, who may do what, the activity log and who sees it |
+| `articles.js`, `recommend.js`, `article-source.js` | Daily reading: the fixed list of articles, their order and reasons, an article in the library and its pasted paragraphs |
 | `checks.js` | The logic checks |
-| `screens.js`, `review.js`, `account.js`, `project-work.js` | Pages, sheets and actions; the card page; the first page, Create account, Sign in; a project's tasks and activity |
+| `screens.js`, `review.js`, `account.js`, `reading-list.js`, `project-work.js` | Pages, sheets and actions; the card page; the first page, Create account, Sign in; daily reading, the article page, articles in the reader; a project's tasks and activity |
 | `app.js`, `motion.js` | State, rendering, history, saving; the motions |
 | `test.js` | The test panel, and the command of the checks |
 
-`covers.js`, `covers.css`, `finder.js`, `import.js` and `terms.js` are written but not loaded yet. They still have the old look.
+`covers.js`, `covers.css`, `finder.js`, `import.js` and `terms.js` are written but not loaded yet. They still have the old look. The covers of articles do not use `covers.js` or `covers.css`; they are in `css/reading-list.css`.
 
 **To add a page, sheet or action,** write a new file, load it after `screens.js`, draw with `Screens.kit` and register once with `Screens.add({ routes, sheets, act, input, change, after })`. Its header in `screens.js` shows how. `after(route, root)` runs after every render. A route can have `up(route)`: the page Back goes to when there is no history, after a reload. Then add a row to `VIEWS` in `prototype/tools/walk.js`, and to `OVER_TEXT` if it can lie over the reading page.
 
@@ -99,7 +108,7 @@ Classic scripts that share globals, in the order of `index.html`. Those before `
 
 What a student has is never lost or overwritten.
 
-- It is in `localStorage`. `studyproto.v6` holds what belongs to the device: language, theme, reading settings. `studyproto.v6.<user id>` holds the learning data of one person; without an account that is `guest`. Save only through `App.persist()` or `App.persistSoon()`.
+- It is in `localStorage`. `studyproto.v6` holds what belongs to the device: language, theme, reading settings. `studyproto.v6.<user id>` holds the learning data of one person; without an account that is `guest`. Save only through `App.persist()` or `App.persistSoon()`. `persistSoon(failed)` calls `failed` when the save did not work, so a page can say so and keep the words.
 - Accounts are apart from it, under `studyproto.accounts.v1`. The pages use only `Auth.repo` (its header gives the interface), so a server can replace it. Another person comes in through `App.enter`, and only after `App.persist()` said yes: when the storage is full, the open page holds the only copy of the newest work.
 - Two tabs can be open. What one saves, the other takes over before it saves again (`follow` in `app.js`), and it follows who signs in or out.
 - Members of a project are named by id. `data.actingAs` is who acts in Projects, for a demonstration. It is not the account, which only gives the student (`me`) the name that the others see. Change it only through `App.setActor`, which also leaves pages of the student's own library that were opened from Projects. All rules of a task are in `Tasks.refusal` and `Tasks.step`: never decide them in a page.
@@ -112,11 +121,14 @@ What a student has is never lost or overwritten.
 - It cannot see a new item in a list inside a record (a member of a project), or a new field in a list without ids (the sentences of a draft). These, and every change that a default cannot express, are a new function at the end of `STEPS` in `store.js`. Old steps stay.
 - To clear a field, set it to `null`. A deleted field is filled in again.
 - The page of an answer and the opened help belong to one day. Words that were not submitted move on to the next day; a submitted answer, attempt or explanation is also a record with its text in `S.data.sessions`.
+- `S.data.feed` is `{ likes: { articleId: date }, saves: { articleId: date } }`. An article in the library is a source with `type: 'article'` and `articleId`. Its passages have `kind: 'summary'` (ours) or `kind: 'pasted'` (from the student). Every translation of a pasted paragraph is the student's own and never carries the AI label. Deleting the paragraph deletes that translation too, and the question says so. Text in the paste box that is not added yet is `pasteDraft` of the source, kept like the words of a card page.
+- A passage can be deleted, so an anchor may lead nowhere. Use `anchorLabel`, which says so, and test that the passage exists before you offer a way back to it. A card without key points, whose passage is gone, says that there is nothing to compare with.
+- A card without key points is judged by the student after comparing the answer with the source: `S.data.review[cardId].self` is `null`, `'clear'` or `'notYet'`. The same rules apply, the history entry has `self: true`, the session record is `'self-assess'` with `{ pass, assisted }`. A comparison that was left comes back to the same page (`enter` in `review.js`), so reading the source and leaving never makes a new answer that counts as unaided.
 - A record the student makes gets its id from `Store.newId()`. Today is `Store.today(S.data)`, never the computer's clock.
 
 ## This repository is public
 
-- Commit no image of others unless its licence is open and the credit is beside it.
+- Commit no image of others unless its licence is open and the credit is beside it. The covers of articles are the only such images; see Articles.
 - Commit no personal data, no keys, no file of a student.
 - Never invent sample articles, titles, links, dates or authors.
 

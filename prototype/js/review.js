@@ -48,7 +48,9 @@
     const r = rec(id);
     st().data.review[id] = Object.assign(fresh(), { text: r.passed ? '' : r.text, tries: r.tries });
   }
-  const enter = (id) => { const p = rec(id).page; if (p === 'result' || p === 'done') again(id); };
+  // A comparison without a verdict stays open: its source was shown, so a new page would let an answer
+  // read off the source pass as one without help.
+  const enter = (id) => { const { page, result, self } = rec(id); if (page === 'done' || (page === 'result' && (result || self))) again(id); };
 
   // ---------- where this card is in the review ----------
   // A phone review goes through the queue it started with; Today's list on wide windows goes on
@@ -91,6 +93,19 @@
     }).join('')}</p>`;
   }
 
+  // No key points to mark against: the student reads their words and the sources side by side, and says
+  // whether the explanation was clear. What they say follows the normal rules (assess()). Where the student
+  // deleted the passage, the page says so and asks for the verdict alone.
+  function compare(card, r, mode, pos, retry) {
+    const sources = card.anchors.map(P).filter(Boolean);
+    const title = !r.text && sources.length ? t('rv.points') : r.self === 'clear' ? t('rv.selfClear') : r.self ? t('rv.selfNotYet') : t(sources.length ? 'rv.compare' : 'rv.judge');
+    const note = !r.self ? '' : r.helped ? t('rv.helped') : r.twice ? t('why.checkSameDay') : mode === 'free' ? (card.due ? t('rv.free', { date: fmtDate(card.due) }) : '') : r.passed ? t('rv.nextCheck', { date: fmtDate(card.due) }) : '';
+    const body = `${r.text ? `<p class="rvtext"${K.enAttr(r.text)}>${esc(r.text)}</p>` : ''}${note ? `<p class="rvn">${note}</p>` : ''}
+      ${!sources.length ? `<p class="rvn">${t('rv.noSource')}</p>` : sources.map((p) => `<figure class="rvsrc"><figcaption>${esc(K.anchorLabel(p.id))}</figcaption><blockquote class="rvq" lang="${K.langOf(p)}">${esc(K.textOf(p))}</blockquote></figure>`).join('')}`;
+    const say = (v, label) => `<button class="btn outlined" data-act="rv-self" data-card="${card.id}" data-v="${v}">${label}</button>`;
+    return r.self ? { title, body, left: r.passed || r.twice ? '' : retry, right: onward(card, pos) } : { title, body, left: say('notYet', t('rv.notYet')), right: say('clear', t('rv.clear')) };
+  }
+
   // ---------- the pages ----------
   // Each returns the page's headline, its body, its quiet action and its main button.
   const PAGES = {
@@ -101,8 +116,7 @@
     result(card, r, mode, pos) {
       const g = r.result;
       const retry = quiet('rv-again', t('rv.again'), `data-card="${card.id}"`);
-      // No key points to compare with: the student reads the two side by side.
-      if (!g) return { title: t('rv.compare'), body: `<p class="rvtext"${K.enAttr(r.text)}>${esc(r.text)}</p>${card.anchors.map(P).filter(Boolean).map((p) => `<blockquote class="rvq" lang="${K.langOf(p)}">${esc(p.text)}</blockquote>`).join('')}`, left: retry, right: onward(card, pos) };
+      if (!g) return compare(card, r, mode, pos, retry);
       const nums = [...new Set([...g.contradictions, ...g.missing].map((x) => x.anchor))];
       const c = (x) => chip(nums.indexOf(x.anchor) + 1, x.anchor);
       const total = g.covered.length + g.missing.length;
@@ -162,7 +176,7 @@
     },
     passage(res) {
       const p = P(res.anchor);
-      return `<div class="result"><h3>${esc(K.anchorLabel(p.id))}</h3><p class="rvpass" lang="${K.langOf(p)}">${esc(p.text)}</p>
+      return `<div class="result"><h3>${esc(K.anchorLabel(p.id))}</h3><p class="rvpass" lang="${K.langOf(p)}">${esc(K.textOf(p))}</p>
         <div class="exits"><button class="btn text" data-act="open-anchor" data-p="${p.id}">${t('rv.openBook')}</button></div></div>`;
     },
     quiz(res) {
@@ -181,10 +195,10 @@
       return `<div class="result"><h3>${t('rv.about')}</h3>
         ${card.note ? `<p class="t-bl">${t('common.yourNote', { note: loc(card.note) })}</p>` : ''}
         <ul class="list">${row('override', mastery(card.state), '', last ? esc(K.whyText(last)) : '')}
-          ${!hide ? card.anchors.filter(P).map((a) => row('rv-passage', esc(K.anchorLabel(a)), `data-p="${a}"`, t('anchor.para', { n: P(a).anchor.para }))).join('') : ''}
+          ${!hide ? card.anchors.filter(P).map((a) => row('rv-passage', esc(K.anchorLabel(a)), `data-p="${a}"`, P(a).kind === 'summary' ? '' : t('anchor.para', { n: P(a).anchor.para }))).join('') : ''}
           ${!hide && quizFor(card) ? row('rv-quiz', t('practice.title')) : ''}
           ${last ? row('history', t('card.history', { n: card.history.length }), `aria-expanded="${st().ui.showHistory === card.id}"`) : ''}</ul>
-        ${st().ui.showHistory === card.id ? `<ul class="ruled">${card.history.map((h) => `<li class="facts">${mastery(h.to)}<span>${fmtDate(h.date)}</span></li>`).join('')}</ul>` : ''}
+        ${st().ui.showHistory === card.id ? `<ul class="ruled">${card.history.map((h) => `<li class="facts">${mastery(h.to)}<span>${fmtDate(h.date)}</span>${h.self ? `<span>${t('rv.self')}</span>` : ''}</li>`).join('')}</ul>` : ''}
         ${card.origin === 'ai' ? `<div class="exits">${aiTag('role.card', card.edited, card.anchors)}</div>` : ''}</div>`;
     },
   };
@@ -208,9 +222,13 @@
   function judge(card, text) {
     const r = rec(card.id), mode = modeOf(card), written = r.text.trim(); // also what "I don't remember" leaves unsent
     const kps = (mode === 'check' && card.check && card.check.keyPoints) || K.keyPointsFor(card);
-    Object.assign(r, { text, mode, page: 'result', result: null, more: false, passed: false, twice: false, tries: r.tries + 1 });
+    Object.assign(r, { text, mode, page: 'result', result: null, self: null, more: false, passed: false, twice: false, tries: r.tries + 1 });
     if (text) K.helpOf(card.id).attempt = text;
-    if (!kps.length) { if (text) apply(card, { type: 'attempt' }); record(card, 'answer', { text: written }); return; }
+    if (!kps.length) {
+      record(card, 'answer', { text: written });
+      if (text) apply(card, { type: 'attempt' }); else assess(card, false); // "I don't remember" says it already
+      return;
+    }
     const g = r.result = grade(text, kps), pass = Domain.teachbackPasses(g);
     if (mode === 'check') {
       r.twice = apply(card, { type: 'check', pass, assisted: r.helped, missed: g.missing[0] && g.missing[0].text }) === 'checkSameDay';
@@ -227,7 +245,20 @@
     } else { r.passed = pass; record(card, 'practice', { correct: pass, text: written }); }
   }
 
+  // The student's own verdict on a card without key points. It follows the rules of a teach-back or a
+  // check, also the one that an answer with help proves nothing, and is kept as a self-assessment.
+  function assess(card, pass) {
+    const r = rec(card.id), event = { check: 'check', teach: 'teachback' }[r.mode];
+    const key = event && apply(card, { type: event, pass, assisted: r.helped, self: true });
+    r.self = pass ? 'clear' : 'notYet';
+    r.twice = key === 'checkSameDay';
+    r.passed = pass && !r.helped && !r.twice;
+    record(card, 'self-assess', { pass, assisted: r.helped });
+    App.log('self-assess', { card: card.id, pass });
+  }
+
   const act = {
+    'rv-self'(el) { assess(CARD(el.dataset.card), el.dataset.v === 'clear'); turn(); },
     'rv-submit'(el) { const card = CARD(el.dataset.card); judge(card, rec(card.id).text.trim()); completed(card); turn(); },
     'rv-forgot'(el) { judge(CARD(el.dataset.card), ''); turn(); },
     'rv-again'(el) { again(el.dataset.card); turn(); },

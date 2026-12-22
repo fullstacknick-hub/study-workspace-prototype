@@ -93,6 +93,10 @@ Line height: headlines 1.18 in English and 1.3 in Chinese, the name of a page 1.
 - A sheet or dialog is paper with a heavy rule on top. A sheet offers to expand, except a short one that asks or explains one thing: it shows all it has. A menu is paper with a hairline in ink. The scrim is plain.
 - Keyboard focus: a 3 px green ring, 2 px outside the control, or just inside it in a menu and on the selection toolbar.
 - One loss asks first: Reset the sample course opens a dialog, and its button is filled in the `error` colour.
+- **Story** (an article on Today and in the list): headline in title-m, then facts: the source in bold on its own line; date, language and minutes; the reason on its own line. Tablets: three columns with hairline column rules, rows level. Phones: one section after the other, and only the first story of each has its cover (140 px wide) beside it. When an article is open beside the list, headlines only.
+- **Cover:** the article's own openly licensed picture in a hairline frame, or the opening words of its title. Foreign press: the source between a mark rule and a hairline, the words centred in weight 900. Academic: the source over a hairline, the words in weight 400. Research news: sans words, the source at the foot under a mark rule.
+- **External link:** a button that names the action, with the host and "new tab" in words beside it. No icon.
+- **Like and Save:** words that never change; the green rule and the weight show that they are on.
 
 **Activity squares.** The only painted squares of the app. One hue, the green, in five steps: none (paper with a hairline), 1, 2, 3 to 4, 5 or more. The steps are mixes of `--primary` and `--surface` (light 14, 42, 78, 100 %; dark 16, 36, 72, 100 %) in `css/project-work.css`. The number stands in the square, in ink on the first steps and in `--on-primary` on the last two, always 4.5:1 or more. A day is at least 24 px wide, so a phone shows two weeks and an upright tablet four. The chosen day stands on a green rule and its number is bold.
 

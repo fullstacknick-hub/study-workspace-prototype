@@ -51,9 +51,9 @@
     Store.saveSettings(disk, { dev: S.dev, theme: S.theme, lang: S.lang, reading: S.reading });
     return done;
   }
-  // While typing: no render, so the words are saved a moment after the last key.
+  // While typing: no render, so the words are saved a moment after the last key. failed: what to do then.
   let persisting = 0;
-  const persistSoon = () => { clearTimeout(persisting); persisting = setTimeout(persist, 400); };
+  const persistSoon = (failed) => { clearTimeout(persisting); persisting = setTimeout(() => { if (!persist() && failed) failed(); }, 400); };
 
   // ---------- layout helpers ----------
   const $ = (id) => document.getElementById(id);

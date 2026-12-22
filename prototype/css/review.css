@@ -13,8 +13,9 @@
 .due:not(.index) > .lead .facts { margin-top: var(--s3); }
 .lead .btn { margin-top: var(--s2); }
 .wc-compact .lead .btn { width: 100%; }
-/* From medium widths the rest stand in a second column behind a rule */
-.screen:not(.wc-compact) .due:not(.index):has(> li:nth-child(2)) {
+/* On a tablet held upright the rest stand in a second column behind a rule; on wide windows the second
+   column is the daily reading (reading-list.css) */
+.screen.wc-medium .due:not(.index):has(> li:nth-child(2)) {
   display: grid; grid-template-columns: 1.6fr 1fr;
   > .lead { grid-row: 1 / span 99; padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
   > li:not(.lead) { grid-column: 2; margin-left: var(--pane-pad); }

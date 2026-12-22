@@ -19,6 +19,14 @@ const B = require('./browser'), scan = require('./scan');
 const SIZES = ['phone', 'tabletp', 'tablet'], LANGS = ['en', 'zh'], THEMES = ['light', 'dark'];
 const CH5 = { name: 'reader', sourceId: 's-ch5' };
 const sheet = (r) => `(S) => Screens.kit.openResult(${JSON.stringify(r)})`;
+// An article in the library with two pasted paragraphs: an English one the student translated, and a Chinese one.
+const pasted = `(S) => {
+  const s = ArticleSource.add(S.data, ReadingList.item('cigarette-price-elasticity-nepal'), 'econ', ARTICLES.captured);
+  const [a, b] = ArticleSource.paste(S.data, s.id, 'A paragraph that a student pasted, for this check.\\n\\n学生粘贴的一段中文，只在检查里用。');
+  ArticleSource.translate(S.data, a.id, '学生为检查写的译文。');
+  if (S.route.name === 'reader') S.route.sourceId = s.id;
+  S.ui.revealed = { [a.id]: true, [b.id]: true }; S.ui.pasted = [a.id, b.id]; S.ui.art = s.id;
+}`;
 const VIEWS = [
   ['today', { name: 'today' }],
   ['today, all reviewed', { name: 'today' }, { data: (S) => { S.data.cards.forEach((c) => { c.due = null; }); S.data.review.c2 = { date: '2026-12-17', page: 'done' }; } }],
@@ -132,10 +140,33 @@ const VIEWS = [
   ['menu of a selection', CH5, { then: (S) => { S.ui.sel = { pid: 'p3', text: 'average', x: 200, y: 400, y2: 430 }; App.renderOverlay(); document.querySelector('[data-act="sel-more"]').click(); } }],
   ['toolbar of a selection', CH5, { then: (S) => { S.ui.sel = { pid: 'p3', text: 'average', x: 200, y: 400, y2: 430 }; App.renderOverlay(); } }],
   ['notice', { name: 'library' }, { then: () => App.snack('snack.seSaved') }],
+  // Daily reading (stage 3). Nepal: English, no picture, more than one course word; scrappage: a photo;
+  // the delivery study: Chinese, with a long name of its site.
+  ['today, the reading', { name: 'today' }, { data: (S) => { S.data.feed.saves['cigarette-price-elasticity-nepal'] = '2026-12-16'; }, then: () => document.querySelector('.daily').scrollIntoView() }],
+  ['today, an article', { name: 'today', articleId: 'cigarette-price-elasticity-nepal' }],
+  ['article, a photo', { name: 'article', articleId: '360info-vehicle-scrappage' }],
+  ['article, Chinese, in the library', { name: 'article', articleId: 'cuhksz-delivery-pickup' }, { data: (S) => { ArticleSource.add(S.data, ReadingList.item('cuhksz-delivery-pickup'), 'econ', ARTICLES.captured); S.data.feed.likes['cuhksz-delivery-pickup'] = S.data.feed.saves['cuhksz-delivery-pickup'] = '2026-12-17'; } }],
+  ['articles', { name: 'articles' }],
+  ['articles, one open', { name: 'articles', show: 'academic', articleId: 'academic-integrity-four-countries' }],
+  ['articles, none saved', { name: 'articles', show: 'saved' }],
+  ['sheet: add an article', { name: 'article', articleId: 'cam-cold-heating-emissions' }, { then: sheet({ kind: 'add-article', article: 'cam-cold-heating-emissions', course: 'econ' }) }],
+  ['library, an article', { name: 'library' }, { data: `(S) => { (${pasted})(S); S.route.sourceId = S.ui.art; }` }],
+  ['reader, an article with nothing pasted', { name: 'reader' }, { data: (S) => { S.route.sourceId = ArticleSource.add(S.data, ReadingList.item('cuhksz-delivery-pickup'), 'econ', ARTICLES.captured).id; } }],
+  ['reader, a pasted article', { name: 'reader' }, { data: pasted }],
+  ['reader, a pasted article, both languages', { name: 'reader' }, { data: `(S) => { (${pasted})(S); S.reading.view = 'both'; }` }],
+  ['reader, a paragraph that changed its language', { name: 'reader' }, { data: `(S) => { (${pasted})(S); ArticleSource.change(S.data, S.ui.pasted[0], '学生后来换成了中文。'); }` }],
+  ['sheet: paragraph, empty', { name: 'reader' }, { data: pasted, then: (S) => { Screens.kit.openResult({ kind: 'change-pasted', para: S.ui.pasted[0] }); document.getElementById('cp').value = ''; document.querySelector('[data-act="save-pasted"]').click(); } }],
+  ['sheet: delete a paragraph', { name: 'reader' }, { data: pasted, then: (S) => Screens.kit.openResult({ kind: 'delete-pasted', para: S.ui.pasted[0] }) }],
+  ['sheet: delete a paragraph without a translation', { name: 'reader' }, { data: pasted, then: (S) => Screens.kit.openResult({ kind: 'delete-pasted', para: S.ui.pasted[1] }) }],
+  ['sheet: own translation', { name: 'reader' }, { data: pasted, then: (S) => Screens.kit.openResult({ kind: 'own-translation', para: S.ui.pasted[1] }) }],
+  ['term, from a deleted paragraph', { name: 'library', tab: 'glossary' }, { data: (S) => { S.data.glossary[0].anchors = ['gone']; S.ui.glossOpen = 'g1'; } }],
+  ['card, its paragraph was deleted', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { Object.assign(S.data.cards[0], { ladderKey: null, anchors: ['gone'] }); S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'teach', text: 'My answer', result: null, self: null, tries: 1 }; } }],
+  ['card, judged clear', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.cards[0].ladderKey = null; S.data.cards[0].history.push({ date: '2026-12-17', from: 'practicing', to: 'explained', self: true }); S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'teach', text: 'My answer', result: null, self: 'clear', passed: true, tries: 1 }; } }],
+  ['card, not remembered, no key points', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.cards[0].ladderKey = null; S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'check', text: '', result: null, self: 'notYet', tries: 1 }; } }],
 ];
 // What can lie over the reading page. Looked at on every page colour.
 const PRESETS = ['light', 'sepia', 'green', 'dark'];
-const OVER_TEXT = /^(reader|reader, both.*|result: (confused|translation|explanation|calculation|new term).*|pane: (reading|notes|result)|dialog.*|menu.*|toolbar.*|card, (points|a contra|almost).*|sheet: (hint|about).*)$/;
+const OVER_TEXT = /^(reader|reader, both.*|reader, a pasted article.*|result: (confused|translation|explanation|calculation|new term).*|pane: (reading|notes|result)|dialog.*|menu.*|toolbar.*|card, (points|a contra|almost).*|sheet: (hint|about).*)$/;
 
 // Sent into the page: fresh sample data, the view, and no motion left running.
 async function show(route, reading, data, then) {
@@ -237,6 +268,7 @@ async function run({ only = '', shots = '', each }) {
     });
     await require('./journeys')(J);
     await require('./journeys-6')(J);
+    await require('./journeys-3')(J);
   } finally { await chrome.close(); site.close(); }
 }
 

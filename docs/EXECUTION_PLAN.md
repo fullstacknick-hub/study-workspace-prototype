@@ -1,6 +1,6 @@
 # Execution plan: bilingual study app
 
-Date: 17 December 2026. Amended on 19 December 2026, when the owner chose a new look, Broadsheet. It is in the web prototype. **The Android code still has the earlier Material look.** Amended again on 20 December 2026 after stage 1 of the second round (`docs/stages/stage-1.md`): type rule, checks, saved data and two learning rules; after stage 2 (`docs/stages/stage-2.md`): accounts, simulated on the device; and after stage 6 (`docs/stages/stage-6.md`): tasks, review and activity in a project.
+Date: 17 December 2026. Amended on 19 December 2026, when the owner chose a new look, Broadsheet. It is in the web prototype. **The Android code still has the earlier Material look.** Amended again on 20 December 2026 after stage 1 of the second round (`docs/stages/stage-1.md`): type rule, checks, saved data and two learning rules; after stage 2 (`docs/stages/stage-2.md`): accounts, simulated on the device; after stage 6 (`docs/stages/stage-6.md`): tasks, review and activity in a project; and after stage 3 (20 December 2026, `docs/stages/stage-3.md`): daily reading, articles in the library and self-assessment.
 Inputs: the aesthetic plan and the functional specification (both 16 Dec 2026, in `docs/source/`; the aesthetic plan was rewritten on 19 December 2026), and eight research reports in `docs/research/`:
 
 | No. | Report | Area code |
@@ -168,6 +168,8 @@ The owner's three steps map onto report 07's plan:
 **Step 1, front-end prototype in Compose (started, in the earlier look):** an Android Studio project in Kotlin with Compose BOM 2026.12.00, material3 1.5.0, adaptive 1.3.0, Navigation 3 1.2.2; compileSdk and targetSdk 37; minSdk 28 provisional. `ui/` composables take plain state and callbacks (no `Context`, which keeps a Compose Multiplatform web build possible later); `data/` holds repository interfaces with `Fake*` implementations returning the canned outputs from `prototype/js/data.js`; `domain/` ports `prototype/js/domain.js`. Previews at all screen sizes, light and dark, and font scales. Add a tablet AVD and a resizable AVD to the existing phone AVD. Everything needed is already installed. Theme: the code has `MaterialExpressiveTheme` with a teal scheme in `Color.kt` and a "Follow device" setting. These belong to the earlier look and have to be replaced. The source of the new values is `prototype/css/tokens.css`, `reading.css` and `motion.css`, and `Color.kt`, `Type.kt` and the shapes take them from there.
 
 **The web prototype and Android:** since 19 December 2026 the web prototype is ahead of the Android app. It has the new look, and it is where changes are tried first; Compose follows. It is the flow specification, the reference for the look and the version the student test uses. This reverses the earlier rule that it gets fixes only and that the Compose build is the prototype of record.
+
+**Daily reading** is a fixed list of 17 real articles as of 19 December 2026, ranked by code from the words of the student's courses. Open for the real app: where new articles come from, how often, and who writes the summaries. Until then nothing is fetched.
 
 **Step 2, on-device back end, stage by stage:** replace one fake at a time, keeping the app runnable:
 

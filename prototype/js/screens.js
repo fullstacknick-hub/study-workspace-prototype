@@ -33,8 +33,10 @@
   // Reader view: phones and medium widths open on the original, wide screens on both (research 08, section 4).
   const view = () => S.reading.view || (wide() ? 'both' : 'original');
   const anchorLabel = (pid) => {
-    const p = P(pid); if (!p) return '';
+    const p = P(pid); if (!p) return t('anchor.gone');
     const s = SRC(p.sourceId);
+    if (p.kind === 'summary') return t('anchor.summary', { title: s.title });
+    if (s.type === 'article') return t('anchor.article', { title: s.title, para: p.anchor.para });
     return t(s.type === 'slides' ? 'anchor.slide' : 'anchor.page', { title: s.title, page: p.anchor.page });
   };
   // One sentence naming what the model was asked to do with which passage (the AI details' Task line).
@@ -42,8 +44,9 @@
     const n = S.data.glossary.filter((g) => g.locked).length;
     const first = P(anchors[0]);
     if (role === 'ai.translation') {
-      if (anchors.length > 1 && first) return t('task.translationMany', { k: anchors.length, title: SRC(first.sourceId).title, n });
-      return first ? t('task.translation', { para: first.anchor.para, anchor: anchorLabel(first.id), n }) : t('task.translationMany', { k: 0, title: '', n });
+      const toEn = first && langOf(first) === 'zh';
+      if (anchors.length > 1 && first) return t(toEn ? 'task.translationManyEn' : 'task.translationMany', { k: anchors.length, title: SRC(first.sourceId).title, n });
+      return first ? t(toEn ? 'task.translationEn' : 'task.translation', { para: first.anchor.para, anchor: anchorLabel(first.id), n }) : t('task.translationMany', { k: 0, title: '', n });
     }
     if (role === 'role.card' && !first) return t('task.cardNoSource');
     return t('task.' + role.replace(/^role\./, ''), { anchor: first ? anchorLabel(first.id) : '' });
@@ -85,9 +88,14 @@
   const enAttr = (s) => (!hasCjk(s) ? ' lang="en"' : I18n.lang === 'zh' ? '' : ' lang="zh"');
   const en = (s) => (!hasCjk(s) ? `<span lang="en">${esc(s)}</span>` : I18n.lang === 'zh' ? esc(s)
     : esc(s).replace(/[\u3400-\u9fff][\s\S]*[\u3400-\u9fff][，。；：！？、）]*|[\u3400-\u9fff]/, '<span lang="zh">$&</span>'));
-  const langOf = (p) => p.lang || 'en'; // the language a passage is written in
+  // The language a passage is written in, and its words. An article's summary was written in both
+  // languages, so it is in the one of the interface.
+  const langOf = (p) => (p.kind === 'summary' ? I18n.lang : p.lang || 'en');
+  const textOf = (p) => (p.kind === 'summary' && I18n.lang === 'zh' ? p.zh : p.text);
+  const trOf = (p) => (p.kind === 'summary' ? '' : (langOf(p) === 'zh' ? p.en : p.zh) || ''); // its translation, if there is one
+  const sentences = (p) => textOf(p).split(/(?<=\.)\s|(?<=[。！？])/);
   // A source's kind ("Course reader, English"): worded in the UI language when the data names it.
-  const srcDetail = (s) => (s.detailKey ? t(s.detailKey, s.detailP || {}) : esc(s.detail));
+  const srcDetail = (s) => (s.type === 'article' ? t('src.article', { s: en(ReadingList.publisher(s)) }) : s.detailKey ? t(s.detailKey, s.detailP || {}) : esc(s.detail));
   // Source numbers stay on the line of the word they follow: the last word of the sentence, or its
   // last Chinese character, with the punctuation after it. write turns each part into HTML.
   const cited = (text, nums, write = esc) => {
@@ -96,12 +104,12 @@
   };
   const chips = (ids, start = 1) => ids.map((id, i) => src(start + i, id)).join('');
   // Sources list: rows with the same numbers as the inline chips (research 08, LY-11)
-  const sourceRows = (ids) => `<ul class="list srcrows">${ids.map((id, i) => `<li><button class="li" data-act="open-anchor" data-p="${esc(id)}">
-      <span class="src" aria-hidden="true">${i + 1}</span><span class="body"><span class="sp">${esc(anchorLabel(id))}</span><span class="sp">${en(snippet(id))}</span></span></button></li>`).join('')}</ul>`;
+  const sourceRows = (ids) => `<ul class="list srcrows">${ids.map((id, i) => (!P(id) ? `<li class="li"><span class="src unavailable" aria-hidden="true">${i + 1}</span><span class="sp">${t('anchor.gone')}</span></li>` : `<li><button class="li" data-act="open-anchor" data-p="${esc(id)}">
+      <span class="src" aria-hidden="true">${i + 1}</span><span class="body"><span class="sp">${esc(anchorLabel(id))}</span><span class="sp">${en(snippet(id))}</span></span></button></li>`)).join('')}</ul>`;
   // The student's name for a highlighter colour.
   const meaning = (k) => Content.local(S.data.highlighterMeaning[k]);
   // The opening words of a passage, so two anchors on one page are told apart.
-  const snippet = (pid) => { const p = P(pid); if (!p) return ''; const w = p.text.split(/\s+/); return quote(w.slice(0, 9).join(' ') + (w.length > 9 ? '…' : '')); };
+  const snippet = (pid) => { const p = P(pid); if (!p) return ''; const x = textOf(p); if (langOf(p) === 'zh') return quote(x.length > 24 ? x.slice(0, 22) + '…' : x); const w = x.split(/\s+/); return quote(w.slice(0, 9).join(' ') + (w.length > 9 ? '…' : '')); };
   const ladderFor = (card) => S.data.ai.ladder[card.ladderKey] || null;
   const keyPointsFor = (card) => card.keyPoints || (S.data.ai.keyPoints || {})[card.ladderKey] || [];
   const followUpFor = (card) => card.followUp || (S.data.ai.followUps || {})[card.ladderKey] || null;
@@ -211,9 +219,9 @@
     const head = (label, n) => `<h2 class="sect">${label}<span>${t('lib.countCards', { n })}</span></h2>`;
     const [lead, ...rest] = due;
     const start = open || !lead ? '' : `<button class="btn filled" data-act="open-card" data-card="${lead.id}" id="start-review">${t('today.startReview')}</button>`;
-    return `<div class="front"><section class="cards">${lead
+    return `<div class="front${open ? ' index' : ''}"><section class="cards">${lead
       ? `${head(t('today.due'), due.length)}<ul class="due${open ? ' index' : ''}">${row(lead, true, 'lead', start)}${rest.map((c) => row(c, true)).join('')}</ul>` : clear()}
-      ${done.length ? `<div class="done">${head(t('today.reviewedToday'), done.length)}<ul>${done.map((c) => row(c, false)).join('')}</ul></div>` : ''}</section></div>`;
+      ${done.length ? `<div class="done">${head(t('today.reviewedToday'), done.length)}<ul>${done.map((c) => row(c, false)).join('')}</ul></div>` : ''}</section>${ReadingList.daily(!!open)}</div>`;
   }
   // Nothing (more) to review: a status and the way back into the last book.
   function clear() {
@@ -223,7 +231,8 @@
   }
   function today() {
     const head = masthead(t('nav.today'), I18n.dateLong(TODAY()));
-    const open = wide() && S.route.cardId && CARD(S.route.cardId);
+    const open = wide() && S.route.cardId && CARD(S.route.cardId), article = wide() && ReadingList.item(S.route.articleId);
+    if (article) return beside(head, 'today', frontPage(article), `[data-article="${article.id}"]`, ReadingList.view(article));
     if (!open) return shell(page('today', head, frontPage()));
     return beside(head, 'today', frontPage(open), `[data-card="${open.id}"]`, Review.view(open, { pane: true }));
   }
@@ -283,7 +292,9 @@
     return list.length ? group(courseName(c), esc(c.code), `<ul class="${cls}">${list.map(row).join('')}</ul>`) : '';
   }).join('');
   const opened = (s) => s.lastOpened || s.imported;
-  const sizeText = (s) => t(s.type === 'slides' ? 'lib.countSlides' : 'lib.countPages', { n: s.pages });
+  const sizeText = (s) => (s.type === 'article' ? t('lib.countParas', { n: ArticleSource.pasted(S.data, s.id).length }) : t(s.type === 'slides' ? 'lib.countSlides' : 'lib.countPages', { n: s.pages }));
+  // How far an article was read is not known: it is read on its own site.
+  const progress = (s) => (s.type === 'article' ? '' : readText(s) + readBar(s));
   const readText = (s) => (s.progress >= 1 ? t('lib.read') : t('lib.pctRead', { pct: Math.round(s.progress * 100) }));
   const readBar = (s) => `<span class="lp" aria-hidden="true"><i style="width:${Math.round(s.progress * 100)}%"></i></span>`;
   const current = (key, id) => (wide() && S.route[key] === id ? ' aria-current="true"' : '');
@@ -308,7 +319,7 @@
     const recent = S.route.sort === 'recent';
     const row = (s) => `<li data-mk="src:${s.id}" data-m="item"><button class="row file" data-act="${wide() ? 'pick-source' : 'open-source'}" data-src="${s.id}"${current('sourceId', s.id)}>
         <span class="head">${words(en(s.title))}</span><span class="kind">${s.ocrFlag ? caution('image') : srcDetail(s)}</span><span class="size">${sizeText(s)}</span>
-        <span class="seen"><span>${recent ? esc(courseShort(s.courseId)) : t('lib.lastOpened', { date: fmtDate(opened(s)) })}</span>${s.newVersion ? `<span>${t('lib.newVersion')}</span>` : ''}</span><span class="prog">${readText(s)}${readBar(s)}</span></button></li>`;
+        <span class="seen"><span>${recent ? esc(courseShort(s.courseId)) : t('lib.lastOpened', { date: fmtDate(opened(s)) })}</span>${s.newVersion ? `<span>${t('lib.newVersion')}</span>` : ''}</span><span class="prog">${progress(s)}</span></button></li>`;
     if (!recent) return byCourse(items, row);
     const days = [...new Set(items.map(opened))].sort().reverse();
     return days.map((d) => group(fmtDate(d), '', `<ul>${items.filter((s) => opened(s) === d).map(row).join('')}</ul>`)).join('');
@@ -339,7 +350,7 @@
     const from = (x) => x.anchors.some((a) => (P(a) || {}).sourceId === s.id);
     const cards = S.data.cards.filter(from), terms = S.data.glossary.filter(from), outline = s.outline || [];
     return inPane('srcd:' + s.id, `<h2 class="t-title">${words(en(s.title))}</h2>
-      ${facts([courseName(COURSE(s.courseId)), srcDetail(s), sizeText(s), t('lib.imported', { date: fmtDate(s.imported) }), readText(s) + readBar(s)])}
+      ${facts([courseName(COURSE(s.courseId)), srcDetail(s), sizeText(s), t('lib.imported', { date: fmtDate(s.imported) }), progress(s)])}
       <div class="exits"><button class="btn filled" data-act="open-source" data-src="${s.id}">${t('common.open')}</button></div>
       <div class="withside"><div><h3 class="sect">${t('lib.cards')}<span>${t('lib.countCards', { n: cards.length })}</span></h3>
           ${cards.length ? `<ul>${cards.map((c) => cardRow(c, [])).join('')}</ul>` : `<p>${t('empty.noCardsSource')}</p>`}</div>
@@ -367,15 +378,20 @@
     return { cls: `rs ${preset} measure-${R.measure}`, style };
   }
   function markup(p) {
-    let h = esc(p.text);
+    let h = esc(textOf(p));
     S.data.annotations.filter((a) => a.passageId === p.id).forEach((a) => {
       const q = esc(a.quote);
       // Color is never the only signal: screen readers hear "Highlighted: Exam", in the student's own word.
       const m = meaning(a.color);
-      h = h.replace(q, `<mark class="${a.color}" title="${esc(t('reader.highlight', { m }))}" aria-description="${esc(t('reader.highlighted', { m }))}">${q}</mark>`);
+      h = h.replace(q, `<mark class="${a.color}" title="${esc(t('reader.highlight', { m }))}" aria-description="${esc(t('reader.highlighted', { m }))}">${q}</mark>`.replace(/\$/g, '$$$$'));
     });
+    // The first place where the term stands, as a whole word, never inside a tag or an entity. In a
+    // Chinese text that is the Chinese term.
     S.data.glossary.filter((g) => g.anchors[0] === p.id).forEach((g) => {
-      h = h.replace(new RegExp(`\\b(${g.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\b`, 'i'), '<b class="def">$1</b>');
+      const zh = langOf(p) === 'zh' && hasCjk(textOf(p)), term = esc((zh ? g.translation : g.term).trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (!term) return;
+      let done = false;
+      h = h.replace(new RegExp(`<[^>]*>|${zh ? '' : '(?<![\\p{L}\\p{N}])'}(${term})${zh ? '' : '(?![\\p{L}\\p{N}])'}|&#?\\w+;`, 'giu'), (m, hit) => (hit && !done ? (done = true, `<b class="def">${m}</b>`) : m));
     });
     return h;
   }
@@ -389,15 +405,18 @@
     return h.replace(new RegExp(any, 'g'), (x) => `<span class="term-locked" title="${esc(t('reader.lockedTerm', { term: terms.get(x) }))}">${x}</span>`);
   }
   const pageTranslated = (p) => (S.data.translatedPages[p.sourceId] || []).includes(p.anchor.page);
-  const showsTranslation = (p) => (view() === 'both' && pageTranslated(p)) || !!(S.ui.revealed || {})[p.id];
+  // A paragraph the student pasted has the place for its translation open in Both: they can write one.
+  const showsTranslation = (p) => (view() === 'both' && (p.kind === 'pasted' || pageTranslated(p))) || !!(S.ui.revealed || {})[p.id];
+  const aiTranslated = (p) => p.kind !== 'pasted' && !!trOf(p); // of a pasted paragraph it is the student's own
   // Translation layer: role label once per block; exceptions per paragraph (research 08, LY-15; 03, AI-4/5)
   // label: the passages the role label covers, none when a label above covers this one.
   // The markers are UI text, so they carry the UI language inside the paragraph. A Chinese original,
   // such as the student's own notes, has an English translation.
   function zhBlock(p, label) {
-    const marks = [];
+    if (!trOf(p)) return ReadingList.noTranslation(p);
+    const own = p.kind === 'pasted', marks = own ? [ReadingList.ownTranslation(p)] : [];
     // The role label is the same tappable tag as everywhere else, so the details open from the page too.
-    if (label) marks.push(aiTag('ai.translation', false, label));
+    if (label && !own) marks.push(aiTag('ai.translation', false, label));
     if (p.zhEdited) {
       const showing = !!(S.ui.showOriginal || {})[p.id];
       marks.push(`<span class="tag edited">${t('ai.editedByYou')}</span><button class="linkbtn" data-act="show-ai-original" data-pid="${p.id}"${showing ? ` aria-description="${esc(t('ai.showingOriginal'))}"` : ''}>${showing ? t('ai.showYours') : t('ai.showOriginal')}</button>`);
@@ -405,7 +424,7 @@
     if (p.formula) marks.push(caution('low', t('caution.formula')));
     else if (p.lowConfidence) marks.push(caution('low', p.lowConfidenceWhy ? t(p.lowConfidenceWhy.key, p.lowConfidenceWhy.p) : p.lowConfidence));
     const to = langOf(p) === 'zh' ? 'en' : 'zh';
-    return `<div class="para ${to}" data-pid="${p.id}" data-tr="1" lang="${to}">${marks.length ? `<div class="marks" lang="${uiLang()}">${marks.join('')}</div>` : ''}${to === 'zh' ? `<span class="zt">${zhText(p)}</span>` : esc(p.en)}</div>`;
+    return `<div class="para ${to}" data-pid="${p.id}" data-tr="1"${own ? ' data-own="1"' : ''} lang="${to}">${marks.length ? `<div class="marks" lang="${uiLang()}">${marks.join('')}</div>` : ''}${to === 'zh' ? `<span class="zt">${zhText(p)}</span>` : esc(p.en)}</div>`;
   }
   // Side by side only when each column keeps at least 20 em (research 08, section 4).
   // Room = window - the page margins - the supporting pane; the two columns share a 32 px gutter.
@@ -415,24 +434,35 @@
     return (avail - 32) / 2 >= 20 * S.reading.size;
   }
 
+  // A paragraph as it was written, with the student's marks in front of it.
+  function original(p) {
+    const lang = langOf(p), confusedCard = S.data.cards.find((c) => c.anchors[0] === p.id && c.state === 'confused');
+    const notes = S.data.notes.filter((n) => n.passageId === p.id);
+    const body = (confusedCard ? `<span class="pmark" title="${esc(t('reader.markedConfusing'))}">${ic('m:confused')}</span>` : '') +
+      (notes.length ? `<span class="pmark" title="${esc(t('common.yourNote', { note: notes[notes.length - 1].text }))}">${ic('sticky_note_2')}</span>` : '') + markup(p);
+    return `<p class="para ${p.kind === 'summary' ? '' : 'tap '}${lang}" data-pid="${p.id}" lang="${lang}">${lang === 'zh' ? `<span class="zt">${body}</span>` : body}</p>`;
+  }
+
   function reader() {
     const s = SRC(S.route.sourceId || 's-ch5');
-    const ps = S.data.passages.filter((p) => p.sourceId === s.id);
+    // An article has no pages: its link and summary, the paragraphs the student pasted, and the place to paste.
+    const article = s.type === 'article', ps = S.data.passages.filter((p) => p.sourceId === s.id && p.kind !== 'summary');
     const pages = [...new Set(ps.map((p) => p.anchor.page))];
     const { cls, style } = rsAttrs();
     const both = view() === 'both';
     const sbs = both && sideBySideFits();
     // The translation is labelled only where there is one, and the label names every passage it covers.
-    const shownIn = (list) => list.filter(showsTranslation).map((p) => p.id), done = shownIn(ps), zh = s.language === 'zh', tongue = (l) => `${SEP}${l === 'zh' ? `<span lang="zh">${t('lang.zh')}</span>` : t('lang.en')}`;
-    let html = sbs ? `<div class="colhead"><span>${t('reader.original')}${tongue(zh ? 'zh' : 'en')}</span><span>${t('reader.translation')}${tongue(zh ? 'en' : 'zh')}${done.length ? ` ${aiTag('ai.translation', false, done)}` : ''}</span></div>` : '';
+    const shownIn = (list) => list.filter((p) => showsTranslation(p) && aiTranslated(p)).map((p) => p.id), done = shownIn(ps), zh = s.language === 'zh', tongue = (l) => (article ? '' : `${SEP}${l === 'zh' ? `<span lang="zh">${t('lang.zh')}</span>` : t('lang.en')}`);
+    let html = sbs && ps.length ? `<div class="colhead"><span>${t('reader.original')}${tongue(zh ? 'zh' : 'en')}</span><span>${t('reader.translation')}${tongue(zh ? 'en' : 'zh')}${done.length ? ` ${aiTag('ai.translation', false, done)}` : ''}</span></div>` : '';
+    if (article) html = ReadingList.readerTop(s, original) + html;
     const slides = s.type === 'slides';
     pages.forEach((pg) => {
       const pp = ps.filter((p) => p.anchor.page === pg);
       const translated = pageTranslated(pp[0]);
       // data-page finds the divider for a jump to a page (after()); its text is translated.
-      html += `<div class="pg" data-page="${pg}"><span>${t(slides ? 'reader.slide' : 'reader.page', { n: pg })}</span><hr></div>`;
-      if (both && !translated) {
-        html += `<div class="pageblock">${t(slides ? 'reader.slideNotTr' : 'reader.pageNotTr', { n: pg })} <button class="btn outlined" data-act="translate-page" data-src="${s.id}" data-page="${pg}">${t(slides ? 'reader.translateSlide' : 'reader.translatePage')}</button></div>`;
+      if (!article) html += `<div class="pg" data-page="${pg}"><span>${t(slides ? 'reader.slide' : 'reader.page', { n: pg })}</span><hr></div>`;
+      if (both && !translated && !article) {
+        html += !pp.some(trOf) ? `<div class="pageblock">${t('reader.noTr')}</div>` : `<div class="pageblock">${t(slides ? 'reader.slideNotTr' : 'reader.pageNotTr', { n: pg })} <button class="btn outlined" data-act="translate-page" data-src="${s.id}" data-page="${pg}">${t(slides ? 'reader.translateSlide' : 'reader.translatePage')}</button></div>`;
       }
       let labeled = false; // in "Both", the role label shows once per page, not on every paragraph
       pp.forEach((p) => {
@@ -440,29 +470,26 @@
         // The heading is course content, so it is compared with the English divider text.
         const lang = langOf(p), heading = p.heading && p.heading !== `${slides ? 'Slide' : 'Page'} ${pg}` ? `<h3 class="rsh" lang="${lang}">${esc(p.heading)}</h3>` : '';
         const tr = showsTranslation(p);
-        const confusedCard = S.data.cards.find((c) => c.anchors[0] === p.id && c.state === 'confused');
-        const notes = S.data.notes.filter((n) => n.passageId === p.id);
-        const pm = (confusedCard ? `<span class="pmark" title="${esc(t('reader.markedConfusing'))}">${ic('m:confused')}</span>` : '') +
-          (notes.length ? `<span class="pmark" title="${esc(t('common.yourNote', { note: notes[notes.length - 1].text }))}">${ic('sticky_note_2')}</span>` : '');
-        const body = pm + markup(p), orig = `<p class="para tap ${lang}" data-pid="${p.id}" lang="${lang}">${lang === 'zh' ? `<span class="zt">${body}</span>` : body}</p>`;
+        const orig = original(p);
         if (sbs) html += heading + `<div class="pair ${(S.ui.pairSel === p.id) ? 'sel' : ''}">${orig}${tr ? zhBlock(p) : '<div></div>'}</div>`;
-        else if (tr) { html += heading + `<div class="inter">${orig}${zhBlock(p, !both ? [p.id] : labeled ? null : shownIn(pp))}</div>`; labeled = true; }
+        else if (tr) { html += heading + `<div class="inter">${orig}${zhBlock(p, !both ? [p.id] : labeled ? null : shownIn(pp))}</div>`; labeled = labeled || aiTranslated(p); }
         else html += heading + orig;
       });
     });
     // A photographed source says what Library says about it (its text was read from the
     // image and needs verifying), not that recognition is still pending.
-    if (!ps.length) html = `<div class="empty"><p class="t-bm">${s.ocrFlag ? t('empty.ocr') : t('empty.noText')}</p></div>`;
+    if (article) html += ReadingList.pasteBox(s);
+    else if (!ps.length) html = `<div class="empty"><p class="t-bm">${s.ocrFlag ? t('empty.ocr') : t('empty.noText')}</p></div>`;
     const col = `<div class="${cls}" data-keep-scroll="reader" id="rs"><div class="col ${sbs ? 'sbs' : ''}">${html}</div></div>`;
     // "pp. 112–115", "p. 203" for one page, nothing for a source without text (TY-M1).
-    const range = !pages.length ? '' : pages.length === 1 ? t(slides ? 'reader.rangeS' : 'reader.rangeP', { a: pages[0] })
+    const range = !pages.length || article ? '' : pages.length === 1 ? t(slides ? 'reader.rangeS' : 'reader.rangeP', { a: pages[0] })
       : t(slides ? 'reader.rangeSS' : 'reader.rangePP', { a: pages[0], b: pages[pages.length - 1] });
     // The whole screen is the page the student chose: its bars and the pane beside it too.
-    const onPage = (inner) => shell(`<div class="readpage ${cls}" style="${esc(style)}">${topbar({ title: s.title, sub: range, inline: true })}${inner}</div>`, { nav: false });
+    const onPage = (inner) => shell(`<div class="readpage ${cls}" style="${esc(style)}">${topbar({ title: article ? ReadingList.publisher(s) : s.title, sub: range, inline: true })}${inner}</div>`, { nav: false });
     // No page actions on a source without text: nothing to view, ask about or resize. The bar
     // keeps its scrolled-away state across renders (S.ui.rbAway, after()).
     const word = (act, label, attrs = '', on = false) => `<button class="word ${on ? 'on' : ''}" data-act="${act}" ${attrs}>${label}</button>`;
-    const tools = !ps.length ? '' : `<div class="readerbar ${S.ui.rbAway ? 'away' : ''}" role="toolbar" aria-label="${t('reader.pageActions')}">
+    const tools = !ps.length && !article ? '' : `<div class="readerbar ${S.ui.rbAway ? 'away' : ''}" role="toolbar" aria-label="${t('reader.pageActions')}">
       <div class="cg" role="group" aria-label="${t('reader.view')}">${[['original', 'reader.original'], ['both', 'reader.both']].map(([v, l]) => cbtn(view() === v, `data-act="view" data-v="${v}"`, t(l))).join('')}</div>
       ${word('ask', t('lib.ask'), `aria-label="${t('reader.askAria')}"`)}${word('pane-or-sheet', t('reader.glossary'), 'data-pane="glossary"', wide() && S.ui.pane === 'glossary')}${word('reading-settings', t('reader.text'), '', wide() && S.ui.pane === 'reading')}${word('reader-more', t('common.more'), 'aria-haspopup="menu"')}</div>`;
     if (wide()) {
@@ -482,14 +509,16 @@
     return onPage(`<div class="reader">${col}${tools}</div>`);
   }
   // The student's own words on a passage (a note, a highlight): a row that opens the passage.
-  const wordRows = (list) => `<ul>${list.map((x) => `<li><button class="row" data-act="open-anchor" data-p="${esc(x.passageId)}"><span class="t-bl">${en(x.text || x.quote)}</span>${facts([esc(anchorLabel(x.passageId)), x.date && fmtDate(x.date)])}</button></li>`).join('')}</ul>`;
+  const wordRows = (list) => `<ul>${list.map((x) => { const tag = P(x.passageId) ? 'button' : 'div'; return `<li><${tag} class="row"${tag === 'button' ? ` data-act="open-anchor" data-p="${esc(x.passageId)}"` : ''}><span class="t-bl">${en(x.text || x.quote)}</span>${facts([esc(anchorLabel(x.passageId)), x.date && fmtDate(x.date)])}</${tag}></li>`; }).join('')}</ul>`;
+  // The passage an action of the whole page is about, until the student has touched one.
+  const firstPid = () => (S.data.passages.find((p) => p.sourceId === S.route.sourceId) || { id: 'p4' }).id;
   function paneBody(pane) {
     if (pane === 'result') return S.ui.result ? resultView(S.ui.result) : `<div class="empty"><p>${t('empty.pane')}</p><button class="btn outlined" data-act="pane" data-pane="related">${t('pane.showRelated')}</button></div>`;
     if (pane === 'related') {
-      const pid = (S.ui.sel && S.ui.sel.pid) || S.ui.focus || 'p4';
+      const pid = (S.ui.sel && S.ui.sel.pid) || S.ui.focus || firstPid();
       const rel = S.data.ai.related[pid] || [];
       return `<p>${t('pane.relatedTo', { anchor: esc(anchorLabel(pid)) })}</p>
-        ${rel.length ? `<ul class="rel">${rel.map((r, i) => `<li><p class="facts">${src(i + 1, r)}<span>${esc(anchorLabel(r))}</span></p><p class="t-bl" lang="${langOf(P(r))}">${esc(P(r).text)}</p></li>`).join('')}</ul>` : `<p>${t('empty.noRelated')}</p>`}
+        ${rel.length ? `<ul class="rel">${rel.map((r, i) => `<li><p class="facts">${src(i + 1, r)}<span>${esc(anchorLabel(r))}</span></p><p class="t-bl" lang="${langOf(P(r))}">${esc(textOf(P(r)))}</p></li>`).join('')}</ul>` : `<p>${t('empty.noRelated')}</p>`}
         <div class="exits"><button class="btn text" data-act="snack" data-msg="snack.compare">${t('pane.compare')}</button></div>`;
     }
     if (pane === 'glossary') {
@@ -524,10 +553,10 @@
           <div class="exits"><button class="btn outlined" data-act="open-card" data-card="${card.id}" data-from="library">${t('res.openCard')}</button></div></div>`;
       }
       case 'translate': {
-        const g = S.data.glossary.find((x) => x.term.toLowerCase() === r.text.toLowerCase());
+        const fromZh = hasCjk(r.text), g = S.data.glossary.find((x) => (fromZh ? x.translation.trim() === r.text : x.term.toLowerCase() === r.text.toLowerCase()));
         const w = S.data.ai.translateWord[r.text.toLowerCase()];
         return `<div class="result"><h3>${t('res.translation')}</h3>
-          ${g ? `<p class="t-hs" lang="zh">${esc(g.translation)}</p><p>${t('res.fromGlossary')}${g.locked ? t('res.lockedSuffix') : ''}</p>`
+          ${g ? `<p class="t-hs">${fromZh ? en(g.term) : `<span lang="zh">${esc(g.translation)}</span>`}</p><p>${t('res.fromGlossary')}${g.locked ? t('res.lockedSuffix') : ''}</p>`
               : w ? `<div class="aibox"><div class="hdr">${aiTag('ai.translation', false, [r.pid])}</div><p class="t-hs" lang="zh">${esc(w.translation)}</p></div>` : `<p>${t('res.cannedFew')}</p>`}
           <div class="exits">${g ? '' : `<button class="btn outlined" data-act="add-term" data-pid="${r.pid}" data-text="${esc(r.text)}">${t('res.addTerm')}</button>`}
           ${g || w ? `<button class="btn text" data-act="snack" data-msg="snack.correction">${t('res.wrongTr')}</button>` : ''}</div></div>`;
@@ -567,11 +596,12 @@
       }
       case 'addterm': {
         // Values live in S.ui.form ("r:" keys reset with the result), so a re-render keeps edits (FC-6).
-        const gz = F('r:gz', (S.data.ai.translateWord[r.text.toLowerCase()] || {}).translation || '');
+        const fromZh = hasCjk(r.text); // selected in a Chinese text: it is the translation, and the English term is asked for
+        const gz = F('r:gz', fromZh ? r.text : (S.data.ai.translateWord[r.text.toLowerCase()] || {}).translation || '');
         const gd = F('r:gd', r.text.toLowerCase() === 'unit elastic' ? Content.local('Absolute elasticity exactly equal to 1.') : '');
         const lock = F('r:glock', true);
         return `<div class="result"><h3>${t('res.addTerm')}</h3>
-          <div class="${tfCls('gt')}"><label for="gt">${t('res.term')}</label><input id="gt" data-input="form" data-k="r:gt" ${tfAria('gt')} value="${esc(F('r:gt', r.text))}">${tfSup('gt')}</div>
+          <div class="${tfCls('gt')}"><label for="gt">${t('res.term')}</label><input id="gt" data-input="form" data-k="r:gt" ${tfAria('gt')} value="${esc(F('r:gt', fromZh ? '' : r.text))}">${tfSup('gt')}</div>
           <div class="aibox"><div class="hdr">${aiTag('role.entry', false, [r.pid])}<span>${t('res.editBefore')}</span></div>
           <div class="${tfCls('gz')}"><label for="gz">${t('res.chinese')}</label><input id="gz" lang="zh" data-input="form" data-k="r:gz" ${tfAria('gz')} value="${esc(gz)}">${tfSup('gz')}</div>
           <div class="tf"><label for="gd">${t('res.definition')}</label><textarea id="gd" rows="2" style="--rows:2" data-input="form" data-k="r:gd">${esc(gd)}</textarea></div></div>
@@ -878,6 +908,7 @@
 
   function render(state) {
     S = state;
+    ReadingList.fit();
     // Wide layouts show a card inside Today's list-detail, and a project inside Projects.
     if (wide() && S.route.name === 'card' && (S.route.from || 'today') === 'today') S.route = { name: 'today', cardId: S.route.cardId };
     if (wide() && S.route.name === 'project') S.route = { ...S.route, name: 'projects' };
@@ -932,7 +963,7 @@
         // Standard bottom sheet: no scrim, partial height first, the source quote pinned on top.
         // Decisions open as modal sheets: a scrim, and taps outside only dismiss. A short one shows all
         // it has, so it offers no larger size.
-        const quote = r.text || (r.pid && P(r.pid) ? P(r.pid).text : '');
+        const quote = r.text || (r.pid && P(r.pid) ? textOf(P(r.pid)) : '');
         const view = resultView(r);
         // Without a quote, the result's title moves into the header row, beside the two words that
         // resize and close the sheet. CSS hides the original h3 only on .titled sheets.
@@ -1135,7 +1166,7 @@
       });
     }
     // Beside an open page the list shows the row it was opened from.
-    const here = root.querySelector('#appbody .listpane .row[aria-current]'), id = here && (here.dataset.card || here.dataset.src || here.dataset.g);
+    const here = root.querySelector('#appbody .listpane .row[aria-current]'), id = here && (here.dataset.card || here.dataset.src || here.dataset.g || here.dataset.article);
     if (here && id !== shown) here.scrollIntoView({ block: 'nearest' });
     shown = id;
     // The reader's bar steps aside while the student scrolls down through the text and comes
@@ -1210,6 +1241,7 @@
     }
     // A tap that only dismisses a menu or the selection toolbar does nothing else (OV-14).
     if ((S.ui.sel || S.ui.menu) && (!sel || sel.isCollapsed)) { S.ui.sel = null; S.ui.menu = null; App.renderOverlay(); return; }
+    if (para && P(para.dataset.pid).kind === 'summary') return; // written in both languages: no translation to show
     if (para) {
       // A tap reveals or hides the translation under the paragraph; the original stays (research 08, LY-8).
       const pid = para.dataset.pid;
@@ -1246,7 +1278,7 @@
     const f = document.getElementById(id); if (f) f.focus();
   };
   const closeResult = () => { S.ui.result = null; S.ui.sheetFull = false; clearResultForm(); };
-  const firstSentence = (pid) => { const f = P(pid).text.split(/(?<=\.)\s/)[0]; return quote(f.length > 90 ? f.slice(0, 88) + '…' : f); };
+  const firstSentence = (pid) => { const f = sentences(P(pid))[0]; return quote(f.length > 90 ? f.slice(0, 88) + '…' : f); };
   const cardBase = (pid, text, note) => {
     const p = P(pid);
     return { id: Store.newId('c'), courseId: SRC(p.sourceId).courseId, type: 'question', text, note: note || '', anchors: [pid], state: 'new', origin: 'student', edited: false, due: TODAY(), ladderKey: S.data.ai.ladderByPassage[pid] || null, history: [] };
@@ -1285,10 +1317,10 @@
     back() { App.back(); },
     // Wide windows: what is open beside the list folds back into its row.
     'close-pane'() {
-      const { cardId, sourceId, termId, ...route } = S.route;
+      const { cardId, sourceId, termId, articleId, top, ...route } = S.route;
       S.route = route; S.ui = { q: S.ui.q };
-      App.focusAfter('#appbody .row' + (cardId ? `[data-card="${cardId}"]` : sourceId ? `[data-src="${sourceId}"]` : `[data-g="${termId}"]`));
-      App.render();
+      App.focusAfter('#appbody .row' + (cardId ? `[data-card="${cardId}"]` : sourceId ? `[data-src="${sourceId}"]` : articleId ? `[data-article="${articleId}"]` : `[data-g="${termId}"]`));
+      App.render(top == null ? {} : { scrolls: [[route.name, top]] }); // where the page stood before it folded to a list
     },
     close() { closeResult(); App.render(); },
     'close-dialog'() { S.ui.dialog = null; App.renderOverlay(); },
@@ -1364,19 +1396,20 @@
       App.render();
     },
     'translate-page'(el) {
+      const pg = Number(el.dataset.page), found = S.data.passages.filter((p) => p.sourceId === el.dataset.src && p.anchor.page === pg && trOf(p));
+      if (!found.length) { App.snack('reader.noTr'); return; }
       const list = S.data.translatedPages[el.dataset.src] = S.data.translatedPages[el.dataset.src] || [];
-      const pg = Number(el.dataset.page);
       if (!list.includes(pg)) list.push(pg);
-      S.data.passages.filter((p) => p.sourceId === el.dataset.src && p.anchor.page === pg).forEach((p) => App.log('translation-shown', { passage: p.id, via: 'page' }));
+      found.forEach((p) => App.log('translation-shown', { passage: p.id, via: 'page' }));
       App.render();
       App.snack('snack.translated', { page: pg, n: S.data.glossary.filter((g) => g.locked).length });
     },
     'sel-translate'() {
       const sel = S.ui.sel; const p = P(sel.pid);
-      if (!sel.text || sel.text.length > p.text.length * 0.6) {
+      if (p.kind !== 'summary' && (!sel.text || sel.text.length > p.text.length * 0.6)) {
         S.ui.revealed = Object.assign({}, S.ui.revealed, { [p.id]: true });
         S.ui.sel = null;
-        App.log('translation-shown', { passage: p.id, via: 'selection' });
+        if (trOf(p)) App.log('translation-shown', { passage: p.id, via: 'selection' });
         App.render();
         return;
       }
@@ -1401,13 +1434,13 @@
     },
     'reader-more'(el) { S.ui.menu = { kind: 'reader', anchor: box(el, S.root) }; App.renderOverlay(); },
     mi(el) {
-      const k = el.dataset.k; const m = S.ui.menu; const pid = m.pid || S.ui.focus || 'p4'; const text = S.ui.sel ? S.ui.sel.text : '';
+      const k = el.dataset.k; const m = S.ui.menu; const pid = m.pid || S.ui.focus || firstPid(); const text = S.ui.sel ? S.ui.sel.text : '';
       S.ui.menu = null;
       if (['breakdown', 'ask', 'calc', 'note'].includes(k)) { openResult({ kind: k, pid, text }); App.log('action', { k, passage: pid }); return; }
       if (k === 'addterm') { openResult({ kind: 'addterm', pid, text: text || (P(pid).terms || [''])[0] }); return; }
       // From the page menu these cover the whole source: a titled sheet, no paragraph quote.
       if (k === 'related' || k === 'notes') { if (wide()) { anchorReading(); S.ui.pane = k; S.ui.sel = null; App.focusAfter(PANE_FIRST); App.render(); } else openResult({ kind: k, pid: m.kind === 'reader' ? undefined : pid }); return; }
-      if (k === 'hl-y') { S.data.annotations.push({ id: Store.newId('a'), passageId: pid, color: 'y', quote: text || P(pid).text.split(/(?<=\.)\s/)[0] }); S.ui.sel = null; App.render(); App.snack('snack.highlighted', { m: quote(meaning('y')) }); return; }
+      if (k === 'hl-y') { S.data.annotations.push({ id: Store.newId('a'), passageId: pid, color: 'y', quote: text || sentences(P(pid))[0] }); S.ui.sel = null; App.render(); App.snack('snack.highlighted', { m: quote(meaning('y')) }); return; }
       if (k === 'find') { App.renderOverlay(); App.snack('snack.find'); return; }
       if (k === 'copy') {
         // The clipboard API first; the older copy command on the live selection as a fallback.
@@ -1641,7 +1674,7 @@
     // pages and their parts
     shell, page, masthead, topbar, shortName, beside, inPane, group, facts, tabBar, choice, cbtn, optMark, backBtn, closeBtn,
     // words, sources and lists
-    en, enAttr, langOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, termHead, whyText, rsAttrs,
+    en, enAttr, langOf, textOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, termHead, whyText, rsAttrs,
     // fields that keep their value and show their error in place: data-input="form" data-k="key"
     F, tfCls, tfAria, tfSup, fieldFail, clearErr,
     // sheets and panes

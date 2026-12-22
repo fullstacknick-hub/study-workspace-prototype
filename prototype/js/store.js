@@ -42,7 +42,7 @@
   ];
 
   // The app's own content, which a student never changes: always the current version.
-  const SHIPPED = ['regions', 'practice', 'ai'];
+  const SHIPPED = ['regions', 'practice', 'ai', 'topics'];
   // Adds only what is absent, at any depth. A value that is there belongs to the student, also when it
   // is null or empty, so code that clears a field sets it to null instead of deleting it. The records
   // of a list are matched by id. A list without ids is left alone: new fields there need a step.

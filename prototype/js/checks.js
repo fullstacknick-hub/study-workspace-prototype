@@ -458,10 +458,11 @@
     'help.': () => Domain.LADDER.flatMap((l) => [l.id, l.id + '.desc']), 'role.': () => Domain.LADDER.map((l) => l.id),
     // One sentence for each role label a result can carry (taskText in screens.js)
     'task.': () => Object.keys(I18n.rows).filter((k) => k.startsWith('role.') && k !== 'role.details').map((k) => k.slice(5)),
-    'why.': () => ['markConfused', 'markConfusedAt', 'markConfusedPaused', 'attempt', 'tbAssisted', 'tbPass', 'tbFailStill', 'tbFailMoved', 'checkAssisted', 'checkSameDay', 'checkPassed', 'checkFailed', 'checkFailedAny', 'retained', 'retainedAgain', 'override', 'saved'],
+    'why.': () => ['markConfused', 'markConfusedAt', 'markConfusedPaused', 'attempt', 'tbAssisted', 'tbPass', 'tbFailStill', 'tbFailMoved', 'checkAssisted', 'checkSameDay', 'checkPassed', 'checkFailed', 'checkFailedAny', 'retained', 'retainedAgain', 'override', 'saved', 'tbPassSelf', 'tbFailSelf', 'checkFailedSelf'],
     'caution.': () => ['image', 'low', 'none'], 'rs.': () => ['auto', 'light', 'sepia', 'green', 'dark', 'narrow', 'medium', 'wide'],
     'claim.': () => ['supported', 'partly', 'none', 'own'], 'board.': () => ['open', 'checking', 'resolved'],
     'set.': () => ['fast', 'strong', 'fastSub', 'strongSub'], 'test.': () => ['v1', 'v2', 'v3', 'v4'],
+    'art.': () => ['press', 'academic', 'news'],
     'acc.': () => ['forgot', 'verify'].flatMap((k) => [k, k + 'Text']),
     'work.': () => ['submit', 'resubmit', ...Tasks.STATES.map((s) => 'state.' + s), ...['create', ...Object.keys(Tasks.RULES)].map((e) => 'ev.' + e), ...['draft', 'card', 'source'].map((x) => 'type.' + x), ...['submit', 'review', 'card'].map((x) => 'did.' + x)],
     'cap.': () => CAPTURE.map((k) => k + '.sub'), 'snack.': () => CAPTURE.map((k) => 'cap.' + k),
@@ -664,5 +665,99 @@
     const d = Store.migrate(old, APP_DATA), [q] = d.projects;
     same(q.questions.map((x) => x.owner), ['me', 'm3', 'me', 'm2', 'Somebody who left'], 'owners');
     same([q.tasks.length, q.activity.length, d.actingAs, d.reviewedOn, d.taskNotes], [APP_DATA.projects[0].tasks.length, APP_DATA.projects[0].activity.length, 'me', {}, {}], 'new collections');
+  });
+
+  // ---------- daily reading (articles.js, recommend.js, article-source.js) ----------
+  const SITES = { 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/', 'CC0 1.0': 'https://creativecommons.org/publicdomain/zero/1.0/' };
+  add('daily reading', 'Every article of the snapshot is complete, dated no later than its day, and has a summary in both languages of one or two sentences', () => {
+    const bad = [], { items, captured } = ARTICLES, day = /^\d{4}-\d\d-\d\d$/;
+    same(['press', 'academic', 'news'].map((s) => items.filter((a) => a.section === s).length >= 2), [true, true, true], 'two articles or more in each section');
+    ['id', 'url', 'title'].forEach((k) => items.filter((a, i) => items.findIndex((b) => b[k] === a[k]) !== i).forEach((a) => bad.push(`${a.id}: the same ${k} twice`)));
+    items.forEach((a) => {
+      const say = (x, what) => { if (!x) bad.push(`${a.id}: ${what}`); };
+      ['id', 'title', 'source', 'sourceZh'].forEach((k) => say(typeof a[k] === 'string' && a[k].trim(), 'no ' + k));
+      [a.url, a.terms.url, ...(a.cover ? [a.cover.from] : [])].forEach((u) => say(/^https:\/\/[\w.-]+\/\S+$/.test(u), 'not an https address: ' + u));
+      say(['press', 'academic', 'news'].includes(a.section), 'section ' + a.section); say(['en', 'zh'].includes(a.lang), 'language ' + a.lang);
+      say(day.test(a.date) && a.date <= captured && day.test(a.checked) && a.checked <= captured, `dated ${a.date}, checked ${a.checked}, after ${captured}`);
+      say(a.minutes === Math.max(1, Math.round(a.words / (a.lang === 'zh' ? 400 : 220))), `${a.minutes} minutes for ${a.words} words`);
+      say(a.terms.note && a.topics.length && a.topics.every((x) => x.w && x.n > 0) && Array.isArray(a.authors), 'terms, topics or authors are missing');
+      say(/[\u3400-\u9fff]/.test(a.summary.zh) && !/[\u3400-\u9fff]/.test(a.summary.en), 'a summary is in the wrong language');
+      [a.summary.en.split(/[.!?](?:\s|$)/), a.summary.zh.split(/[。！？]/)].forEach((l) => say([1, 2].includes(l.filter((s) => s.trim()).length), 'a summary is not one or two sentences'));
+    });
+    none(bad, 'faults in js/articles.js');
+  });
+  add('daily reading', 'A cover has an open licence, its credit and its file; no picture lies beside the list', async ({ read }) => {
+    const covers = ARTICLES.items.map((a) => a.cover).filter(Boolean), bad = [];
+    covers.forEach((c) => { if (!SITES[c.licence] || !String(c.credit).trim() || !(c.width > 0 && c.height > 0)) bad.push(`${c.file}: ${c.licence}, ${c.credit}`); });
+    none(bad, 'covers without an open licence, a credit or a size');
+    for (const c of covers) ok((await read('img/articles/' + c.file)).length > 1000, c.file + ' is missing or empty');
+    const page = await read('js/reading-list.js');
+    none(Object.keys(SITES).filter((l) => covers.some((c) => c.licence === l) && !page.includes(`'${l}'`)), 'licences without a link on the page');
+  });
+  add('daily reading', 'Words are matched whole: no “elastic” in “inelastic”, but plurals, hyphens and Chinese', () => {
+    const has = (text, term, want) => same(Recommend.has(text, term), want, `“${term}” in “${text}”`);
+    [['Demand is inelastic', 'elastic'], ['Non-elastic demand', 'elastic'], ['An attack on costs', 'tax'], ['The syntax', 'tax'], ['A sampled survey', 'sample'], ['Price. Elasticity', 'price elasticity'], ['Prices, elasticity', 'price elasticity'], ['Anything', ''], ['税', '税']].forEach(([a, b]) => has(a, b, false));
+    [['Demand is ELASTIC.', 'elastic'], ['Excise taxes rose', 'tax'], ['A close substitute', 'substitutes'], ['Own-price elasticities', 'price elasticity'], ['Price-fixing', 'price'], ['Two confidence intervals', 'confidence interval'], ['P-values are misread', 'p-value'], ['The author’s journals', 'journal'], ['香烟需求缺乏弹性', '缺乏弹性'], ['数据的 p 值', 'p 值']].forEach(([a, b]) => has(a, b, true));
+  });
+  // A small world for the order: two courses and four articles made up for the check.
+  const read3 = (id, title, more) => ({ id, title, date: '2026-12-01', summary: { en: '', zh: '' }, topics: [], ...more });
+  const world = (more) => ({ courses: [{ id: 'econ' }, { id: 'stat' }], glossary: [{ courseId: 'econ', term: 'elastic', translation: '富有弹性' }], topics: { econ: [['demand', '需求'], ['tax', '税收']], stat: [['sample', '样本']] }, feed: { likes: {}, saves: {} }, ...more });
+  add('daily reading', 'The order follows the words of the courses; a reason stands only where a word really matches', () => {
+    const items = [read3('none', 'A walk in the hills', { date: '2026-12-16' }), read3('inelastic', 'An inelastic band'), read3('topic', 'Cigarettes', { topics: [{ w: 'tax', n: 9 }] }), read3('title', 'Tax and demand'), read3('zh', '怎样抽样', { summary: { en: '', zh: '样本够不够大' } })];
+    const rows = Recommend.rank(items, world(), D0), of = (id) => rows.find((r) => r.item.id === id);
+    same(rows.map((r) => r.item.id), ['title', 'zh', 'topic', 'none', 'inelastic'], 'order: the title first, then the summary, the topics, and without a match the newest');
+    same(['title', 'zh', 'topic'].map((id) => [of(id).courseId, of(id).words.map((w) => w[0])]), [['econ', ['demand', 'tax']], ['stat', ['sample']], ['econ', ['tax']]], 'course and words');
+    same(['none', 'inelastic'].map((id) => [of(id).courseId, of(id).words, of(id).score]), [[null, [], 0], [null, [], 0]], 'an article without a match');
+    ok(Recommend.rank(items, world({ glossary: [{ courseId: 'stat', term: 'walk', translation: '散步' }] }), D0)[0].item.id === 'title' && Recommend.rank(items, world({ glossary: [{ courseId: 'stat', term: 'walk', translation: '散步' }] }), D0).find((r) => r.item.id === 'none').courseId === 'stat', 'a term the student adds counts');
+    // The real list: every word a reason names stands in the article or its summary.
+    Recommend.rank(ARTICLES.items, APP_DATA, D0).forEach(({ item: a, courseId, words }) => {
+      same(!!courseId, words.length > 0, a.id);
+      const text = [a.title, a.summary.en, a.summary.zh, ...a.topics.map((x) => x.w)].join(' | ');
+      none(words.filter((pair) => !pair.some((w) => Recommend.has(text, w))), 'words that are not in ' + a.id);
+    });
+  });
+  add('daily reading', 'A like or a save raises the others of the course from the next day, and nothing on the same day', () => {
+    const items = [read3('a', 'Demand'), read3('b', 'Sample', { date: '2026-12-02' }), read3('c', 'Demand')], order = (feed) => Recommend.rank(items, world({ feed }), D0).map((r) => r.item.id);
+    const plain = order({ likes: {}, saves: {} });
+    same(order({ likes: { a: D0 }, saves: {} }), plain, 'liked today');
+    const list = [read3('x', 'Tax'), read3('y', 'Sample'), read3('z', 'Demand')], rank = (feed) => Recommend.rank(list, world({ feed }), D0).find((r) => r.item.id === 'z').score;
+    ok(rank({ likes: {}, saves: { x: later(-1) } }) > rank({ likes: {}, saves: {} }), 'saved yesterday');
+    same(rank({ likes: { y: later(-1) }, saves: {} }), rank({ likes: {}, saves: {} }), 'liked in another course');
+  });
+  add('daily reading', 'An article is added to the library once, with its link and its summary, and nothing of its text', () => {
+    const d = Store.fresh(APP_DATA), a = ARTICLES.items.find((x) => x.lang === 'zh'), n = [d.sources.length, d.passages.length];
+    const s = ArticleSource.add(d, a, 'stat', ARTICLES.captured), again = ArticleSource.add(d, a, 'econ', ARTICLES.captured);
+    ok(s === again && d.sources.length === n[0] + 1 && d.passages.length === n[1] + 1, 'a second add changes nothing');
+    same([s.type, s.courseId, s.articleId, s.url, s.title, s.publisher, s.published, s.captured, s.language], ['article', 'stat', a.id, a.url, a.title, a.source, a.date, ARTICLES.captured, 'zh'], 'the source');
+    const p = d.passages.slice(-1)[0];
+    same([p.sourceId, p.kind, p.text, p.zh], [s.id, 'summary', a.summary.en, a.summary.zh], 'its one passage');
+  });
+  add('daily reading', 'Pasted text: an empty line ends a paragraph, each has its language, and ids and numbers hold when one changes or goes', () => {
+    same(ArticleSource.paragraphs('  One\r\nline.\r\n \t\r\n\r\n二月的\n第二行。\n\n\n'), ['One line.', '二月的第二行。'], 'paragraphs');
+    same(ArticleSource.paragraphs(' \n\n '), [], 'nothing');
+    const d = Store.fresh(APP_DATA), s = ArticleSource.add(d, ARTICLES.items[0], 'econ', ARTICLES.captured), now = () => ArticleSource.pasted(d, s.id).map((p) => [p.text, p.lang, p.anchor.para]);
+    const [one, two, three] = ArticleSource.paste(d, s.id, 'First one.\n\n第二段。\n\nThird one.');
+    same(now(), [['First one.', 'en', 1], ['第二段。', 'zh', 2], ['Third one.', 'en', 3]], 'pasted');
+    ok(ArticleSource.change(d, two.id, 'Second now.\n\nAnd a new one.') && !ArticleSource.change(d, two.id, ' \n '), 'an empty text changes nothing');
+    same(now(), [['First one.', 'en', 1], ['Second now.', 'en', 2], ['And a new one.', 'en', 3], ['Third one.', 'en', 4]], 'changed');
+    ArticleSource.translate(d, one.id, ' 第一段。 ');
+    same([one.zh, one.en], ['第一段。', undefined], 'the student’s translation');
+    ArticleSource.change(d, one.id, '现在是中文。');
+    same([one.lang, one.zh, one.en], ['zh', '第一段。', undefined], 'a change of language keeps the old translation');
+    ArticleSource.change(d, one.id, 'First one.');
+    ArticleSource.translate(d, one.id, ' ');
+    same(one.zh, null, 'the translation taken away');
+    ArticleSource.remove(d, one.id);
+    same([now().map((x) => x[2]), d.passages.some((p) => p.id === three.id), three.anchor.para], [[1, 2, 3], true, 3], 'after one was deleted');
+  });
+  add('learning', 'Judged by the student: the same rules, a reason that says so, and the record is marked', () => {
+    const judge = (state, type, pass, more) => go(card(state), { type, pass, self: true, ...more });
+    [['practicing', 'teachback', true, 'explained', 'tbPassSelf'], ['practicing', 'teachback', false, 'practicing', 'tbFailSelf'], ['explained', 'check', true, 'explained', 'checkPassed'], ['explained', 'check', false, 'practicing', 'checkFailedSelf']].forEach(([from, type, pass, to, key]) => {
+      const { card: c, why, reason } = judge(from, type, pass);
+      same([c.state, why.key, c.history[0].self], [to, key, true], `${from}, ${type}, ${pass}`);
+      I18n.set('en'); same(reason.replace(/\u00a0/g, ' '), t('why.' + key, Object.assign({}, why.p, { date: I18n.date(why.p.date), next: I18n.date(why.p.next) })).replace(/\u00a0/g, ' '), 'the reason on screen');
+    });
+    same([judge('practicing', 'teachback', true, { assisted: true }).card.state, judge('explained', 'check', true, { assisted: true }).card.checksPassed], ['practicing', undefined], 'with help open it proves nothing');
+    ok(!('self' in go(card('practicing'), { type: 'teachback', pass: true }).card.history[0]), 'a graded answer is not marked');
   });
 })();

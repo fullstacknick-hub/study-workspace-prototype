@@ -28,7 +28,7 @@ All four functions read and write the same eight objects, which is what makes th
 
 | Object | What it is | Key fields |
 |---|---|---|
-| Source | An imported file or capture | Type, title, course, language, version group, import date |
+| Source | An imported file, a capture or an article *[Amended]* | Type, title, course, language, version group, import date |
 | Anchor | A location inside a source | Page and region, or a text range |
 | Passage | A chunk of source text used for search | Text, anchor, language, search index entries |
 | Card | One unit of knowledge | Type (term, concept, question, claim), text, anchors, mastery state, origin (AI or student), edited flag |
@@ -40,6 +40,8 @@ All four functions read and write the same eight objects, which is what makes th
 *[Amended]* A glossary entry also belongs to a course: the one of the source it was taken from.
 
 *[Amended]* **Account.** A ninth object, kept apart from the eight: id, name, email, salted hash of the password with the number of rounds, date created. The password itself is never stored and never appears in logs, exports or addresses. Each account has its own set of the eight objects, and the guest has one too. When somebody creates an account, what they did as a guest moves to it, unless they choose to leave it with the guest. Language, theme and reading settings belong to the device.
+
+*[Amended]* **Article.** An entry of the daily reading, kept apart from the student's objects: section (foreign press, academic, research news), title, authors, source, date, language, link, reading time, our own summary in both languages, topic words, terms of use, and a cover with credit and licence. Likes and saves are stored with the student's data, with their date.
 
 *[Amended]* **Task.** Part of a project: title, what to do, state (open, doing, submitted, reviewing, returned, approved), assignee, due date, submitter, reviewer, submitted items (links to draft sections, cards and sources), timeline (time, member, step, state before and after, note, items). **Activity.** Part of a project: time, member, kind (work submitted, task reviewed, new card, completed card review) and the task or card it is about. A completed card review names no card. Members are referred to by id.
 
@@ -69,6 +71,8 @@ The student imports everything they study from, and the app makes it searchable,
 4. Passages are indexed for keyword search and for meaning-based search.
 5. The model proposes a title, course and key terms; the student confirms or edits.
 
+*[Amended]* An article is added with its title, link and our summary only. Its text is not copied. The student pastes the paragraphs they need; an empty line ends a paragraph, and each gets its own anchor (paragraph number) and language. Pasted text stays on the device and can be changed or deleted; text not added yet stays in the box. There is no translation until one exists, and the student may write it, marked as theirs and never as AI. Deleting a paragraph also deletes the translation written for it, and the question says so; cards, notes, highlights and terms made from it stay.
+
 ### Features
 
 | ID | Feature | Behavior |
@@ -79,6 +83,7 @@ The student imports everything they study from, and the app makes it searchable,
 | F1.4 | Compare | Two sources or passages on one concept produce three lists: where they agree, where they differ, and what only one covers. |
 | F1.5 | Version tracking | A new version of a file joins its version group after the student confirms. Changed pages are listed, and cards anchored to changed text are flagged for checking. |
 | F1.6 | Apply to this problem | The student pastes or photographs a problem. The app lists their relevant cards and passages, and any prerequisite cards still in the confused state. |
+| F1.7 | Daily reading *[Amended]* | After the review, Today shows real articles in three sections with the date of the list. Articles that contain words of the student's courses come first, with the reason. The student can read the original on its site, like, save, or add the article to the library. |
 
 ### Edge cases
 
@@ -108,6 +113,8 @@ The student marks what they do not understand, chooses how much help to receive,
 4. **Full explanation.** A complete answer with sources.
 
 **How a teach-back is judged.** The result lists three things: key points covered, points missing, and statements that contradict the source. A pass needs all key points and no contradictions. *[Amended]* It also needs a good answer to the follow-up question, and no help or source open during the explanation.
+
+*[Amended]* A card without key points is judged by the student, who compares the answer with the source and chooses "Explained clearly" or "Not clear yet". The same schedule applies, help or an opened source makes it practice, and the history says "Judged by you". Leaving the comparison does not start a new answer: the student comes back to the same page. If the passage was deleted, the page says there is nothing to compare with.
 
 ### Rules
 

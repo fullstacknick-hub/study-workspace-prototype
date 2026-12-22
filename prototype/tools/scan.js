@@ -12,7 +12,7 @@
  *   words      no missing key, empty placeholder or "undefined"; text in the other language than the
  *              page around it is marked with its lang
  *   source     every mark of an AI output names the passages it was made from, and every translation
- *              stands under such a mark
+ *              stands under such a mark, or says that the student wrote it
  *   controls   every button and field leads to a handler, and every field has a name
  */
 module.exports = function scan() {
@@ -118,7 +118,8 @@ module.exports = function scan() {
     document.querySelectorAll('#appbody .tag.role, #overlay .tag.role').forEach((el) => { if (shown(el) && !el.dataset.anchors) fault('an AI output without its source', el); });
     document.querySelectorAll('#appbody .aibox, #overlay .aibox').forEach((el) => { if (shown(el) && !el.querySelector('.tag.role')) fault('an AI output without its label', el); });
     const named = [...document.querySelectorAll('#rs .tag.role[data-role="ai.translation"]')].filter(shown).flatMap((el) => el.dataset.anchors.split(','));
-    document.querySelectorAll('#rs [data-tr]').forEach((el) => { if (shown(el) && !named.includes(el.dataset.pid)) fault('a translation without a label that names its passage', el); });
+    document.querySelectorAll('#rs [data-own]').forEach((el) => { if (shown(el) && !el.querySelector('.tag.edited')) fault('a translation by the student that does not say so', el); });
+    document.querySelectorAll('#rs [data-tr]:not([data-own])').forEach((el) => { if (shown(el) && !named.includes(el.dataset.pid)) fault('a translation without a label that names its passage', el); });
     document.querySelectorAll('input, textarea, select').forEach((el) => { const by = [...el.labels, document.getElementById(el.getAttribute('aria-labelledby') || '')]; if (shown(el) && !el.ariaLabel && !by.some((x) => x && x.textContent.trim())) fault('a field without a name', el); });
     if (window.Screens) {
       const kinds = { act: 'act', submit: 'act', input: 'input', change: 'change' };
