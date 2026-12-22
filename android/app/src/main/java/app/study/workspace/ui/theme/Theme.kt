@@ -12,9 +12,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
-
-/** "App colors" in Settings. Neutral is the default: HyperOS reports no wallpaper seed and apps get blue-purple. */
-enum class AppColors { Neutral, FollowDevice }
+import app.study.workspace.data.AppColors
 
 internal val NeutralLight: ColorScheme = with(LightTokens) {
     lightColorScheme(
@@ -73,6 +71,7 @@ fun StudyTheme(
     MaterialExpressiveTheme(
         colorScheme = scheme,
         motionScheme = MotionScheme.standard(),
+        typography = StudyTypography,
         content = content,
     )
 }

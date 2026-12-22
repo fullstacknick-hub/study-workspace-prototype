@@ -10,9 +10,10 @@ import java.time.LocalDate
  *                     written attempt, step check)    -> practicing
  *  T4  new/conf/prac  teach-back pass (unaided)       -> explained, first check scheduled
  *  T5  new/conf/prac  teach-back fail                 -> practicing
- *  T6  explained      check passed (unaided)          -> explained (1 of 2) or retained (2 of 2)
+ *  T6  explained      check passed (unaided)          -> explained (1 of 2) or retained (2 of 2);
+ *                     a second check on the same day does not count, and says so
  *  T7  retained       check passed                    -> retained
- *  T8  expl/retained  check failed                    -> practicing
+ *  T8  expl/retained  check failed                    -> practicing, the count starts again
  *  T10 any            override by the student         -> chosen state, flagged "set by you"
  *
  * Help never lowers a state. Assisted attempts can start practice (T3) but can never pass a
@@ -65,6 +66,7 @@ sealed interface Reason {
     data class Explained(val firstCheck: LocalDate) : Reason
     data class TeachBackNotPassed(val stillPracticing: Boolean) : Reason
     data object CheckAssisted : Reason
+    data object CheckSameDay : Reason
     data class ChecksPassed(val passed: Int, val needed: Int, val nextCheck: LocalDate) : Reason
     data class Retained(val passed: Int, val nextCheck: LocalDate) : Reason
     data class RetainedChecked(val on: LocalDate, val nextCheck: LocalDate) : Reason
@@ -166,6 +168,8 @@ object Mastery {
                 if (from == MasteryState.Explained || from == MasteryState.Retained) {
                     if (event.assisted) {
                         reason = Reason.CheckAssisted
+                    } else if (event.pass && passedCheckOn(c, today)) {
+                        reason = Reason.CheckSameDay
                     } else if (event.pass) {
                         val passed = c.checksPassed + 1
                         val step = minOf(c.step + 1, STEPS.lastIndex)
@@ -183,7 +187,7 @@ object Mastery {
                             reason = Reason.ChecksPassed(passed, CHECKS_FOR_RETAINED, due)
                         }
                     } else {
-                        c = c.copy(state = MasteryState.Practicing, step = 0, due = today.plusDays(1))
+                        c = c.copy(state = MasteryState.Practicing, step = 0, checksPassed = 0, due = today.plusDays(1))
                         log(1)
                         reason = Reason.BackToPractising(event.missed)
                     }
@@ -206,6 +210,11 @@ object Mastery {
         c = c.copy(history = c.history + HistoryEntry(today, from, c.state, event.type, why))
         return Transition(c, why)
     }
+
+    /** Only checks since the last teach-back belong to the count that a check adds to. */
+    private fun passedCheckOn(card: Card, day: LocalDate): Boolean =
+        card.reviews.takeLastWhile { it.event != EventType.TeachBack }
+            .any { it.event == EventType.Check && it.rating > 1 && it.date == day }
 
     /** Cards due today, in review order: checks first, then confused (oldest first), then practice. */
     fun queue(cards: List<Card>, today: LocalDate): List<Card> {

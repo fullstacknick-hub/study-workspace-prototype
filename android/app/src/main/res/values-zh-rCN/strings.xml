@@ -81,7 +81,9 @@
     <string name="card_i_dont_get_this">没看懂</string>
     <string name="card_change_state">更改状态</string>
     <string name="card_next_due">%s到期</string>
-    <string name="card_m0_note">提示阶梯、练习、讲解和闭卷自测会在第 1 步后续的界面中加入。</string>
+    <string name="card_m0_note">即将推出：提示、练习、讲解和闭卷自测。</string>
+    <string name="passage_expand">展开整段</string>
+    <string name="passage_collapse">收起</string>
 
     <!-- 状态变化的原因（与 i18n.js 的 why.* 一致） -->
     <string name="reason_marked_confused">你在 %s标为“没看懂”。</string>
@@ -92,12 +94,23 @@
     <string name="reason_not_passed_still">还没有通过：漏了一些要点。仍在练习中，看看还要补充什么。</string>
     <string name="reason_not_passed_moved">还没有通过：漏了一些要点。已转为练习中，看看还要补充什么。</string>
     <string name="reason_check_assisted">打开了提示，所以这次不算自测，自测仍待完成。</string>
+    <string name="reason_check_same_day">这张卡片今天已经通过一次自测，同一天只算一次。</string>
     <string name="reason_checks_passed">已通过 %1$d/%2$d 次自测。下次自测在 %3$s。</string>
     <string name="reason_retained">已掌握：在不同日期通过了 %1$d 次自测。下次自测在 %2$s。</string>
     <string name="reason_retained_checked">已掌握。%1$s已自测，下次自测在 %2$s。</string>
     <string name="reason_back_to_practising">回到练习中：你漏掉了“%s”。把这一点重新讲一遍，就能回到“能讲清”。</string>
     <string name="reason_back_to_practising_any">回到练习中：你漏掉了一个要点。把这一点重新讲一遍，就能回到“能讲清”。</string>
     <string name="reason_set_by_you">已由你设定：%1$s → %2$s。更改已记录，已安排的自测照常进行。</string>
+
+    <!-- 宽屏：卡片列表旁边的详情栏 -->
+    <string name="pane_pick_card">选择一张卡片，在这里查看</string>
+
+    <!-- 界面还没做好的入口。做好一个就删掉对应的一条。 -->
+    <string name="soon_reader">阅读页面即将推出。</string>
+    <string name="soon_review">逐张复习即将推出。</string>
+    <string name="soon_search">搜索即将推出。</string>
+    <string name="soon_capture">添加资料即将推出。</string>
+    <string name="soon_project">项目页面即将推出。</string>
 
     <string name="settings_app_colors">应用配色</string>
     <string name="settings_colors_neutral">中性</string>

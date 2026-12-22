@@ -87,6 +87,16 @@ class MasteryTest {
         assertEquals(Reason.Retained(2, later.plusDays(14)), second.reason)
     }
 
+    @Test fun `two checks on one day count as one, and the card says so`() {
+        val first = Mastery.transition(card(MasteryState.Explained), CardEvent.Check(pass = true), today).card
+        val again = Mastery.transition(first, CardEvent.Check(pass = true), today)
+        assertEquals(Reason.CheckSameDay, again.reason)
+        assertEquals(listOf(MasteryState.Explained, 1, first.due, first.reviews), with(again.card) { listOf(state, checksPassed, due, reviews) })
+        // A new teach-back starts a new count, so its first check counts, also on the same day.
+        val taught = first.copy(reviews = first.reviews + Review(today, 3, MasteryState.Explained, EventType.TeachBack), checksPassed = 0)
+        assertEquals(1, Mastery.transition(taught, CardEvent.Check(pass = true), today).card.checksPassed)
+    }
+
     @Test fun `T7 a retained card stays retained and the interval stops growing at 60 days`() {
         val t = Mastery.transition(card(MasteryState.Retained, checksPassed = 5, step = 4), CardEvent.Check(pass = true), today)
         assertEquals(MasteryState.Retained, t.card.state)
@@ -99,6 +109,7 @@ class MasteryTest {
         val t = Mastery.transition(card(MasteryState.Retained, checksPassed = 3, step = 3), CardEvent.Check(pass = false, missed = "the midpoint"), today)
         assertEquals(MasteryState.Practicing, t.card.state)
         assertEquals(0, t.card.step)
+        assertEquals(0, t.card.checksPassed)
         assertEquals(today.plusDays(1), t.card.due)
         assertEquals(Reason.BackToPractising("the midpoint"), t.reason)
         assertEquals(1, t.card.reviews.single().rating)

@@ -92,7 +92,9 @@
     <string name="card_i_dont_get_this">I don’t get this</string>
     <string name="card_change_state">Change state</string>
     <string name="card_next_due">Due %s</string>
-    <string name="card_m0_note">Help ladder, practice, teach-back and checks follow in the next screens of step 1.</string>
+    <string name="card_m0_note">Coming soon: hints, practice, teach-back and checks without help.</string>
+    <string name="passage_expand">Show the whole passage</string>
+    <string name="passage_collapse">Show less</string>
 
     <!-- Reasons for a state change (domain Reason) -->
     <string name="reason_marked_confused">Marked as confusing by you on %s.</string>
@@ -103,12 +105,23 @@
     <string name="reason_not_passed_still">Not passed yet: some key points were missing. Still practising; see what to add.</string>
     <string name="reason_not_passed_moved">Not passed yet: some key points were missing. Moved to practising; see what to add.</string>
     <string name="reason_check_assisted">Help was open, so this does not count as a check. The check stays due.</string>
+    <string name="reason_check_same_day">You already passed a check on this card today. Two on one day count as one.</string>
     <string name="reason_checks_passed">%1$d of %2$d checks passed. Next check on %3$s.</string>
     <string name="reason_retained">Retained: %1$d checks passed on different days. Next check on %2$s.</string>
     <string name="reason_retained_checked">Retained. Checked on %1$s. Next check on %2$s.</string>
     <string name="reason_back_to_practising">Back to practising: you missed %s. A short re-teach of that point can make it explained again.</string>
     <string name="reason_back_to_practising_any">Back to practising: you missed a key point. A short re-teach of that point can make it explained again.</string>
     <string name="reason_set_by_you">Set by you: %1$s → %2$s. The change is logged; scheduled checks go ahead as planned.</string>
+
+    <!-- Wide windows: the pane beside a card list -->
+    <string name="pane_pick_card">Select a card to see it here</string>
+
+    <!-- Controls whose screens are not built yet. Remove each with the screen that replaces it. -->
+    <string name="soon_reader">The reader is coming soon.</string>
+    <string name="soon_review">Reviewing card after card is coming soon.</string>
+    <string name="soon_search">Search is coming soon.</string>
+    <string name="soon_capture">Adding materials is coming soon.</string>
+    <string name="soon_project">Project pages are coming soon.</string>
 
     <!-- Settings -->
     <string name="settings_app_colors">App colors</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ draws the icon on the splash screen. Its dark glyph needs the icon's own light tile on a dark window. -->
+    <style name="Theme.Study" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_surface</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#CAE9E9</item>
+    </style>
+</resources>

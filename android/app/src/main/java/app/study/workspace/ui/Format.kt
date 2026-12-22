@@ -17,8 +17,30 @@ import java.util.Locale
  * the screen: states by their label, dates as "17 Dec" or "12月17日".
  */
 
-private val DAY_EN = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
-private val DAY_ZH = DateTimeFormatter.ofPattern("M月d日", Locale.SIMPLIFIED_CHINESE)
+// A date never breaks across lines (MICROCOPY rule 9).
+private val DAY_EN = DateTimeFormatter.ofPattern("d\u00A0MMM", Locale.UK)
+private val DAY_ZH = DateTimeFormatter.ofPattern("M\u2060月\u2060d\u2060日", Locale.SIMPLIFIED_CHINESE)
+
+/** A word joiner: no width, and no line break where it stands. */
+private const val JOINER = '\u2060'
+private const val NBSP = '\u00A0'
+
+/**
+ * Items with " · " between them (MICROCOPY rule 14). A line breaks between items, never inside
+ * one unless the item alone is wider than the line, so no single character is left over:
+ * Chinese otherwise breaks between any two characters.
+ */
+fun metaLine(items: List<String>): String = items.filter { it.isNotEmpty() }.joinToString("$NBSP· ") { item ->
+    buildString {
+        item.forEachIndexed { i, c ->
+            if (i > 0 && (isCjk(c) || isCjk(item[i - 1]))) append(JOINER)
+            append(if (c == ' ') NBSP else c)
+        }
+    }
+}
+
+/** Han characters and full-width punctuation. */
+private fun isCjk(c: Char) = c in '\u3000'..'\u9FFF' || c in '\uFF00'..'\uFFEF'
 
 @Composable
 fun formatDay(date: LocalDate): String {
@@ -54,6 +76,7 @@ fun reasonText(reason: Reason): String = when (reason) {
         if (reason.stillPracticing) R.string.reason_not_passed_still else R.string.reason_not_passed_moved,
     )
     Reason.CheckAssisted -> stringResource(R.string.reason_check_assisted)
+    Reason.CheckSameDay -> stringResource(R.string.reason_check_same_day)
     is Reason.ChecksPassed -> stringResource(R.string.reason_checks_passed, reason.passed, reason.needed, formatDay(reason.nextCheck))
     is Reason.Retained -> stringResource(R.string.reason_retained, reason.passed, formatDay(reason.nextCheck))
     is Reason.RetainedChecked -> stringResource(R.string.reason_retained_checked, formatDay(reason.on), formatDay(reason.nextCheck))
