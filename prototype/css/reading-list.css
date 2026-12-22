@@ -4,19 +4,9 @@
  */
 
 /* ---------- Covers ---------- */
-/* An article's own picture, or a title page: its source between rules and the opening words of its
-   title. Each section is set as its kind of publication is. */
-.acov { display: flex; flex-direction: column; overflow: hidden; border: var(--hairline) solid var(--outline); padding: var(--s2); }
-.acov.pic { padding: 0; }
+/* An article's own picture, where it has one that may be shown. */
+.acov { display: block; overflow: hidden; border: var(--hairline) solid var(--outline); }
 .acov img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.acov .plate { font: var(--type-label-s); }
-.acov .aw { --latin: var(--font-head-latin); --cjk: var(--font-cjk-head); font: var(--type-title-m); font-weight: 900; hyphens: auto; overflow-wrap: break-word; }
-.is-press .plate { padding: 3px 0; border-top: var(--mark) solid var(--on-surface); border-bottom: var(--hairline) solid var(--on-surface); text-align: center; }
-.is-press .aw { margin: auto 0; text-align: center; }
-.is-academic .plate { padding-bottom: var(--s1); border-bottom: var(--hairline) solid var(--on-surface); }
-.is-academic .aw { margin-top: var(--s2); font-weight: 400; }
-.is-news .plate { order: 2; margin-top: auto; padding-top: var(--s1); border-top: var(--mark) solid var(--on-surface); }
-.is-news .aw { padding-bottom: var(--s2); --latin: var(--font-ui-latin); --cjk: var(--font-cjk-ui); font: 700 18px/1.35 var(--font-ui); }
 
 /* ---------- Today ---------- */
 .daily { margin-top: var(--s5); border-top: var(--heavy) solid var(--on-surface); }
@@ -24,18 +14,14 @@
 .acols li:first-child { border-top-color: var(--on-surface); }
 .story { display: block; }
 .story .tx { display: block; }
-.front:not(.index) .story .facts > :has(> b), .story .facts > :has(> .why) { flex-basis: 100%; }
 .story .facts { margin-top: var(--s2); }
 .facts .mark { font-weight: 700; color: var(--primary); }
 .daily > .exits { margin-top: var(--s3); border-top: var(--hairline) solid var(--on-surface); padding-top: var(--s2); }
 
-/* Phones: a section after the other, the first article of each with its cover beside it */
+/* Phones: a section after the other, a picture beside its story */
 .wc-compact .acols section + section { margin-top: var(--s3); }
-.wc-compact .acols li:first-child .story:has(.acov) { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--s4); }
-.wc-compact .acols .acov:not(.is-news) .aw { font-size: 18px; }
-.wc-compact .acols .acov { min-height: 140px; align-self: start; }
-.wc-compact .acols .acov.pic { height: 140px; }
-.wc-compact .acols li:not(:first-child) .acov { display: none; }
+.wc-compact .story:has(.acov) { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--s4); }
+.wc-compact .story .acov { height: 120px; }
 
 /* Tablets: three columns behind rules. Subgrid keeps the rows of the stories level, and the middle
    column carries two gutters, so the three measures are equal. */
@@ -47,8 +33,7 @@
   > section:last-child { padding-right: 0; }
   ul { display: contents; }
   .sect { padding-top: var(--s2); }
-  .acov { min-height: 128px; margin-bottom: var(--s3); }
-  .acov.pic { height: 128px; }
+  .acov { height: 128px; margin-bottom: var(--s3); }
 }
 /* Wide windows: the cards at the left, the reading behind a column rule at the right */
 .screen:not(.wc-compact, .wc-medium) .front:not(.index) {
@@ -66,21 +51,15 @@ a.btn { text-decoration-color: currentColor; }
 a.btn:not(.text) { text-decoration: none; }
 a.btn.outlined, a.linkbtn { color: inherit; }
 .afig { margin: var(--s2) 0 var(--s4); }
-.afig .acov { min-height: 200px; padding: var(--s3); }
-.afig .acov.pic { min-height: 0; padding: 0; }
-.afig .pic img { height: auto; }
-.afig .aw { font: var(--type-title-l); font-weight: 900; }
-.afig .is-academic .aw { font-weight: 400; }
-.afig .is-news .aw { font: 700 22px/1.35 var(--font-ui); }
+.afig img { height: auto; }
 .afig figcaption { margin-top: var(--s2); font: var(--type-label-m); }
 .asum { max-width: 42em; }
 .asum > p + p { margin-top: var(--s3); }
 .zhp { text-align: justify; text-indent: 2em; }
 .t-title + .opened { margin-top: var(--s4); }
 @container listing (min-width: 560px) {
-  .opened { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--s5); }
+  .opened.pictured { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--s5); }
   .afig { margin-top: 0; }
-  .afig .acov:not(.pic) { min-height: 220px; }
 }
 
 /* ---------- An article in the reader ---------- */

@@ -450,6 +450,16 @@
     same([disk.read('k'), disk.write('k', 'new'), storage.getItem('k')], [null, false, '{"half'], 'without room for a copy');
   });
 
+  add('accounts', 'Data that this version cannot open is set aside, and the app starts with the sample course', () => {
+    const storage = Store.memory(), { warn } = console, text = '{"data":{"version":3,"cards":7}}', kept = [];
+    storage.setItem('studyproto.v6.u-9', text);
+    const put = storage.setItem; storage.setItem = (k, v) => { kept.push([k.replace(/\d+$/, ''), v]); put(k, v); };
+    console.warn = () => {};
+    let got; try { got = Store.open(Store.disk(() => storage), 'u-9', APP_DATA); } finally { console.warn = warn; }
+    same([got.bad, got.data.cards.length === APP_DATA.cards.length, kept], [true, true, [['studyproto.v6.u-9.broken-', text]]]);
+    ok(!Store.open(Store.disk(() => Store.memory()), 'u-9', APP_DATA).bad, 'nothing saved is no fault');
+  });
+
   // ---------- words (i18n.js, MICROCOPY.md, content-zh.js) ----------
   // Keys the code puts together at run time, by their start. A new t('some.' + x) needs a row here.
   const CAPTURE = ['import', 'photo', 'note', 'problem', 'camera'];
@@ -463,7 +473,7 @@
     'claim.': () => ['supported', 'partly', 'none', 'own'], 'board.': () => ['open', 'checking', 'resolved'],
     'set.': () => ['fast', 'strong', 'fastSub', 'strongSub'], 'test.': () => ['v1', 'v2', 'v3', 'v4'],
     'art.': () => ['press', 'academic', 'news'],
-    'acc.': () => ['forgot', 'verify'].flatMap((k) => [k, k + 'Text']),
+    'acc.': () => ['forgot', 'verify', 'what1', 'what2', 'what3'].flatMap((k) => [k, k + 'Text']),
     'work.': () => ['submit', 'resubmit', ...Tasks.STATES.map((s) => 'state.' + s), ...['create', ...Object.keys(Tasks.RULES)].map((e) => 'ev.' + e), ...['draft', 'card', 'source'].map((x) => 'type.' + x), ...['submit', 'review', 'card'].map((x) => 'did.' + x)],
     'cap.': () => CAPTURE.map((k) => k + '.sub'), 'snack.': () => CAPTURE.filter((k) => k !== 'note').map((k) => 'cap.' + k),
   };

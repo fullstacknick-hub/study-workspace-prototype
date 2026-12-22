@@ -28,16 +28,18 @@
   const closed = () => `<div class="empty"><p>${t('work.closed')}</p></div>`;
 
   // ---------- the list ----------
-  // By state. A task keeps its key, so it travels to its new group.
+  // What waits for the one who looks comes first. A task keeps its key, so it travels to its new group.
+  const TURNS = { mine: 'work.mine', open: 'work.state.open', others: 'work.others', done: 'work.state.approved' };
   const dueFact = (x) => x.due && t('proj.due', { date: fmtDate(x.due) });
   function taskList(p, openId) {
     const row = (x) => `<li data-mk="task:${x.id}" data-m="item"><button class="row" data-act="open-task" data-project="${p.id}" data-task="${x.id}"${openId === x.id ? ' aria-current="true"' : ''}>
-        <span class="head">${words(own(x.title))}</span>${facts([x.assignee && who(p, x.assignee), dueFact(x)])}</button></li>`;
-    return Tasks.STATES.map((s) => {
-      const list = p.tasks.filter((x) => x.state === s);
-      return list.length ? group(t('work.state.' + s), String(list.length), `<ul>${list.map(row).join('')}</ul>`) : '';
+        <span class="head">${words(own(x.title))}</span>${facts([x.assignee && who(p, x.assignee), dueFact(x)], ['open', 'approved'].includes(x.state) ? '' : `<b>${t('work.state.' + x.state)}</b>`)}</button></li>`;
+    return Object.entries(TURNS).map(([turn, label]) => {
+      const list = p.tasks.filter((x) => Tasks.turn(p, x, me()) === turn);
+      return list.length ? group(t(label), String(list.length), `<ul>${list.map(row).join('')}</ul>`) : '';
     }).join('') || `<p>${t('work.none')}</p>`;
   }
+  const waiting = (p) => { const n = p.tasks.filter((x) => Tasks.turn(p, x, me()) === 'mine').length; return n ? t('work.countMine', { n }) : ''; };
   const tasksTab = (p) => `<div class="exits worknew">${btn('filled', 'new-task', t('work.new'), `data-project="${p.id}"`)}</div>${taskList(p)}`;
 
   // ---------- one task ----------
@@ -86,7 +88,7 @@
       ${facts([x.assignee && who(p, x.assignee), dueFact(x)], `<b class="tstate" data-mk="tst:${x.id}" data-mv="${x.state}">${t('work.state.' + x.state)}</b>`)}
       ${x.text ? `<p class="t-bl ttext">${own(x.text)}</p>` : ''}
       ${toChange(x) ? `<div class="change">${entry(p, toChange(x))}</div>` : ''}<div class="now">${steps(p, x)}</div>
-      <h3 class="sect">${t('work.items')}</h3>${x.items.length ? `<ul class="items">${x.items.map((r) => itemRow(p, r)).join('')}</ul>` : `<p>${t('work.noItems')}</p>`}
+      ${x.items.length ? `<h3 class="sect">${t('work.items')}</h3><ul class="items">${x.items.map((r) => itemRow(p, r)).join('')}</ul>` : ''}
       <h3 class="sect">${t('work.timeline')}</h3><ol class="tline">${x.timeline.map((e) => `<li>${entry(p, e)}</li>`).join('')}</ol>
       ${judging ? '' : `${commentField(x, t('work.comment'))}<div class="exits">${btn('outlined', 'task-step', t('work.send'), 'data-type="comment"')}</div>`}`;
   }
@@ -164,18 +166,26 @@
         <div class="hrow" role="row">${days.map((d) => `<span class="wd" role="columnheader" aria-label="${fmtDate(d)}">${weekday(d)}</span>`).join('')}</div>
         ${p.members.map((m) => `<div class="hrow" role="row"><span class="mname hd" role="rowheader">${who(p, m.id)}</span>${days.map((d) => cell(m.id, d)).join('')}</div>`).join('')}</div>
       <p class="legend"><span>${t('work.legend')}</span>${['0', '1', '2', '3–4', '5+'].map((x, i) => square(i, x)).join('')}</p>
-      <section class="heatday">${shown ? `<h3 class="sect"><span class="hd">${label(shown.member, shown.day, en)}</span></h3>${dayList(p, shown)}` : `<p>${t('work.pickDay')}</p>`}</section>
+      <section class="heatday">${shown ? `<h3 class="sect"><span class="hd">${label(shown.member, shown.day, en)}</span></h3>${dayList(p, shown)}` : lately(p, end < today ? end : today)}</section>
       <p class="after">${t('work.counted')}</p>`;
   }
+  // One thing that was done. In a list of several people and days, who and when stand with it.
+  function event(p, e) {
+    const by = e.member ? [who(p, e.member), fmtDate(e.date)] : [];
+    if (e.kind === 'reviewDone') return `<li class="row"><span class="head">${t('work.reviews', { n: e.n })}</span>${by.length ? facts(by) : ''}</li>`;
+    const did = t('work.did.' + e.kind), when = e.member ? by : [I18n.time(e.at.slice(11))], card = e.kind === 'card';
+    const x = e.ref && (card ? Tasks.find(S.data, p, { type: 'card', id: e.ref }) : p.tasks.find((y) => y.id === e.ref));
+    if (!x) return `<li class="row"><span class="head">${did}</span>${facts(when)}</li>`;
+    const go = !card ? `data-act="open-task" data-project="${p.id}" data-task="${x.id}"` : me() === 'me' ? `data-act="open-card" data-card="${x.id}" data-from="projects"` : `data-act="shared-item" data-type="card" data-id="${x.id}"`;
+    return `<li><button class="row" ${go}><span class="head">${words(own(card ? x.text : x.title))}</span>${facts([did, ...when])}</button></li>`;
+  }
+  // Until a day is chosen: the last things done, whoever did them.
+  function lately(p, until) {
+    const list = Tasks.latest(p, me(), until, 6);
+    return list.length ? `<h3 class="sect">${t('work.latest')}</h3><ul>${list.map((e) => event(p, e)).join('')}</ul>` : '';
+  }
   function dayList(p, { member, day }) {
-    const list = Tasks.day(p, me(), member, day).map((e) => {
-      if (e.kind === 'reviewDone') return `<li class="row"><span class="head">${t('work.reviews', { n: e.n })}</span></li>`;
-      const did = t('work.did.' + e.kind), time = I18n.time(e.at.slice(11)), card = e.kind === 'card';
-      const x = e.ref && (card ? Tasks.find(S.data, p, { type: 'card', id: e.ref }) : p.tasks.find((y) => y.id === e.ref));
-      if (!x) return `<li class="row"><span class="head">${did}</span>${facts([time])}</li>`;
-      const go = !card ? `data-act="open-task" data-project="${p.id}" data-task="${x.id}"` : me() === 'me' ? `data-act="open-card" data-card="${x.id}" data-from="projects"` : `data-act="shared-item" data-type="card" data-id="${x.id}"`;
-      return `<li><button class="row" ${go}><span class="head">${words(own(card ? x.text : x.title))}</span>${facts([did, time])}</button></li>`;
-    });
+    const list = Tasks.day(p, me(), member, day).map((e) => event(p, e));
     return list.length ? `<ul>${list.join('')}</ul>` : `<p>${t('work.nothing')}</p>`;
   }
 
@@ -263,5 +273,5 @@
       rowOf = row ? route.taskId : null;
     },
   });
-  window.ProjectWork = { name, acting, closed, tabs: { tasks: tasksTab, activity: activityTab } };
+  window.ProjectWork = { name, acting, closed, waiting, tabs: { tasks: tasksTab, activity: activityTab } };
 })();

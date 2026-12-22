@@ -45,14 +45,14 @@
     ? `<button class="row" data-act="open-anchor" data-p="${esc(x.passage)}"><span class="head">${en(K.anchorLabel(x.passage))}</span>${around(x)}</button>`
     : linkRow(x.ref, x)) + (x.field ? `<button class="btn text" data-act="mention-link" data-ref="${keyOf(ref)}" data-from="${keyOf(x.ref)}" data-at="${x.at}" data-hit="${esc(x.hit)}">${t('item.toLink')}</button>` : '');
   const FEW = 5; // mentions shown at first
+  // A part with nothing in it is left out.
   function links(ref, h = 'h2') {
     if (closed(ref)) return '';
     const back = Links.backlinks(D(), ref), all = Links.mentions(D(), ref), some = st().ui.allMentions ? all : all.slice(0, FEW);
-    const head = (text, n) => `<${h} class="sect">${text}${n ? `<span>${n}</span>` : ''}</${h}>`;
-    return `<div class="lks"><section id="lk-back">${head(t('item.backlinks'), back.length)}
-        ${back.length ? `<ul>${back.map((x) => `<li>${linkRow(x.ref, x)}</li>`).join('')}</ul>` : `<p>${t('item.noBacklinks')}</p>`}</section>
-      <section id="lk-mentions" tabindex="-1">${head(t('item.mentions'), all.length)}
-        ${all.length ? `<ul>${some.map((x) => `<li>${mentionRow(ref, x)}</li>`).join('')}</ul>${all.length > some.length ? `<button class="btn text" data-act="all-mentions">${t('item.allMentions', { n: all.length })}</button>` : ''}` : `<p>${t('item.noMentions')}</p>`}</section></div>`;
+    const part = (id, text, n, body) => (n ? `<section id="${id}" tabindex="-1"><${h} class="sect">${text}<span>${n}</span></${h}>${body()}</section>` : '');
+    if (!back.length && !all.length) return '';
+    return `<div class="lks">${part('lk-back', t('item.backlinks'), back.length, () => `<ul>${back.map((x) => `<li>${linkRow(x.ref, x)}</li>`).join('')}</ul>`)}
+      ${part('lk-mentions', t('item.mentions'), all.length, () => `<ul>${some.map((x) => `<li>${mentionRow(ref, x)}</li>`).join('')}</ul>${all.length > some.length ? `<button class="btn text" data-act="all-mentions">${t('item.allMentions', { n: all.length })}</button>` : ''}`)}</div>`;
   }
 
   // ---------- the name, and changing it in place ----------
@@ -100,7 +100,7 @@
   function page(type) {
     const ref = { type, id: st().route[NAV[type]] };
     if (!Links.recordOf(D(), ref)) return K.shell(K.topbar({ title: t('item.gone') }));
-    return K.shell(`<header class="phead"><div class="bar-top">${K.backBtn()}</div><div class="ttl">${name(ref, 'h1')}</div></header>
+    return K.shell(`<header class="phead">${K.bar(K.backBtn())}<div class="ttl">${name(ref, 'h1')}</div></header>
       <div class="scroll" data-keep-scroll="item:${keyOf(ref)}"><div class="listing">${about(ref, 'h2')}</div></div>`);
   }
 
@@ -169,7 +169,7 @@
       ? title + field('question', { rows: 2, hint: made ? t('edit.questionHint') : '' }) + field('note', { rows: 3, ...linked }) + field('points', { rows: 3, hint: t('edit.pointsHint') })
       : `${title}${field('text', { rows: 8, ...linked })}<div class="fieldgroup"><span class="fieldlabel">${t('lib.course')}</span>${K.choice(t('lib.course'), 'edit-course', [...D().courses.map((c) => [c.id, esc(K.courseShort(c.id))]), ['', t('graph.noCourse')]], value('courseId'))}</div>`;
     return K.shell(`${K.topbar({ title: t(card ? 'edit.card' : ref.id ? 'edit.note' : 'cap.note') })}<div class="scroll" data-keep-scroll="edit:${draftKey()}"><div class="listing"><div class="form">${form}
-      <div class="exits"><button class="btn filled" data-act="edit-save">${t('common.save')}</button><button class="btn text" data-act="edit-drop">${t('common.cancel')}</button>${ref.id ? `<button class="btn text away" data-act="delete" data-ref="${keyOf(ref)}">${t(card ? 'del.card' : 'del.note')}</button>` : ''}</div></div></div></div>`, { nav: !K.compact() });
+      <div class="exits stick"><button class="btn filled" data-act="edit-save">${t('common.save')}</button><button class="btn text" data-act="edit-drop">${t('common.cancel')}</button>${ref.id ? `<button class="btn text away" data-act="delete" data-ref="${keyOf(ref)}">${t(card ? 'del.card' : 'del.note')}</button>` : ''}</div></div></div></div>`);
   }
   // From the form to the item: back to where it was opened, or for a new note to its page.
   function leave(ref) {
@@ -238,7 +238,7 @@
     'all-mentions'() { st().ui.allMentions = true; App.focusAfter('#lk-mentions'); App.render(); },
     'mention-link'(el) {
       const { ref, from, at, hit } = el.dataset, done = Links.linkMention(D(), refOf(ref), { ref: refOf(from), at: Number(at), hit });
-      App.focusAfter('#lk-mentions'); App.render(); if (done) App.snack('snack.linked');
+      App.focusAfter('#lk-mentions', '#lk-back'); App.render(); if (done) App.snack('snack.linked');
     },
     'link-miss'(el) { const { ref, raw, name: own, why } = el.dataset; K.openResult({ kind: 'link-miss', from: ref, raw, name: own, why }); },
     'link-fix'(el) { const { from, raw } = st().ui.result; Links.repair(D(), refOf(from), raw, refOf(el.dataset.ref)); K.closeResult(); App.render(); App.snack('snack.linked'); },
@@ -266,11 +266,16 @@
         const rec = Links.recordOf(D(), ref), { points, courseId } = now, before = rec.text;
         Links.write(rec, Object.fromEntries(Object.keys(now).filter((k) => !['points', 'courseId'].includes(k)).map((k) => [fieldOf(k), text(k)])));
         if (courseId !== undefined) rec.courseId = courseId || null;
-        if (points !== undefined) { const own = points.split('\n').map((x) => x.trim()).filter(Boolean); rec.ownPoints = own.length ? own : null; }
+        if (points !== undefined) {
+          const own = points.split('\n').map((x) => x.trim()).filter(Boolean);
+          // The points a miss was judged by are the old ones: the next answer is compared with the new.
+          if (JSON.stringify(own) !== JSON.stringify(rec.ownPoints || [])) { const open = D().review[rec.id]; if (open) delete open.asked; }
+          rec.ownPoints = own.length ? own : null;
+        }
         if (ref.type === 'card' && rec.text !== before) {
           if (rec.origin === 'ai') rec.edited = true;
           // The question that was to follow, and one kept after a miss (review.js), belong to the old one.
-          const open = D().review[rec.id]; if (open) { delete open.asked; if (open.page === 'follow') open.page = 'ask'; }
+          const open = D().review[rec.id]; if (open) { delete open.asked; if (open.page === 'follow' || open.page === 'done') open.page = 'ask'; open.more = false; }
         }
       } else {
         ref.id = Store.newId('n');
@@ -297,7 +302,7 @@
 
   const view = (type) => ({ view: () => page(type), dest: 'library' });
   Screens.add({
-    routes: { source: view('source'), cardinfo: view('card'), term: view('term'), note: view('note'), edit: { view: editPage, dest: 'library' } },
+    routes: { source: view('source'), cardinfo: view('card'), term: view('term'), note: view('note'), edit: { view: editPage, dest: 'library', bare: 'phone' } },
     sheets: { 'link-miss': { view: SHEETS['link-miss'], label: 'link.list', modal: true, long: true }, 'edit-clash': { view: SHEETS['edit-clash'], label: 'item.edit', modal: true, long: true }, 'edit-drop': { view: SHEETS['edit-drop'], label: 'item.edit', modal: true, own: true, long: true }, delete: { view: SHEETS.delete, label: 'del.yes', modal: true, own: true, long: true } },
     act, input,
   });

@@ -204,8 +204,6 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `art.press` | Foreign press | 外刊 | The three sections. |
 | `art.academic` | Academic | 学术资料 |  |
 | `art.news` | Research news | 科研新闻 |  |
-| `art.inEn` | In English | 英文 | Language of an article, in the line of facts. |
-| `art.inZh` | In Chinese | 中文 |  |
 | `art.minutes` | `{n}` min read | 约 `{n}` 分钟 | Reading time, from the length of the article. |
 | `art.all` | All `{n}` article / All `{n}` articles | 全部 `{n}` 篇 | Count: n = 1 / other. Under the three sections. Opens the page with all articles. |
 | `art.savedCount` | `{n}` saved | 收藏 `{n}` 篇 | Beside it, once something is saved. |
@@ -215,6 +213,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `art.noneSaved` | No saved articles yet. Choose Save on an article to keep it here. | 还没有收藏的文章。在文章里点“收藏”，就会留在这里。 |  |
 | `art.order` | The closer an article is to your courses, the higher it stands. If you like or save one, others from the same course move up a little the next day. | 和你的课程越相关，排得越靠前。喜欢或收藏一篇之后，同一门课的其他文章第二天会再靠前一点。 | Says how the order is made. Only courses, likes and saves count. |
 | `art.because` | Because you are taking `{course}` | 因为你在学`{course}` | Shown only when words of the course really stand in the article. |
+| `art.for` | For `{course}` | 与`{course}`有关 | The same reason in a list, short, after the reading time. |
 | `art.matched` | Words from your course in this article: `{words}` | 文中和这门课有关的词：`{words}` | Under the reason, on the article’s page. |
 | `art.by` | By `{names}` | 作者：`{names}` |  |
 | `art.byMore` | By `{names}` and others | 作者：`{names}` 等 | More than three authors. |
@@ -223,7 +222,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `art.like` | Like | 喜欢 | On or off. The word stays the same, weight and a green rule show that it is on. |
 | `art.save` | Save | 收藏 | Not 保存, which keeps what was typed. |
 | `art.summary` | Summary | 摘要 |  |
-| `art.ours` | We wrote this summary. It is not the article’s own text. | 这段摘要是我们写的，不是文章原文。 | Under every summary. It was written by hand for this app, so it has no AI label. |
+| `art.ours` | This summary was written for this app. It is not the article’s own text. | 摘要是为这个应用写的，不是文章原文。 | Under every summary. It was written by hand for this app, so it has no AI label. |
 | `art.credit` | Image: `{credit}` | 图片：`{credit}` | Credit under a picture, as its licence asks. |
 | `art.resized` | Made smaller, cropped in lists | 已缩小，列表中有裁切 | Open licences ask to say what was changed. |
 | `art.add` | Add to Library | 加入资料库 |  |
@@ -240,7 +239,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `anchor.gone` | A passage that was deleted | 已删除的段落 | In place of a source whose passage the student deleted. |
 | `paste.own` | Pasted from the original | 粘贴的原文 | Heading over the paragraphs the student copied into an article. |
 | `paste.count` | `{n}` paragraph / `{n}` paragraphs | `{n}` 段 | Count: n = 1 / other. |
-| `paste.tap` | Tap a paragraph to translate, change or delete it. Select words to mark them. | 点一下段落，可以写译文、修改或删除。选中文字可以标记。 |  |
+| `paste.tap` | Tap a paragraph to translate, change or delete it. Select words to highlight them. | 点一下段落，可以写译文、修改或删除。选中文字可以高亮。 |  |
 | `paste.title` | Paste paragraphs from the original | 粘贴原文段落 |  |
 | `paste.why` | The app does not copy articles. Open the original, copy the paragraphs you want to study and paste them here. What you paste stays on this device. | 应用不会复制文章原文。打开原文，复制想细读的段落，粘贴到这里。粘贴的内容只存在这台设备上。 |  |
 | `paste.label` | Text, with an empty line between paragraphs | 原文，段落之间空一行 |  |
@@ -283,7 +282,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `card.changeState` | Change state | 更改状态 | Title of the dialog where the student sets the state. Its button says Change (更改), the same verb. |
 | `card.history` | History (`{n}`) | 记录（`{n}`） |  |
 | `card.passageIDontGet` | Passage I don’t get: `{q}` | 没看懂的段落：`{q}` | Text of a card made from I don’t get this (the quote stays in the source language). |
-| `card.savedExplain` | Explain in your own words: `{q}` | 用自己的话解释：`{q}` | Text of a card saved from a result. |
+| `card.savedExplain` | Explain in your own words: `{q}` | 用自己的话讲：`{q}` | Text of a card saved from a result. |
 | `card.savedBreakdown` | Break down this sentence: `{q}` | 拆解这句话：`{q}` |  |
 | `card.savedCalc` | Work out the elasticity in: `{q}` | 算出其中的弹性：`{q}` |  |
 | `card.savedAsk` | Question about: `{q}` | 关于这段的问题：`{q}` |  |
@@ -295,7 +294,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `help.title` | Help | 分级提示 | Heading over the ladder: hints in levels. 提示 alone is level 1. Rejected: 求助 (reads as asking a person for rescue). |
 | `help.hint.desc` | Points the way, no answer | 指个方向，不给答案 |  |
 | `help.pointer.desc` | Your own passages on this | 你的资料里讲到这一点的段落 |  |
-| `help.step.desc` | Only the next step | 只给出下一步 |  |
+| `help.step.desc` | Only the next step | 只讲接下来的一步 |  |
 | `help.full.desc` | A complete answer with sources | 完整的答案，附出处 |  |
 | `help.show` | Show | 查看 | Trailing button of the next level. |
 | `help.afterAttempt` | After your attempt | 写下想法后可看 |  |
@@ -305,7 +304,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 | `help.attemptFirst` | Your attempt first | 先写写你的想法 | 想法, not 尝试: 尝试 as a noun is translated English. |
 | `help.attemptHow` | Write your best answer, or the point where you get stuck. Levels 3 and 4 open after this. | 写下你的答案，或者卡在哪里。写完就能看第 3、4 级。 |  |
 | `help.attemptLabel` | Attempt | 你的想法 |  |
-| `help.saveAttempt` | Save attempt | 保存 |  |
+| `help.saveAttempt` | Save attempt | 保存想法 |  |
 | `help.yourAttempt` | Your attempt: `{text}` | 你的想法：`{text}` |  |
 | `help.seTitle` | Now explain one step of it in your own words | 现在用自己的话讲一讲其中一步 | Self-explanation after Full explanation. |
 | `help.seLabel` | One step, your words | 用自己的话讲一步 |  |
@@ -327,7 +326,7 @@ These rules apply to every row. A row's notes record only the choices the rules 
 
 | key | English | 中文 | notes |
 |---|---|---|---|
-| `check.prompt` | Explain in two or three sentences: `{text}` | 用两三句话解释：`{text}` |  |
+| `check.prompt` | Explain in two or three sentences: `{text}` | 用两三句话讲讲：`{text}` |  |
 
 ## Card page
 
@@ -341,7 +340,7 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `rv.follow` | One more question | 再问一个问题 | Every key point is there; opens the follow-up. |
 | `rv.again` | Explain again | 再讲一遍 |  |
 | `rv.finish` | Done | 完成 | Last card, or a card opened from Library. |
-| `rv.score` | You covered `{n}` of `{total}` | 讲到了 `{n}`/`{total}` |  |
+| `rv.score` | You covered `{n}` of `{total}` points | 讲到了 `{n}`/`{total}` 个要点 |  |
 | `rv.all` | You covered every point | 要点都讲到了 |  |
 | `rv.points` | What to remember | 要记住的要点 | After 不会, on request: the key points, with no score. |
 | `rv.missing` | Still missing | 还差一点 |  |
@@ -349,14 +348,14 @@ One question on a page: write, submit, see your own sentences marked, then only 
 | `rv.covers` | Covers: `{k}` | 讲到了：`{k}` | Screen readers, on a highlighted sentence. |
 | `rv.compare` | Compare it with your source. Was it clear? | 和原文对照一下，讲清了吗？ | A card with no key points to mark against: the student decides. |
 | `rv.passed` | You can explain this | 你讲清楚了 |  |
-| `rv.almost` | Almost there | 还差一步 | The follow-up was missed. |
+| `rv.almost` | The follow-up is still open | 追问还没答上 | The follow-up was missed. |
 | `rv.nextCheck` | Check again on `{date}`. | `{date}`再自测一次。 |  |
 | `rv.helped` | You looked at help or a source, so this counts as practice. | 你看过提示或原文，这次算练习。 |  |
 | `rv.free` | Practice only. Your next check stays on `{date}`. | 这次只是练习，下次自测仍在 `{date}`。 |  |
 | `rv.about` | About this card | 关于这张卡片 |  |
-| `rv.moreHelp` | A little more | 再多一点 | Opens the next level of help. |
+| `rv.moreHelp` | More help | 再给一点提示 | Opens the next level of help. |
 | `rv.prevHint` | Previous | 上一条 |  |
-| `rv.writeFirst` | Submit an answer first, then you can see the next step. | 先写下你的想法并提交，就能看下一步。 |  |
+| `rv.writeFirst` | Submit an answer first, then you can see the next step. | 先写下想法并提交，才能看下一级。 |  |
 | `rv.openBook` | Open in the reader | 在阅读器中打开 |  |
 
 ## Back to the source
@@ -375,7 +374,7 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `src.here` | The passage for your question: `{anchor}` | 这段就是要看的原文：`{anchor}` | Screen readers, on the marked passage. |
 | `src.practiceOn` | You looked at help or a source, so this counts as practice. Answer it without them on `{date}`. | 你看过提示或原文，这次算练习。`{date}`合上资料再答一次。 | The card comes back on that day. |
 | `src.practice` | You looked at help or a source, so this counts as practice. Explain it once more without them, and the first check comes `{n}` days later. | 你看过提示或原文，这次算练习。合上资料再讲清一次，`{n}` 天后自测。 | The card is due today already. |
-| `src.again` | A second try counts as practice. Answer it again on `{date}`. | 答过一次再答，只算练习。`{date}`再答一次。 | Answered again on the day of a failed check, or of a look at the source, without help this time. |
+| `src.again` | A second try counts as practice. Answer it again on `{date}`. | 同一天再答，只算练习。`{date}`再答一次。 | Answered again on the day of a failed check, or of a look at the source, without help this time. |
 | `src.old` | You wrote this with help or a source open, so it counts as practice. | 这些内容是看过提示或原文后写的，提交后只算练习。 | Over words of an earlier day that were not submitted. |
 | `src.blank` | Start on an empty page | 清空重写 | After src.old. The old words stay in the learning records, and the new answer can count. |
 | `src.answered` | You answered the question | 这个问题答上了 | A follow-up answered after looking at the source. The card is not explained yet. |
@@ -390,11 +389,11 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 |---|---|---|---|
 | `exit.save` | Save as card | 存为卡片 | Universal exit 1. |
 | `exit.attach` | Attach to… | 添加到… | Universal exit 3. A label that opens a further choice ends in one ellipsis character, as Android’s Chinese strings do. |
-| `res.confused` | What don’t you see? | 哪里没看懂？ | Sheet after I don’t get this. |
+| `res.confused` | What is unclear? | 哪里没看懂？ | Sheet after I don’t get this. |
 | `res.newCard` | New card | 新卡片 |  |
 | `res.noteLabel` | Optional, one sentence | 选填，一句话 |  |
 | `res.openCard` | Open card | 打开卡片 |  |
-| `res.translation` | Translation | 翻译 |  |
+| `res.translation` | Translation | 译文 |  |
 | `res.fromGlossary` | From your glossary | 来自你的术语表 |  |
 | `res.lockedSuffix` | , locked | ，已锁定 |  |
 | `res.cannedFew` | No translation for this selection yet. | 所选文字还没有译文。 | In place of a translation. |
@@ -408,7 +407,7 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `res.ask` | Ask about this passage | 就这一段提问 |  |
 | `res.calc` | Calculate | 计算 |  |
 | `res.calcSelect` | Select a formula or numbers first. | 请先选中公式或数字。 |  |
-| `res.computed` | Computed by the app | 由应用计算 | The model reads the expression; the app does the arithmetic. |
+| `res.computed` | Computed by the app | 应用计算 | The model reads the expression; the app does the arithmetic. |
 | `res.step` | Step | 步骤 |  |
 | `res.value` | Value | 数值 |  |
 | `res.calcVerdict` | \|E\| = `{abs}`, so demand is <b>`{kind}`</b> over this range. | \|E\| = `{abs}`，因此在这一区间内需求<b>`{kind}`</b>。 | Contains <b> around the verdict. |
@@ -438,7 +437,7 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `res.model` | Model: `{m}` | 模型：`{m}` | AI details dialog. |
 | `res.task` | Task: `{task}` | 任务：`{task}` | AI details dialog: one sentence naming what was asked of which passage (signature sheet, b). |
 | `res.madeOn` | Made on `{date}` and saved with this passage | `{date}`生成，已随这一段保存 | Not “cached” or 缓存 (jargon). |
-| `res.termsApplied` | `{n}` locked glossary term applied / `{n}` locked glossary terms applied | 已套用 `{n}` 个锁定译法 | Count: n = 1 / other. |
+| `res.termsApplied` | `{n}` locked glossary term applied / `{n}` locked glossary terms applied | 用了 `{n}` 个锁定译法 | Count: n = 1 / other. |
 | `res.passagesSent` | Passages sent | 发送给 AI 的段落 |  |
 | `task.translation` | Translate paragraph `{para}` of `{anchor}` into Chinese, with your `{n}` locked terms | 把`{anchor}`的第 `{para}` 段译成中文，使用你锁定的 `{n}` 个译法 | Task line for one translated paragraph. |
 | `task.translationMany` | Translate `{k}` paragraphs of `{title}` into Chinese, with your `{n}` locked terms | 把《`{title}`》的 `{k}` 段译成中文，使用你锁定的 `{n}` 个译法 | Task line for the column head in Both: the page's paragraphs. |
@@ -537,7 +536,7 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `lib.glossary` | Glossary | 术语表 |  |
 | `lib.search` | Search your materials | 搜索资料 | Search field placeholder and label. |
 | `lib.course` | Course | 课程 | Screen-reader name of the course choice in Library. |
-| `lib.sort` | Order | 排序 | In front of the two orders of the source list. |
+| `lib.sort` | Order | 排序 | Screen-reader name of the two orders of the source list. |
 | `lib.byCourse` | By course | 按课程 |  |
 | `lib.byRecent` | Last opened | 最近打开 | The same words stand before the date in a row. |
 | `lib.lastOpened` | Last opened `{date}` | 最近打开 `{date}` |  |
@@ -551,7 +550,7 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `src.photos` | `{n}` photo, recognised text / `{n}` photos, recognised text | `{n}` 张照片，已识别文字 | Count: n = 1 / other. |
 | `src.typedNote` | Typed note | 文字笔记 |  |
 | `src.handoutEn` | Handout, English | 讲义，英文 |  |
-| `lib.newVersion` | new version | 有新版本 |  |
+| `lib.newVersion` | updated | 有更新 |  |
 | `lib.read` | Read | 已读完 | Trailing text of a finished source. |
 | `lib.all` | All | 全部 | Filter: no filter. |
 | `lib.filter` | Filter by state | 按状态筛选 |  |
@@ -573,21 +572,19 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `note.unsaved` | Not saved yet | 还没保存 | Under a new note in Library that was begun and not saved. A tap opens its form again. |
 | `item.rename` | Rename | 改名 | On the page of a source, card, term or note. The name changes in place. |
 | `item.edit` | Edit | 编辑 | On the page of a card or note. Opens the form. |
-| `item.resume` | Go on editing, not saved | 继续编辑（还没保存） | In place of Edit while what was typed in the form is not saved. |
+| `item.resume` | Keep editing, not saved | 继续编辑（还没保存） | In place of Edit while what was typed in the form is not saved. |
 | `item.review` | Review this card | 复习这张卡片 | From the page about a card to its question. |
 | `item.more` | Links and mentions | 链接和提到它的地方 | Under an open term in Library on narrow windows. Opens the term’s page. |
 | `item.aboutSource` | About this source | 关于这份资料 | Reader menu. Opens the page about the source. |
-| `item.backlinks` | Linked from | 被哪些内容引用 | Heading: the notes and cards whose text links here. |
-| `item.noBacklinks` | Nothing links here yet. | 还没有内容链接到这里。 |  |
+| `item.backlinks` | Linked from | 链接到这里的内容 | Heading: the notes and cards whose text links here. |
 | `item.mentions` | Mentioned, not linked | 提到但未链接 | Heading: texts that have the name in them without a link. |
-| `item.noMentions` | No other text mentions it. | 没有别处提到它。 |  |
 | `item.allMentions` | Show all `{n}` | 显示全部 `{n}` 处 |  |
 | `item.toLink` | Turn into a link | 转为链接 | Only where the text is the student’s own. A source is never changed. |
-| `item.closed` | A check of this card is due. Its sources and links show after you answer. | 这张卡片今天要检查，答完再显示出处和链接。 | Closed book: they would give the answer away. |
+| `item.closed` | A check of this card is due. Its sources and links show after you answer. | 这张卡片到了自测时间，答完再显示出处和链接。 | Closed book: they would give the answer away. |
 | `item.points` | Your key points | 你的要点 |  |
 | `item.gone` | This is no longer here | 这项内容已经不在了 | Title of the page of something that was deleted. |
 | `item.name` | Name | 名称 | Field for a new name. |
-| `item.renameNote` | `{n}` text links here and will show the new name. / `{n}` texts link here and will show the new name. | `{n}` 处引用会显示新名称。 | Count: n = 1 / other. Under the field for a new name. |
+| `item.renameNote` | `{n}` text links here and will show the new name. / `{n}` texts link here and will show the new name. | `{n}` 处链接会显示新名称。 | Count: n = 1 / other. Under the field for a new name. |
 | `edit.card` | Edit card | 编辑卡片 |  |
 | `edit.note` | Edit note | 编辑笔记 |  |
 | `edit.title` | Title | 标题 |  |
@@ -602,7 +599,7 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `link.none` | No match | 没有匹配的内容 |  |
 | `link.found` | `{n}` match / `{n}` matches | `{n}` 项匹配 | Count: n = 1 / other. Read out when the list changes. |
 | `link.missing` | not found | 没有找到 | Mark after a [[name]] that nothing has, or that was deleted. |
-| `link.several` | choose one | 有同名的 | Mark after a [[name]] that several things have. |
+| `link.several` | choose one | 选一个 | Mark after a [[name]] that several things have. |
 | `link.missQ` | Nothing is called `{name}` | 没有叫`{name}`的内容 | Title of the sheet behind the mark. |
 | `link.goneQ` | `{name}` was deleted | `{name}`已经删除 |  |
 | `link.manyQ` | Which `{name}` do you mean? | 要链接到哪一个`{name}`？ |  |
@@ -610,18 +607,18 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `link.change` | Change the text | 修改这段文字 |  |
 | `clash.q` | This was changed in the meantime | 这里后来又改过 | Asks on saving, when the item got other words after the form was opened. |
 | `clash.text` | Since you began to edit, it got the text below. Your form says something else. | 你开始编辑以后，内容又改成了下面这样，和表单里的不同。 |  |
-| `clash.keep` | Keep this text | 保留这里的 | The text in the dialog stays. The rest of the form is saved. |
-| `clash.replace` | Use my form | 换成表单里的 | The text in the form takes its place. |
+| `clash.keep` | Keep this text | 保留现有内容 | The text in the dialog stays. The rest of the form is saved. |
+| `clash.replace` | Use my text | 用表单里的内容 | The text in the form takes its place. |
 | `drop.q` | Discard your changes? | 放弃这次修改？ | Asks when the form is left with Cancel and something was typed. |
 | `drop.text` | What you typed here will be lost. | 刚才写的内容不会保留。 |  |
-| `drop.no` | Go on editing | 继续编辑 |  |
+| `drop.no` | Keep editing | 继续编辑 |  |
 | `drop.yes` | Discard | 放弃 |  |
 | `del.card` | Delete card | 删除卡片 |  |
 | `del.note` | Delete note | 删除笔记 |  |
 | `del.q` | Delete `{name}`? | 删除`{name}`？ |  |
 | `del.text` | This cannot be undone. | 删除后不能恢复。 |  |
 | `del.cardText` | Its review history goes too. This cannot be undone. | 它的复习记录也会删除，不能恢复。 |  |
-| `del.linked` | `{n}` text links to it. The name stays there, marked as not found. / `{n}` texts link to it. The name stays there, marked as not found. | 有 `{n}` 处引用。那里会保留名称，标为“没有找到”。 | Count: n = 1 / other. |
+| `del.linked` | `{n}` text links to it. The name stays there, marked as not found. / `{n}` texts link to it. The name stays there, marked as not found. | 有 `{n}` 处链接到这里。那里会保留名称，标为“没有找到”。 | Count: n = 1 / other. |
 | `del.yes` | Delete | 删除 |  |
 | `err.name` | Enter a name. | 请填写名称。 |  |
 | `err.question` | Enter a question. | 请填写问题。 |  |
@@ -709,13 +706,13 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `proj.runCheck` | Run claim check | 核查论点 | The claim check: 论点核查. Rejected: 事实核查 (fact-checking news). |
 | `proj.checkNote` | Finds the passages behind each sentence. It never rewrites your draft. | 为每句话找出依据段落，不会改写你的草稿。 |  |
 | `proj.sumSupported` | `{n}` supported | `{n}` 句有依据 |  |
-| `proj.sumPartly` | `{n}` partly | `{n}` 句部分有依据 |  |
-| `proj.sumNone` | `{n}` no evidence | `{n}` 句未找到依据 |  |
+| `proj.sumPartly` | `{n}` partly supported | `{n}` 句部分有依据 |  |
+| `proj.sumNone` | `{n}` without evidence | `{n}` 句未找到依据 |  |
 | `proj.sumOwn` | `{n}` your own | `{n}` 句是你的观点 |  |
 | `proj.needs` | Needs evidence | 需要依据 |  |
-| `proj.createQ` | Create open question | 创建待解决问题 | Leads to the snackbar Open question added (待解决问题已加入看板). |
+| `proj.createQ` | Add open question | 新建待解决问题 | Leads to the snackbar Open question added (待解决问题已加入看板). |
 | `proj.searchAll` | Search all my sources | 搜索我的全部资料 |  |
-| `proj.markOwn` | Mark as my own argument | 标为我自己的观点 | Leads to Marked as your own argument (已标为你自己的观点). |
+| `proj.markOwn` | Mark as your own argument | 标为你自己的观点 | Leads to Marked as your own argument (已标为你自己的观点). |
 | `proj.allDone` | Every sentence has evidence or is marked as your own argument. | 每句话都有依据，或已标为你自己的观点。 |  |
 | `proj.fromCheck` | from the claim check | 来自论点核查 |  |
 | `proj.resolve` | Resolve with evidence | 附上依据，标为已解决 | Leads to Resolved with evidence (已附上依据，标为已解决). |
@@ -732,7 +729,7 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | key | English | 中文 | notes |
 |---|---|---|---|
 | `work.tasks` | Tasks | 任务 | Project tab: the work to be done. Open questions, what is not known yet, stay on the Board. |
-| `work.activity` | Activity | 活跃 | Project tab: what each member produced on each day. Rejected: 活动 (an event one attends). |
+| `work.activity` | Activity | 动态 | Project tab: what each member produced on each day. Rejected: 活动 (an event one attends), 活跃 (an adjective). |
 | `work.new` | Create task | 新建任务 | Button, title of the sheet and the button that ends it: one name. |
 | `work.none` | No tasks yet. | 还没有任务。 |  |
 | `work.gone` | This task is no longer here. | 这个任务已经不在了。 |  |
@@ -742,11 +739,14 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `work.state.reviewing` | In review | 审核中 | 审核 is the review of a task; 复习 is the review of a card. |
 | `work.state.returned` | Returned | 退回修改 |  |
 | `work.state.approved` | Approved | 已通过 |  |
+| `work.mine` | Waiting for you | 等你处理 | First group of the task list: your own unfinished work, and work you can review. In it each task names its state. |
+| `work.others` | With others | 别人在做 | Third group, after To claim: tasks that wait for somebody else. |
+| `work.countMine` | `{n}` task waiting for you / `{n}` tasks waiting for you | `{n}` 个任务等你处理 | Under a project’s name in the list of projects. |
 | `work.title` | Title | 标题 |  |
-| `work.text` | What to do (optional) | 要做什么（可不填） |  |
+| `work.text` | What to do (optional) | 要做什么（选填） |  |
 | `work.assignee` | Assignee | 负责人 |  |
 | `work.nobody` | Nobody yet | 暂不指派 | The choice that leaves a new task to be claimed. |
-| `work.due` | Due date (optional) | 截止日期（可不填） |  |
+| `work.due` | Due date (optional) | 截止日期（选填） |  |
 | `work.claim` | Claim | 认领 |  |
 | `work.assign` | Assign to… | 指派给… | Opens the list of members. |
 | `work.assignTo` | Assign | 指派 | Title and button of that list. |
@@ -760,9 +760,8 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `work.reviewNote` | Comment on the work | 评语 |  |
 | `work.comment` | Comment | 留言 | Field under the timeline. |
 | `work.send` | Add comment | 发表留言 |  |
-| `work.note` | Note (optional) | 说明（可不填） |  |
+| `work.note` | Note (optional) | 说明（选填） |  |
 | `work.items` | Submitted work | 成果 |  |
-| `work.noItems` | Nothing submitted yet | 还没有提交成果 |  |
 | `work.itemGone` | No longer available | 已经不在了 | Work that was submitted and has been deleted since. |
 | `work.shares` | A card shares its text and sources, never your answers or progress. | 提交卡片只会分享内容和出处，不会分享你的回答和进度。 |  |
 | `work.edited` | Edited by a member of the group | 内容有成员改过 | Under “AI-proposed card” in a card the group sees, when the words are no longer the AI's alone. |
@@ -802,7 +801,7 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `work.range` | `{from}` to `{to}` | `{from}`至`{to}` | The weeks on the page. |
 | `work.cell` | `{who}`, `{date}`: `{n}` event / `{who}`, `{date}`: `{n}` events | `{who}`，`{date}`：`{n}` 次 | Count: n = 1 / other. Name of a day for screen readers, and the title of its list. |
 | `work.legend` | Events in one day | 一天的次数 | In front of the five squares. |
-| `work.pickDay` | Choose a day to see what was done. | 选一格，看看那天做了什么。 |  |
+| `work.latest` | Latest | 最近 | Heading of the last things done in the group, until a day is chosen. |
 | `work.nothing` | Nothing on this day. | 这天没有记录。 |  |
 | `work.did.submit` | Submitted work | 提交成果 |  |
 | `work.did.review` | Reviewed a task | 审核任务 |  |
@@ -820,7 +819,7 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `set.textSize` | text size `{n}` | 字号 `{n}` |  |
 | `set.compare` | Compare two fonts | 比较两种字体 |  |
 | `set.compareSub` | About 5 minutes; suggests a switch only on a clear difference | 约 5 分钟；只在差别明显时建议更换 |  |
-| `set.provider` | Model provider | 模型服务 | Wording from research 03 (设置 › 模型服务). |
+| `set.provider` | Model provider | 模型服务 | Wording from research 03 (设置 › 模型服务). A row in Settings and the title of its page. |
 | `set.name` | Name | 名称 |  |
 | `set.apiStyle` | API style | API 格式 | The style names Chat, Responses and Anthropic stay in English: they are API names. |
 | `set.baseUrl` | Base URL | 接口地址 |  |
@@ -828,14 +827,15 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `set.key` | API key | API 密钥 |  |
 | `set.keyNote` | Kept only while this page is open, and not saved. | 只在这一页打开时有效，不会保存。 |  |
 | `set.test` | Test connection | 测试连接 |  |
+| `set.models` | Models | 模型 | Heading of the two models on the page of the provider. |
 | `set.fast` | Fast model | 快速模型 |  |
 | `set.fastSub` | Hints, translation, term extraction | 提示、翻译、术语提取 |  |
 | `set.strong` | Strong model (optional) | 高质量模型（可选） |  |
 | `set.strongSub` | Grading teach-backs, claim checks | 批改讲解、论点核查 |  |
 | `set.notSet` | Not set | 未设置 |  |
-| `set.privacy` | Privacy | 隐私 |  |
-| `set.privacyText` | Only the passages a request needs are sent, to the provider above, with your key. Files stay on this device. Nothing is sent from a course marked “never send”. | 每次只把需要的段落发给上面的服务商，用的是你自己的密钥。文件保存在这台设备上。标为“不发送”的课程不会发送任何内容。 |  |
-| `set.neverSend` | Never send this course to a model | 不把这门课程的内容发给模型 |  |
+| `set.ai` | AI and privacy | AI 与隐私 | Section: the model provider, the courses that are never sent, and what is sent. |
+| `set.privacyText` | Only the passages a request needs are sent, to the model provider, with your key. Files stay on this device. | 每次只把需要的段落发给模型服务商，用的是你自己的密钥。文件保存在这台设备上。 |  |
+| `set.neverSend` | Never send this course | 不发送这门课程 |  |
 | `set.data` | Data | 数据 |  |
 | `set.export` | Export session records | 导出学习记录 |  |
 | `set.exportSub` | Help levels, attempts, results and state changes, as a file | 提示级别、作答、结果和状态变化，导出为文件 |  |
@@ -854,8 +854,15 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `acc.demo` | Accounts here are demo accounts. They exist only on this device: no server, no email, and nothing syncs to your other devices. | 这里的账号是演示账号，只存在这台设备上：没有服务器，不发邮件，也不会同步到你的其他设备。 | The demo notice (the exception in rule 7). In Settings, on the first page and beside both forms. |
 | `acc.lead` | Look around first, no account needed | 不用注册，先看看 | Headline of the first page on a new device, also shown after Sign out. |
 | `acc.leadText` | You start with the sample course. If you create an account later, you can take what you did with you. | 从示例课程开始。以后注册，可以把学过的内容带过去。 |  |
-| `acc.leadGuest` | You go on where the guest left off. If you create an account later, you can take what you did with you. | 接着访客期间的内容往下学。以后注册，可以把学过的内容带过去。 | Instead of acc.leadText when the guest has done something. |
+| `acc.leadGuest` | You continue where the guest left off. If you create an account later, you can take what you did with you. | 接着访客期间的内容往下学。以后注册，可以把学过的内容带过去。 | Instead of acc.leadText when the guest has done something. |
 | `acc.look` | Look around | 先看看 | The main button of the first page: go on as a guest. The owner’s words. |
+| `acc.what` | What you can do here | 在这里可以 | Heading of the three lines beside it. They say what the app is for. |
+| `acc.what1` | Mark what you don’t understand | 看不懂的，标出来 | The course, a file or an article. |
+| `acc.what1Text` | A passage you mark becomes a card to review. | 标为“没看懂”的段落会变成卡片，之后复习。 |  |
+| `acc.what2` | Explain it in your own words | 用自己的话讲一遍 |  |
+| `acc.what2Text` | The app says how much is missing and takes you back to the source, not straight to the answer. | 应用告诉你还差几个要点，先带你回原文，不直接给答案。 |  |
+| `acc.what3` | Write with your group | 和小组一起写报告 |  |
+| `acc.what3Text` | Share out the tasks, review each other’s work, and find the source behind each claim. | 分任务，互相审核，给每个论点找到出处。 |  |
 | `acc.signUp` | Create account | 注册 | One name in the link, the title and the button. The result is Account created (已注册). |
 | `acc.signUpText` | Keep what you learn apart from other people on this device. | 在这台设备上，你的学习内容和别人的分开。 |  |
 | `acc.signIn` | Sign in | 登录 |  |
@@ -866,7 +873,7 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `acc.signOutSub` | What you did stays on this device. Sign in to see it again. | 学习内容留在这台设备上，再次登录就能看到。 |  |
 | `acc.guest` | Guest | 访客 | Whoever uses the app without signing in. |
 | `acc.guestSub` | You are not signed in. What you do is kept on this device, under the guest. | 你没有登录。学习内容记在访客名下，保存在这台设备上。 |  |
-| `acc.guestGo` | Go on as a guest | 以访客身份继续 | Where accounts cannot work. |
+| `acc.guestGo` | Continue as a guest | 以访客身份继续 | Where accounts cannot work. |
 | `acc.guestStays` | What you did as a guest stays with the guest. You see it again after you sign out. | 访客期间的学习内容留在访客名下，退出登录后还能看到。 | Beside Sign in, only when the guest has done something. |
 | `acc.name` | Name | 名字 | The person’s name. set.name is the name of a service. |
 | `acc.email` | Email | 邮箱 |  |
@@ -885,7 +892,7 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `acc.forgotText` | A demo account has no password recovery: there is no server to send an email. The password itself is not stored, so nobody can look it up. You can create another account with another email, or go on as a guest. What you did in the old account stays on this device. | 演示账号不能找回密码：没有服务器，发不了邮件。这台设备也没有存下密码本身，谁都查不到。你可以换一个邮箱重新注册，或者以访客身份继续。原账号的学习内容仍留在这台设备上。 |  |
 | `acc.verify` | Verify email | 验证邮箱 |  |
 | `acc.verifyText` | A demo account sends no email, so the address cannot be verified. It is used only to sign in on this device. | 演示账号不发邮件，所以没法验证邮箱。邮箱只用来在这台设备上登录。 |  |
-| `acc.noCrypto` | Creating an account and signing in need an encrypted connection (https) or the address localhost. Without it a password cannot be protected. You can go on as a guest. | 注册和登录需要加密连接（https），或者用 localhost 打开，否则没法保护密码。你可以先以访客身份继续。 | The page was opened over plain http, where the browser has no encryption. |
+| `acc.noCrypto` | This page was not opened over a secure connection, so a password cannot be protected here. You can continue as a guest. | 这个页面不是用安全连接打开的，没法保护密码，所以不能注册或登录。你可以先以访客身份继续。 | Shown where Create account and Sign in cannot work: the page was opened over plain http, where the browser has no encryption. |
 | `acc.noStorage` | This browser blocks storage, so an account cannot be kept. You can go on as a guest, but what you do is gone when you close the page. | 这个浏览器禁用了存储，没法保存账号。你可以先以访客身份继续，但关闭页面后内容不会保留。 |  |
 | `acc.errName` | Enter a name. | 请填写名字。 |  |
 | `acc.errEmail` | Enter a full email address. | 请填写完整的邮箱地址。 |  |
@@ -995,12 +1002,13 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `snack.markedOwn` | Marked as your own argument, also in the export. | 已标为你自己的观点，导出时也会注明。 |  |
 | `snack.resolved` | Resolved with evidence: `{anchor}`. | 已附上依据，标为已解决：`{anchor}`。 |  |
 | `snack.reset` | Sample course reset. | 示例课程已重置。 |  |
-| `snack.signedUp` | Account created. | 已注册并登录。 |  |
+| `snack.signedUp` | Account created. You are signed in. | 已注册并登录。 |  |
 | `snack.signedUpTook` | Account created, with what you did as a guest. | 已注册，访客期间的内容也带过来了。 |  |
 | `snack.notTaken` | Account created. No room to move your work: the guest keeps it. | 已注册。空间不够，学习内容仍留在访客名下。 | The storage is full. |
 | `snack.signedIn` | Signed in as `{name}`. | 已登录：`{name}`。 |  |
+| `snack.unreadable` | Your saved data could not be read. It is kept as it was. | 保存的内容读不出来，已原样保留。 | After a start or a sign-in with data that this version cannot open. The sample course is shown instead. |
 | `snack.signedOut` | Signed out. What you did stays on this device. | 已退出登录，内容留在这台设备上。 |  |
-| `snack.notSignedOut` | Not signed out: your latest work could not be saved. The browser’s storage may be full. | 没有退出：最近的学习内容没能保存，可能是浏览器的存储空间满了。 | The work is only in the open page. Somebody else’s must not take its place. |
+| `snack.notSignedOut` | Not signed out: your latest work could not be saved. | 没有退出：最近的内容没能保存，存储空间可能满了。 | The work is only in the open page. Somebody else’s must not take its place. |
 | `snack.fontSet` | Reading font set to `{f}`. | 阅读字体已改为 `{f}`。 |  |
 | `snack.generalOn` | On: answers can include facts that are not in your sources. | 已开启：回答可能包含你资料里没有的内容。 |  |
 | `snack.generalOff` | Answers use only your sources. | 只根据你的资料回答。 |  |

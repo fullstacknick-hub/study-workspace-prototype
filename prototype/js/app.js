@@ -435,7 +435,9 @@
     enter(user, { take = false, page = 'today' } = {}) {
       persist();
       const moved = !take || Store.move(disk, S.user.id, user.id);
-      if (user.id !== S.user.id) { const { data } = Store.open(disk, user.id, APP_DATA); Object.assign(S, { user, data }); }
+      if (user.id !== S.user.id) { const { data, bad } = Store.open(disk, user.id, APP_DATA); Object.assign(S, { user, data, unreadable: bad }); }
+      // The guest's work is not acting as anybody: the new account starts as itself.
+      if (take && moved) S.data.actingAs = 'me';
       restart(page);
       return moved;
     },
@@ -617,7 +619,11 @@
   function onBar(ev) {
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.dev) { S.dev = b.dataset.dev; const { form, ferr, failed, rename } = S.ui; S.ui = { form, ferr, failed, rename }; render({ harness: true }); }
+    if (b.dataset.dev) {
+      // What is typed stays: also an open result with words of the student in it (its keys start with "r:").
+      const { form, ferr, failed, rename, result } = S.ui, typed = result && Object.keys(form || {}).some((k) => k.startsWith('r:') && form[k]);
+      S.dev = b.dataset.dev; S.ui = { form, ferr, failed, rename, ...(typed && { result, pane: S.ui.pane }) }; render({ harness: true });
+    }
     else if (b.dataset.theme) { S.theme = b.dataset.theme; render({ harness: true }); }
     // A language switch is a harness change: no motion, and the open snack is reworded too.
     else if (b.dataset.lang) { S.lang = b.dataset.lang; render({ harness: true }); renderSnack(); App.log('ui-language', { to: S.lang }); }
@@ -630,11 +636,11 @@
   // first page on.
   (async () => {
     const now = await Auth.repo.current(), user = now.ok ? now.user : Auth.GUEST;
-    const { data, route } = Store.open(disk, user.id, APP_DATA);
+    const { data, route, bad } = Store.open(disk, user.id, APP_DATA);
     Object.assign(S, { user, data, route: route || { name: firstStart && user.guest ? 'welcome' : 'today' } });
     applyMotion();
     render({ harness: true });
-    if (!now.ok) App.snack(now.error);
+    if (!now.ok || bad) App.snack(now.error || 'snack.unreadable');
     $('hbar').addEventListener('click', onBar);
     window.addEventListener('resize', () => { if (S.dev === 'window') render({ harness: true }); else fit(); });
     TestPanel.init(App);

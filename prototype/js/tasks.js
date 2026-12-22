@@ -77,6 +77,15 @@
     return assignee ? step(project, task, { type: 'assign', actor, at, member: assignee }) : { task };
   }
 
+  // Where a task stands for this member: 'mine' is waiting for them (their own work, or work they can review),
+  // 'open' can be claimed, 'others' is with somebody else, 'done' is approved.
+  function turn(project, task, member) {
+    const { state, assignee, reviewer } = task;
+    if (state === 'open' || state === 'approved') return state === 'open' ? 'open' : 'done';
+    if (state === 'doing' || state === 'returned') return assignee === member ? 'mine' : 'others';
+    return !refusal(project, task, state === 'submitted' ? 'startReview' : 'approve', member) && (state === 'submitted' || !reviewer || reviewer === member) ? 'mine' : 'others';
+  }
+
   // ---------- in the data ----------
   // The day is the data's, the time of day the computer's.
   const now = (data) => `${Store.today(data)} ${new Date().toTimeString().slice(0, 5)}`;
@@ -134,6 +143,15 @@
     return [...all.filter((e) => e.kind !== 'reviewDone').sort((a, b) => a.at.localeCompare(b.at)).map(({ kind, at, ref }) => ({ kind, at, ref: kind === 'card' && !open({ ref }) ? null : ref })),
       ...(n ? [{ kind: 'reviewDone', n }] : [])];
   }
+  // The last n things done in the group up to that day, the newest first, as day() shows them.
+  function latest(project, viewer, until, n) {
+    const days = [...new Set(project.activity.map((e) => e.at.slice(0, 10)))].filter((d) => d <= until).sort().reverse(), out = [];
+    for (const date of days) {
+      if (out.length >= n) break;
+      out.push(...project.members.flatMap((m) => day(project, viewer, m.id, date).map((e) => ({ ...e, member: m.id, date }))).sort((a, b) => (b.at || date).localeCompare(a.at || date)));
+    }
+    return out.slice(0, n);
+  }
   // How many events each member has on each day: counts['m2 2026-12-14'].
   function counts(project, viewer) {
     const n = {};
@@ -147,5 +165,5 @@
     return Array.from({ length: n }, (_, w) => Array.from({ length: 7 }, (__, d) => Domain.addDays(first, w * 7 + d)));
   }
 
-  window.Tasks = { STATES, RULES, OUTSIDER, current, isMember, refusal, step, create, run, add, now, find, choices, shared, output, day, counts, level, weeks };
+  window.Tasks = { STATES, RULES, OUTSIDER, current, isMember, refusal, step, create, run, add, now, find, choices, shared, turn, output, day, latest, counts, level, weeks };
 })();

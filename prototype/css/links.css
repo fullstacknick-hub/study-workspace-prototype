@@ -24,13 +24,13 @@
 .lks { margin-top: var(--s6); border-top: 2px solid var(--on-surface); }
 .icols { padding-bottom: var(--s5); }
 @container listing (min-width: 620px) {
-  .icols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
-  .icols > :first-child { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
+  .icols:has(> .lks) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+  .icols > :first-child:not(:last-child) { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
   .icols > .lks { margin-top: 0; border-top: 0; padding-left: var(--pane-pad); }
   .icols > .lks > :first-child .sect { padding-top: 0; }
-  .withside + .lks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .withside + .lks > :first-child { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
-  .withside + .lks > :last-child { padding-left: var(--pane-pad); }
+  .withside + .lks:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .withside + .lks > :first-child:not(:last-child) { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
+  .withside + .lks > :nth-child(2) { padding-left: var(--pane-pad); }
 }
 @container listing (min-width: 1000px) { .icols { grid-template-columns: minmax(0, 1fr) 420px; } }
 
@@ -38,6 +38,8 @@
 .rename { max-width: 640px; padding-bottom: var(--s4); }
 .rename > p { margin-top: var(--s3); }
 .form .away { margin-left: auto; }
+/* The way out of a long form stays in view. */
+.exits.stick { position: sticky; bottom: calc(-1 * var(--s8)); z-index: 1; margin-bottom: calc(-1 * var(--s5)); padding: var(--s3) 0; border-top: var(--hairline) solid var(--on-surface); background: var(--surface); }
 /* A note in Library: three lines of it are enough to know it by. */
 .crd .def { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .listing > [role="tabpanel"] > .exits:first-child { margin: var(--s2) 0 var(--s4); }

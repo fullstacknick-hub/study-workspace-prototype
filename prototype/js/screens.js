@@ -169,20 +169,20 @@
   const nav = (cls = '') => `<nav class="nav ${cls}" aria-label="${t('nav.main')}">${DEST.map((d) => `<button data-act="nav" data-to="${d.id}"${destOf(S.route) === d.id ? ' aria-current="page"' : ''}>${t(d.label)}</button>`).join('')}</nav>`;
   // The masthead: the page's name, the date or a count beside it, Add and Settings, and from
   // medium widths on the sections. tag: 'p' over a page that has a title of its own.
-  function masthead(name, line = '', tag = 'h1') {
+  // more: a word of the page itself, beside Add and before Settings.
+  function masthead(name, line = '', tag = 'h1', more = '') {
     return `<header class="mast"><div class="who"><${tag} class="name" tabindex="-1">${name}</${tag}>${line ? `<p class="line">${line}</p>` : ''}</div>
-      <div class="side"><div class="ear"><button class="word" data-act="capture">${t('nav.capture')}</button><button class="word" data-act="go" data-to="settings">${t('nav.settings')}</button></div>${compact() ? '' : nav()}</div></header>`;
+      <div class="side"><div class="ear"><button class="word" data-act="capture">${t('nav.capture')}</button>${more}<button class="word" data-act="go" data-to="settings">${t('nav.settings')}</button></div>${compact() ? '' : nav()}</div></header>`;
   }
   // A section's own page. On phones the masthead scrolls away with the page.
   const page = (key, head, body) => (compact() ? `<div class="scroll" data-keep-scroll="${key}">${head}${body}</div>` : `${head}<div class="scroll" data-keep-scroll="${key}">${body}</div>`);
-  // nav:false = a page without the sections (reader, review session, settings pages).
-  function shell(inner, { nav: sections = true } = {}) {
-    if (!sections) return `<div class="main">${inner}</div>`;
-    if (compact()) return `<div class="main">${inner}</div>${nav('navbar')}`;
-    // Below a section (an answer, Progress, a project) the masthead keeps naming the section.
-    const sec = DEST.find((d) => d.id === destOf(S.route));
-    return `<div class="main">${sec && sec.id !== S.route.name ? masthead(t(sec.label), '', 'p') : ''}${inner}</div>`;
-  }
+  // The sections stand on every page but those that take the whole window (bare: the reader, a review,
+  // Settings; 'phone': only there): in the masthead or, on phones, at the bottom.
+  const hasNav = () => { const { bare } = ROUTES[S.route.name] || {}; return bare !== true && !(bare && compact()); };
+  const shell = (inner) => `<div class="main">${inner}</div>${compact() && hasNav() ? nav('navbar') : ''}`;
+  // The first line of a page below a section. Like the running head of an inner page of a newspaper, on
+  // tablets it carries the sections, so the masthead stays on the front pages.
+  const bar = (inner) => `<div class="bar-top">${inner}${!compact() && hasNav() && destOf(S.route) ? nav('running') : ''}</div>`;
   // Back names the section it returns to; from deeper pages it is just "Back".
   // With no page before it (after a reload), Back goes to the page it was opened from (back), to the page over it (up), or to its section.
   const backTo = () => { const { up } = ROUTES[S.route.name] || {}; return S.history[S.history.length - 1] || (S.route.task || S.route).back || (up ? up(S.route) : { name: destOf(S.route) || 'today' }); };
@@ -196,7 +196,7 @@
   // The title takes focus (tabindex -1) when a step leaves nothing better to focus (app.js).
   function topbar({ title, actions = '', sub = '', inline = false }) {
     const head = `<div class="ttl"><h1 class="title" tabindex="-1">${en(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}</div>`;
-    return `<header class="phead${inline ? ' inline' : ''}"><div class="bar-top">${backBtn()}${inline ? head : ''}${actions}</div>${inline ? '' : head}</header>`;
+    return `<header class="phead${inline ? ' inline' : ''}">${bar(backBtn() + (inline ? head : '') + actions)}${inline ? '' : head}</header>`;
   }
 
   const closeBtn = () => `<button class="word back" data-act="close-pane">${UI.CROSS}${t('common.close')}</button>`;
@@ -344,15 +344,15 @@
         ${ic('search')}<input class="q" id="lib-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="${t('lib.search')}" data-input="lib-q" placeholder="${t('lib.search')}" value="${esc(S.ui.q ?? S.route.q ?? '')}">
         <button class="btn text" data-act="ask" type="button">${t('lib.ask')}</button></form>`;
     const courses = [['', t('ask.allCourses')], ...S.data.courses.map((c) => [c.id, esc(courseShort(c.id))])];
-    const end = tab === 'sources' ? `<div class="sort"><span>${t('lib.sort')}</span>${choice(t('lib.sort'), 'lib-sort', [['course', t('lib.byCourse')], ['recent', t('lib.byRecent')]], S.route.sort || 'course')}</div>`
+    const end = tab === 'sources' ? choice(t('lib.sort'), 'lib-sort', [['course', t('lib.byCourse')], ['recent', t('lib.byRecent')]], S.route.sort || 'course')
       : tab === 'cards' ? `<div class="states">${choice(t('lib.filter'), 'lib-filter', [['', t('lib.all')], ...Domain.STATES.map((k) => [k, stateLabel(k)])], S.route.filter || '')}<button class="btn text" data-act="go" data-to="progress">${t('nav.progress')}</button></div>` : '';
-    return `<div class="listing"><div class="tools">${search}<div class="tabrow">${tabBar(Object.entries(LIB).map(([id, l]) => [id, t(l.label)]), tab, 'lib-tab', t('nav.library'))}<button class="btn text" data-act="graph">${t('graph.title')}</button></div>
+    return `<div class="listing"><div class="tools">${search}<div class="tabrow">${tabBar(Object.entries(LIB).map(([id, l]) => [id, t(l.label)]), tab, 'lib-tab', t('nav.library'))}</div>
         <div class="picks">${choice(t('lib.course'), 'lib-course', courses, S.route.course || '')}${end}</div></div>
       <div role="tabpanel">${listing(tab, items)}</div></div>`;
   }
   function library() {
     const tab = S.route.tab || 'sources', items = LIB[tab].items();
-    const head = masthead(t('nav.library'), t(LIB[tab].count, { n: items.length })), list = libraryList(tab, items);
+    const head = masthead(t('nav.library'), '', 'h1', `<button class="word" data-act="graph">${t('graph.title')}</button>`), list = libraryList(tab, items);
     const s = tab === 'sources' && SRC(S.route.sourceId), g = tab === 'glossary' && TERM(S.route.termId), x = wide() && LinkPages.beside(S.route);
     if (wide() && s) return beside(head, 'lib:' + tab, list, `[data-src="${s.id}"]`, sourceDetail(s));
     if (x) return beside(head, 'lib:' + tab, list, x.home, x.html);
@@ -368,10 +368,9 @@
     const cards = S.data.cards.filter(from), terms = S.data.glossary.filter(from), outline = s.outline || [], notes = S.data.notes.filter((n) => (P(n.passageId) || {}).sourceId === s.id);
     return `${facts([courseName(COURSE(s.courseId)), srcDetail(s), sizeText(s), t('lib.imported', { date: fmtDate(s.imported) }), progress(s)])}
       <div class="exits"><button class="btn filled" data-act="open-source" data-src="${s.id}">${t('common.open')}</button>${more}</div>
-      <div class="withside"><div><h3 class="sect">${t('lib.cards')}<span>${t('lib.countCards', { n: cards.length })}</span></h3>
-          ${cards.length ? `<ul>${cards.map((c) => cardRow(c, [])).join('')}</ul>` : `<p>${t('empty.noCardsSource')}</p>`}${notes.length ? `<h3 class="sect">${t('graph.notes')}<span>${t('lib.countNotes', { n: notes.length })}</span></h3><ul>${notes.map((n) => LinkPages.noteRow(n)).join('')}</ul>` : ''}</div>
-        <aside>${outline.length ? `<h3 class="sect">${t('lib.contents')}</h3><ul>${outline.map((o) => `<li><button class="row toc" data-act="open-source" data-src="${s.id}" data-page="${o.page}"><span>${words(en(o.title))}</span><span>${t(s.type === 'slides' ? 'reader.slide' : 'reader.page', { n: o.page })}</span></button></li>`).join('')}</ul>` : ''}
-          ${terms.length ? `<h3 class="sect">${t('lib.glossary')}</h3><ul>${terms.map((g) => `<li><button class="row toc" data-act="open-link" data-ref="g:${g.id}"><b>${en(g.term)}</b><span lang="zh">${esc(g.translation)}</span></button></li>`).join('')}</ul>` : ''}</aside></div>`;
+      <div class="withside"><div>${cards.length ? `<h3 class="sect">${t('lib.cards')}<span>${t('lib.countCards', { n: cards.length })}</span></h3><ul>${cards.map((c) => cardRow(c, [])).join('')}</ul>` : `<p>${t('empty.noCardsSource')}</p>`}${notes.length ? `<h3 class="sect">${t('graph.notes')}<span>${t('lib.countNotes', { n: notes.length })}</span></h3><ul>${notes.map((n) => LinkPages.noteRow(n)).join('')}</ul>` : ''}</div>
+        ${outline.length || terms.length ? `<aside>${outline.length ? `<h3 class="sect">${t('lib.contents')}</h3><ul>${outline.map((o) => `<li><button class="row toc" data-act="open-source" data-src="${s.id}" data-page="${o.page}"><span>${words(en(o.title))}</span><span>${t(s.type === 'slides' ? 'reader.slide' : 'reader.page', { n: o.page })}</span></button></li>`).join('')}</ul>` : ''}
+          ${terms.length ? `<h3 class="sect">${t('lib.glossary')}</h3><ul>${terms.map((g) => `<li><button class="row toc" data-act="open-link" data-ref="g:${g.id}"><b>${en(g.term)}</b><span lang="zh">${esc(g.translation)}</span></button></li>`).join('')}</ul>` : ''}</aside>` : ''}</div>`;
   }
 
   // =====================================================================
@@ -501,7 +500,7 @@
     const range = !pages.length || article ? '' : pages.length === 1 ? t(slides ? 'reader.rangeS' : 'reader.rangeP', { a: pages[0] })
       : t(slides ? 'reader.rangeSS' : 'reader.rangePP', { a: pages[0], b: pages[pages.length - 1] });
     // The whole screen is the page the student chose: its bars and the pane beside it too.
-    const onPage = (inner) => shell(`<div class="readpage ${cls}" style="${esc(style)}">${topbar({ title: article ? ReadingList.publisher(s) : s.title, sub: range, inline: true })}${inner}</div>`, { nav: false });
+    const onPage = (inner) => shell(`<div class="readpage ${cls}" style="${esc(style)}">${topbar({ title: article ? ReadingList.publisher(s) : s.title, sub: range, inline: true })}${inner}</div>`);
     if (S.route.task) return onPage(ReturnSource.page(col));
     // No page actions on a source without text: nothing to view, ask about or resize. The bar
     // keeps its scrolled-away state across renders (S.ui.rbAway, after()).
@@ -699,7 +698,7 @@
         <aside><h2 class="sect">${t('ask.scope')}</h2>
         ${choice(t('ask.scope'), 'scope', [['course', t('ask.thisCourse')], ['all', t('ask.allCourses')]], S.ui.scope || 'course')}
         <label class="setrow"><span class="body"><span class="t-bl">${t('ask.general')}</span><span>${t('ask.generalOff')}</span></span>
-          <input type="checkbox" class="sw" data-change="general" ${general ? 'checked' : ''}></label></aside></div></div></div>`, { nav: !compact() });
+          <input type="checkbox" class="sw" data-change="general" ${general ? 'checked' : ''}></label></aside></div></div></div>`);
   }
   function progressScreen() {
     const by = S.data.courses.map((c) => ({ c, cards: S.data.cards.filter((x) => x.courseId === c.id) })).filter((x) => x.cards.length);
@@ -711,7 +710,7 @@
       const since = ((c.history || []).filter((h) => h.to === 'confused').slice(-1)[0] || {}).date || TODAY();
       return { c, days: Math.max(0, Domain.daysBetween(since, TODAY())) };
     });
-    const bars = (cards) => { const n = Domain.stateCounts(cards); return `<div class="bars">${Domain.STATES.map((k) => `<div class="bar"><span class="ms">${ic(UI.MASTERY[k].icon)}${stateLabel(k)}</span><span class="lp"><i style="width:${(n[k] / cards.length) * 100}%"></i></span><span class="n">${n[k]}</span></div>`).join('')}</div>`; };
+    const bars = (cards) => { const n = Domain.stateCounts(cards); return `<div class="bars">${Domain.STATES.filter((k) => n[k]).map((k) => `<button class="bar" data-act="cards-of" data-course="${esc(cards[0].courseId)}" data-v="${k}"><span class="ms">${ic(UI.MASTERY[k].icon)}${stateLabel(k)}</span><span class="lp" aria-hidden="true"><i style="width:${(n[k] / cards.length) * 100}%"></i></span><span class="n">${n[k]}</span></button>`).join('')}</div>`; };
     return shell(`${topbar({ title: t('nav.progress') })}<div class="scroll" data-keep-scroll="progress"><div class="listing">
       ${confused.length ? group(t('prog.still'), t('lib.countCards', { n: confused.length }), `<ul>${confused.map(({ c, days }) => cardRow(c, [days === 0 ? t('prog.markedToday') : t('prog.markedAgo', { n: days })])).join('')}</ul>`) : ''}
       ${by.map(({ c, cards }) => group(courseName(c), t('lib.countCards', { n: cards.length }), bars(cards))).join('')}
@@ -745,7 +744,7 @@
     const tail = cut < 0 ? '' : draftText(cl.text.slice(cut), cites);
     return `<span class="claim st-${cl.status}"><span class="nowrap">${mark}${head}</span>${tail}</span>`;
   };
-  const projectFacts = (p) => facts([esc(COURSE(p.courseId).code), t('proj.due', { date: fmtDate(p.due) }), t('proj.countOpen', { n: p.questions.filter((q) => q.status !== 'resolved').length })]);
+  const projectFacts = (p) => facts([esc(COURSE(p.courseId).code), t('proj.due', { date: fmtDate(p.due) }), ProjectWork.waiting(p), t('proj.countOpen', { n: p.questions.filter((q) => q.status !== 'resolved').length })]);
   const inside = (p) => Tasks.isMember(p, Tasks.current(S.data)); // people outside the group see the name only
   function projectsList() {
     return `${ProjectWork.acting()}<ul class="projects">${S.data.projects.map((p) => `<li><button class="row" data-act="open-project" data-project="${p.id}"${current('projectId', p.id)}><span class="head">${words(en(projectName(p)))}</span>${inside(p) ? projectFacts(p) : facts([t('work.closed')])}</button></li>`).join('')}</ul>`;
@@ -767,7 +766,7 @@
   }
   function projectBody(p) {
     if (!inside(p)) return ProjectWork.closed();
-    const tab = S.route.tab || (compact() ? 'board' : 'draft');
+    const tab = S.route.tab || 'tasks';
     let c = '';
     if (ProjectWork.tabs[tab]) c = ProjectWork.tabs[tab](p); // tasks, activity
     else if (tab === 'draft') {
@@ -804,7 +803,7 @@
       c = `<ul>${p.members.map((m) => `<li class="row"><span class="head">${en(ProjectWork.name(p, m.id))}</span>${facts([m.id === Tasks.current(S.data) ? t('proj.sharingOff') : t('proj.notShared')])}</li>`).join('')}</ul>
         <p class="after">${t('proj.whoCan')}</p>`;
     }
-    return `${tabBar([['draft', t('proj.draft')], ['tasks', t('work.tasks')], ['board', t('proj.board')], ['activity', t('work.activity')], ['members', t('proj.members')]], tab, 'proj-tab', t('proj.tabs'))}<div class="scroll" data-keep-scroll="proj:${p.id}:${tab}"><div class="listing projbody">${c}</div></div>`;
+    return `${tabBar([['tasks', t('work.tasks')], ['draft', t('proj.draft')], ['board', t('proj.board')], ['activity', t('work.activity')], ['members', t('proj.members')]], tab, 'proj-tab', t('proj.tabs'))}<div class="scroll" data-keep-scroll="proj:${p.id}:${tab}"><div class="listing projbody">${c}</div></div>`;
   }
 
   // =====================================================================
@@ -813,28 +812,33 @@
   const defaultUrl = (style) => `https://opencode.ai/inference/go/${style === 'anthropic' ? 'anthropic' : 'openai'}/v1`;
   const provider = () => Object.assign({ name: 'OpenCode Go', style: 'openai-chat', url: '', headers: 'x-opencode-session: (new id per conversation)' }, S.data.provider);
   const setProvider = (values) => { S.data.provider = Object.assign(provider(), values); };
+  const setGo = (act, name, sub, attrs = '', end = '') => `<button class="setrow" data-act="${act}" ${attrs}><span class="body"><span class="t-bl">${name}</span><span>${sub}</span></span>${end}</button>`;
+  const API = [['openai-chat', 'Chat', 'OpenAI Chat Completions'], ['openai-resp', 'Responses', 'OpenAI Responses API'], ['anthropic', 'Anthropic', 'Anthropic Messages API']];
   function settingsScreen() {
-    // Provider settings are kept (S.data.provider) as they are typed; the key is not stored
-    // by the prototype. The base URL follows the API style until the student edits it.
     const pv = provider();
-    const style = pv.style;
-    const go = (act, name, sub, attrs = '', end = '') => `<button class="setrow" data-act="${act}" ${attrs}><span class="body"><span class="t-bl">${name}</span><span>${sub}</span></span>${end}</button>`;
-    const styles = [['openai-chat', 'Chat', 'OpenAI Chat Completions'], ['openai-resp', 'Responses', 'OpenAI Responses API'], ['anthropic', 'Anthropic', 'Anthropic Messages API']];
     return shell(`${topbar({ title: t('set.title') })}<div class="scroll" data-keep-scroll="settings"><div class="listing">
       ${Account.settings()}
-      ${group(t('set.reading'), '', go('reading-settings', t('set.pageFonts'), [en(S.reading.fontLatin), en(S.reading.fontCjk), t('set.textSize', { n: S.reading.size })].join(SEP))
-        + go('go', t('set.compare'), t('set.compareSub'), 'data-to="fonttest"'))}
-      ${group(t('set.provider'), '', `<div class="form">
+      ${group(t('set.reading'), '', setGo('reading-settings', t('set.pageFonts'), [en(S.reading.fontLatin), en(S.reading.fontCjk), t('set.textSize', { n: S.reading.size })].join(SEP))
+        + setGo('go', t('set.compare'), t('set.compareSub'), 'data-to="fonttest"'))}
+      ${group(t('set.ai'), '', setGo('go', t('set.provider'), [en(pv.name), en(API.find(([k]) => k === pv.style)[1])].join(SEP), 'data-to="provider"')
+        + S.data.courses.map((c) => `<label class="setrow"><span class="body"><span class="t-bl">${courseName(c)}</span><span>${t('set.neverSend')}</span></span><input type="checkbox" class="sw" data-change="never-send" data-course="${c.id}" ${c.neverSend ? 'checked' : ''}></label>`).join('')
+        + `<p class="settext">${t('set.privacyText')}</p>`)}
+      ${group(t('set.data'), '', setGo('export-sessions', t('set.export'), t('set.exportSub')) + setGo('reset', t('set.reset'), t('set.resetSub')))}
+      </div></div>`);
+  }
+  // The service that answers. Its settings are kept (S.data.provider) as they are typed; the key is not
+  // stored by the prototype. The base URL follows the API style until the student edits it.
+  function providerScreen() {
+    const pv = provider(), style = pv.style;
+    return shell(`${topbar({ title: t('set.provider') })}<div class="scroll" data-keep-scroll="provider"><div class="listing"><div class="form">
         <div class="tf"><label for="pn">${t('set.name')}</label><input id="pn" data-input="prov" data-k="name" value="${esc(pv.name)}"></div>
-        <div class="fieldgroup"><span class="fieldlabel" id="api-l">${t('set.apiStyle')}</span><div class="cg" role="group" aria-labelledby="api-l">${styles.map(([k, l, title]) => cbtn(style === k, `data-act="api-style" data-v="${k}" title="${title}"`, l)).join('')}</div></div>
+        <div class="fieldgroup"><span class="fieldlabel" id="api-l">${t('set.apiStyle')}</span><div class="cg" role="group" aria-labelledby="api-l">${API.map(([k, l, title]) => cbtn(style === k, `data-act="api-style" data-v="${k}" title="${title}"`, l)).join('')}</div></div>
         <div class="tf"><label for="pu">${t('set.baseUrl')}</label><textarea id="pu" class="grow1" rows="1" inputmode="url" autocapitalize="off" spellcheck="false" data-input="prov" data-k="url">${esc(pv.url || defaultUrl(style))}</textarea></div>
         <div class="tf"><label for="ph">${t('set.headers')}</label><textarea id="ph" class="grow1" rows="1" autocapitalize="off" spellcheck="false" data-input="prov" data-k="headers">${esc(pv.headers)}</textarea></div>
         <div class="tf"><label for="pk">${t('set.key')}</label><input id="pk" type="password" data-input="form" data-k="set:pk" value="${esc(F('set:pk'))}" autocomplete="off" aria-describedby="pk-sup"><div class="support" id="pk-sup">${t('set.keyNote')}</div></div>
-        <div class="exits"><button class="btn outlined" data-act="snack" data-msg="snack.testConn">${t('set.test')}</button></div></div>`
-        + ['fast', 'strong'].map((k) => go('snack', t('set.' + k), t(`set.${k}Sub`), 'data-msg="snack.models"', `<span>${t('set.notSet')}</span>`)).join(''))}
-      ${group(t('set.privacy'), '', `<p class="settext">${t('set.privacyText')}</p>${S.data.courses.map((c) => `<label class="setrow"><span class="body"><span class="t-bl">${courseName(c)}</span><span>${t('set.neverSend')}</span></span><input type="checkbox" class="sw" data-change="never-send" data-course="${c.id}" ${c.neverSend ? 'checked' : ''}></label>`).join('')}`)}
-      ${group(t('set.data'), '', go('export-sessions', t('set.export'), t('set.exportSub')) + go('reset', t('set.reset'), t('set.resetSub')))}
-      </div></div>`, { nav: false });
+        <div class="exits"><button class="btn outlined" data-act="snack" data-msg="snack.testConn">${t('set.test')}</button></div></div>
+      ${group(t('set.models'), '', ['fast', 'strong'].map((k) => setGo('snack', t('set.' + k), t(`set.${k}Sub`), 'data-msg="snack.models"', `<span>${t('set.notSet')}</span>`)).join(''))}
+      </div></div>`);
   }
 
   // "Compare two fonts" (research 02, item 3): one font against another, 4 pairs in the
@@ -904,7 +908,7 @@
         <p>${t('ft.summary', { f: esc(B), n: r.wins })}</p>
         <div class="exits">${r.suggest ? `<button class="btn filled" data-act="ft-use" data-f="${esc(B)}">${t('ft.use', { f: esc(B) })}</button><button class="btn text" data-act="back">${t('ft.keep', { f: esc(A) })}</button>` : `<button class="btn filled" data-act="back">${t('ft.keep', { f: esc(winner) })}</button>`}</div>`;
     }
-    return shell(`${topbar({ title: t('set.compare') })}<div class="scroll"><div class="block"><div class="fonttest">${body}</div></div></div>`, { nav: false });
+    return shell(`${topbar({ title: t('set.compare') })}<div class="scroll"><div class="block"><div class="fonttest">${body}</div></div></div>`);
   }
 
   // =====================================================================
@@ -915,13 +919,14 @@
   const ROUTES = {
     today: { view: today, dest: 'today' },
     library: { view: library, dest: 'library' },
-    reader: { view: reader, dest: 'library' },
-    ask: { view: askScreen, dest: 'library' },
+    reader: { view: reader, dest: 'library', bare: true },
+    ask: { view: askScreen, dest: 'library', bare: 'phone' },
     progress: { view: progressScreen, dest: 'library' },
     projects: { view: projects, dest: 'projects' },
     project: { view: projectScreen, dest: 'projects' },
-    settings: { view: settingsScreen },
-    fonttest: { view: fontTest },
+    settings: { view: settingsScreen, bare: true },
+    provider: { view: providerScreen, bare: true, up: () => ({ name: 'settings' }) },
+    fonttest: { view: fontTest, bare: true, up: () => ({ name: 'settings' }) },
   };
 
   function render(state) {
@@ -1386,6 +1391,8 @@
     'lib-tab'(el) { S.route = Object.assign({}, S.route, { tab: el.dataset.tab, sourceId: undefined, termId: undefined, cardId: undefined, noteId: undefined }); App.render(); },
     'lib-course'(el) { S.route = Object.assign({}, S.route, { course: el.dataset.v }); App.render(); },
     'lib-sort'(el) { S.route = Object.assign({}, S.route, { sort: el.dataset.v }); App.render(); },
+    // From a number in Progress to the cards it counts: a front page, so nothing is before it.
+    'cards-of'(el) { S.history = []; S.route = { name: 'library', tab: 'cards', filter: el.dataset.v, course: el.dataset.course }; S.ui = {}; App.focusAfter('.states .on'); App.render({ nav: 'back' }); },
     'lib-filter'(el) { S.route = Object.assign({}, S.route, { filter: el.dataset.v }); App.render(); },
     'gloss-open'(el) { S.ui.glossOpen = S.ui.glossOpen === el.dataset.g ? null : el.dataset.g; App.render(); },
     'gloss-lock'(el) { const g = TERM(el.dataset.g); g.locked = !g.locked; App.render(); App.snack(g.locked ? 'snack.termLocked' : 'snack.termUnlocked', { t: quote(g.translation) }); },
@@ -1676,7 +1683,7 @@
   // ---------- for other files ----------
   // A new file draws with Screens.kit and brings in its parts with one call after this script:
   //   Screens.add({
-  //     routes: { name: { view: () => html, dest: 'library', up: (route) => route } }, // up: where Back goes without a history; optional
+  //     routes: { name: { view: () => html, dest: 'library', up: (route) => route, bare: true } }, // up: where Back goes without a history; bare: no sections; both optional
   //     sheets: { kind: { view: (r) => html, label: 'some.key', modal: true } }, // shown by openResult({ kind })
   //     act: { 'data-act name'(el) {} }, input: {}, change: {},
   //     after(route, root) {}, // after every render
@@ -1695,7 +1702,7 @@
     // the day, the records, the window
     TODAY, P, SRC, CARD, TERM, COURSE, updateCard, compact, medium, wide,
     // pages and their parts
-    shell, page, masthead, topbar, shortName, beside, inPane, group, facts, tabBar, choice, cbtn, optMark, backBtn, closeBtn,
+    shell, page, bar, masthead, topbar, shortName, beside, inPane, group, facts, tabBar, choice, cbtn, optMark, backBtn, closeBtn,
     // words, sources and lists
     en, enAttr, langOf, textOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, termHead, termMore, sourceAbout, whyText, rsAttrs,
     // fields that keep their value and show their error in place: data-input="form" data-k="key"

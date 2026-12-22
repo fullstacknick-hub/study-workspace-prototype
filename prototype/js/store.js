@@ -117,8 +117,11 @@
   const KEY = 'studyproto.v6', GUEST = 'guest';
   const keyOf = (id) => `${KEY}.${id}`;
   function open(from, id, shipped) {
-    const { data, route } = from.read(keyOf(id)) || (id === GUEST && from.read(KEY)) || {};
-    return { data: data ? migrate(data, shipped) : fresh(shipped), route };
+    // Data that this version cannot open is set aside like damaged text: the app starts, and nothing is lost.
+    let bad = false;
+    const opens = ({ data }) => { try { if (data) migrate(clone(data), shipped); return true; } catch { bad = true; return false; } };
+    const { data, route } = from.read(keyOf(id), opens) || (id === GUEST && from.read(KEY, opens)) || {};
+    return { data: data ? migrate(data, shipped) : fresh(shipped), route, bad };
   }
   const save = (to, id, { data, route }) => to.write(keyOf(id), { data, route });
   // Until the guest has a key of their own, KEY can hold the only copy of their data: it stays there.

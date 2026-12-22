@@ -160,7 +160,8 @@
   }
 
   // ---------- the pages ----------
-  // Each returns the page's headline, its body, its quiet action and its main button.
+  // Each returns the page's headline, its body, its quiet action and its main button; ai: the model judged,
+  // so its label stands under the headline.
   const PAGES = {
     ask(card, r, mode) {
       const left = (mode === 'check' ? '' : quiet('rv-hint', t('help.hint'), `data-card="${card.id}"`)) + forgot(card);
@@ -175,17 +176,18 @@
       const title = miss ? missed(miss) : g.missing.length ? t('rv.score', { n: g.covered.length, total }) : t('rv.all');
       const body = `${miss ? ReturnSource.offer(card, miss.sources) : ''}${own ? marked(r.text, g) : ''}${own && g.contradictions.length ? `<p class="rvn">${t('src.wavy')}</p>` : ''}
         ${miss ? points(card, r, miss, (pid) => ReturnSource.chip(card, miss.sources, pid)) : points(card, optional, { missing: g.missing, contradictions: [] }, (pid) => chip(Domain.sourceOrder(g).indexOf(pid) + 1, pid))}
-        ${note ? `<p class="rvn">${note}</p>` : ''}<div class="rvai">${aiTag('role.check', false, card.anchors)}</div>`;
-      return { title, body, left: r.passed || r.more || r.twice ? '' : retry, right: r.more ? main('rv-follow', t('rv.follow'), `data-card="${card.id}"`) : onward(card, pos) };
+        ${note ? `<p class="rvn">${note}</p>` : ''}`;
+      return { title, body, ai: true, left: r.passed || r.more || r.twice ? '' : retry, right: r.more ? main('rv-follow', t('rv.follow'), `data-card="${card.id}"`) : onward(card, pos) };
     },
     follow(card, r) {
-      return { title: loc(K.followUpFor(card).q), body: `${r.helped ? `<p class="rvn">${t('rv.helped')}</p>` : ''}${field(card, 'fu', r.fu)}`, left: forgot(card), right: main('rv-answer', t('rv.submit'), `data-card="${card.id}" id="rv-go" ${enough(r.fu) ? '' : 'disabled'}`) };
+      const fu = K.followUpFor(card);
+      return { title: fu ? loc(fu.q) : promptOf(askedOf(card, r)), body: `${r.helped ? `<p class="rvn">${t('rv.helped')}</p>` : ''}${field(card, 'fu', r.fu)}`, left: forgot(card), right: main('rv-answer', t('rv.submit'), `data-card="${card.id}" id="rv-go" ${enough(r.fu) ? '' : 'disabled'}`) };
     },
     done(card, r, mode, pos) {
       const miss = missOf(card), own = r.fu ? `<p class="rvtext"${K.enAttr(r.fu)}>${esc(r.fu)}</p>` : '';
       return r.passed
-        ? { title: t('rv.passed'), body: `<p class="rvn">${t('rv.nextCheck', { date: fmtDate(card.due) })}</p>`, left: '', right: onward(card, pos) }
-        : { title: miss ? t('rv.almost') : t('src.answered'), body: `${miss ? ReturnSource.offer(card, miss.sources) : ''}${own}<p class="rvn">${miss ? t('tb.fuMiss') : practiceNote(card, r)}</p><div class="rvai">${aiTag('role.check', false, card.anchors)}</div>`, left: quiet('rv-again', t('rv.again'), `data-card="${card.id}"`), right: onward(card, pos) };
+        ? { title: t('rv.passed'), ai: true, body: `<p class="rvn">${t('rv.nextCheck', { date: fmtDate(card.due) })}</p>${r.text ? (r.result ? marked(r.text, r.result) : `<p class="rvtext"${K.enAttr(r.text)}>${esc(r.text)}</p>`) : ''}${own}`, left: '', right: onward(card, pos) }
+        : { title: miss ? t('rv.almost') : t('src.answered'), body: `${miss ? ReturnSource.offer(card, miss.sources) : ''}${own}<p class="rvn">${miss ? t('tb.fuMiss') : practiceNote(card, r)}</p>`, ai: true, left: quiet('rv-again', t('rv.again'), `data-card="${card.id}"`), right: onward(card, pos) };
     },
   };
 
@@ -203,13 +205,13 @@
     const leave = pane ? K.closeBtn() : K.backBtn();
     return `<div class="rv ${a.cls}" style="${a.style}">
       <header class="bar-top">${leave}<button class="word" data-act="rv-about" data-card="${card.id}" aria-haspopup="dialog">${t('rv.about')}</button></header>
-      <div class="scroll" data-keep-scroll="rv:${card.id}:${r.page}"><div class="rvcol">${name}<h1 class="rvh" id="rv-h" tabindex="-1">${words(p.title)}</h1><p class="facts">${mastery(card.state, 'rvst:' + card.id)}<span>${esc(K.courseShort(card.courseId))}</span></p>${p.body}</div></div>
+      <div class="scroll" data-keep-scroll="rv:${card.id}:${r.page}"><div class="rvcol">${name}<h1 class="rvh" id="rv-h" tabindex="-1">${words(p.title)}</h1><p class="facts">${mastery(card.state, 'rvst:' + card.id)}<span>${esc(K.courseShort(card.courseId))}</span>${p.ai ? aiTag('role.check', false, card.anchors) : ''}</p>${p.body}</div></div>
       <footer class="rvfoot"><span class="l">${p.left}</span><span class="c">${pos.i >= 0 ? `<span aria-label="${t('card.review', { i: pos.i + 1, total: pos.total })}">${pos.i + 1}/${pos.total}</span>` : ''}</span><span class="r">${p.right}</span></footer>
     </div>`;
   }
   function screen() {
     const card = CARD(st().route.cardId);
-    return K.shell(card ? view(card) : K.topbar({ title: t('card.title') }), { nav: false });
+    return K.shell(card ? view(card) : K.topbar({ title: t('card.title') }));
   }
 
   // ---------- sheets ----------
@@ -395,7 +397,7 @@
   function fill() { const e = example(), card = onPage(); if (e) { rec(card.id)[e.key] = e.text; App.render({ harness: true }); } }
 
   Screens.add({
-    routes: { card: { view: screen, dest: (r) => r.from || 'today' } },
+    routes: { card: { view: screen, dest: (r) => r.from || 'today', bare: true } },
     sheets: {
       hint: { view: SHEETS.hint, label: 'help.hint', modal: true },
       passage: { view: SHEETS.passage, label: 'common.source', modal: true, tall: true, long: true },
@@ -405,5 +407,5 @@
     act, input,
   });
   window.Review = { view, enter, example, fill, missOf, missed, points, reopen, helped, closed, marked, hasText,
-    questionOf: (card, r) => (r.page === 'done' ? loc(K.followUpFor(card).q) : promptOf(askedOf(card, r))) };
+    questionOf: (card, r) => (r.page === 'done' && K.followUpFor(card) ? loc(K.followUpFor(card).q) : promptOf(askedOf(card, r))) };
 })();

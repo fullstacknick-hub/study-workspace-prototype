@@ -28,27 +28,22 @@
   const dateOf = (a) => (a.date.slice(0, 4) === ARTICLES.captured.slice(0, 4) ? I18n.date(a.date) : I18n.dateYear(a.date));
   const shortOf = (id) => esc(K.courseShort(id));
   const because = (r) => (r.courseId ? t('art.because', { course: shortOf(r.courseId) }) : '');
-  const factsOf = (a, date = dateOf(a)) => [`<b>${siteOf(a)}</b>`, date, t(a.lang === 'zh' ? 'art.inZh' : 'art.inEn'), t('art.minutes', { n: a.minutes })];
+  const factsOf = (a, date = dateOf(a)) => [`<b>${siteOf(a)}</b>`, date, t('art.minutes', { n: a.minutes })];
   const original = (url, cls) => `<a class="btn ${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t('art.read')}</a>`;
   const outside = (url) => `<p>${t('art.outside', { host: `<span lang="en">${esc(new URL(url).host.replace(/^www\./, ''))}</span>` })}</p>`;
 
   // ---------- covers ----------
-  // The article's own picture where its licence is open, else a title page set from its title: the
-  // opening phrase, large, in the manner of its section (a newspaper's nameplate, a journal's page, a
-  // bulletin). In English the phrase ends where a new part of the sentence starts; in Chinese it is the
-  // longest part between two marks.
-  const opening = (a) => (a.lang === 'zh' ? a.title.split(/[\s,:，：。？！｜]+/).sort((x, y) => y.length - x.length)[0]
-    : a.title.split(/[,:.?]| [–-] /)[0].replace(/\s(let|for|with|in|on|to|by|from|that|using|and|or|at|is|are)\s.*$/i, ''));
+  // The article's own picture, where its licence is open. Without one there is none: a box with the title
+  // in it would only say the title twice.
   const credit = (c) => t('art.credit', { credit: c.credit });
   function cover(a) {
-    if (a.cover) return `<span class="acov pic" title="${esc(credit(a.cover))}"><img src="img/articles/${esc(a.cover.file)}" width="${a.cover.width}" height="${a.cover.height}" alt="" decoding="async"></span>`;
-    return `<span class="acov is-${a.section}" aria-hidden="true"><span class="plate">${siteOf(a)}</span><span class="aw">${words(en(opening(a)))}</span></span>`;
+    return !a.cover ? '' : `<span class="acov pic" title="${esc(credit(a.cover))}"><img src="img/articles/${esc(a.cover.file)}" width="${a.cover.width}" height="${a.cover.height}" alt="" decoding="async"></span>`;
   }
 
   // ---------- lists ----------
   const row = (r, { picture = false, open = null, reason = true } = {}) => {
     const a = r.item;
-    return `<li><button class="row story" data-act="open-article" data-article="${a.id}"${open === a.id ? ' aria-current="true"' : ''}>${picture ? cover(a) : ''}<span class="tx"><span class="head">${words(en(a.title))}</span>${K.facts([...factsOf(a), saved(a.id) && `<span class="mark">${t('art.saved')}</span>`, reason && r.courseId && `<span class="why">${because(r)}</span>`])}</span></button></li>`;
+    return `<li><button class="row story" data-act="open-article" data-article="${a.id}"${open === a.id ? ' aria-current="true"' : ''}>${picture ? cover(a) : ''}<span class="tx"><span class="head">${words(en(a.title))}</span>${K.facts([...factsOf(a), saved(a.id) && `<span class="mark">${t('art.saved')}</span>`, reason && r.courseId && t('art.for', { course: shortOf(r.courseId) })])}</span></button></li>`;
   };
 
   // The second part of Today. beside: an open page stands next to it, so it is a list of headlines.
@@ -76,14 +71,14 @@
   function figure(a) {
     const c = a.cover;
     const licence = c && `<a class="linkbtn" lang="en" href="https://creativecommons.org/${c.licence.startsWith('CC0') ? 'publicdomain' : 'licenses'}/${LICENCES[c.licence]}/" target="_blank" rel="noopener noreferrer">${esc(c.licence)}</a>`;
-    return `<figure class="afig">${cover(a)}${c ? `<figcaption><p>${t('art.credit', { credit: `<span lang="en">${esc(c.credit)}</span>` })}</p>${K.facts([licence, t('art.resized')])}</figcaption>` : ''}</figure>`;
+    return !c ? '' : `<figure class="afig">${cover(a)}<figcaption><p>${t('art.credit', { credit: `<span lang="en">${esc(c.credit)}</span>` })}</p>${K.facts([licence, t('art.resized')])}</figcaption></figure>`;
   }
   const toggle = (kind, a, label) => { const on = !!st().data.feed[kind][a.id]; return `<button class="word${on ? ' on' : ''}" data-act="feed" data-kind="${kind}" data-article="${a.id}" aria-pressed="${on}"><span data-mk="${kind}:${a.id}" data-mv="${on}">${label}</span></button>`; };
 
   function body(a) {
     const r = ranked().find((x) => x.item.id === a.id), own = ArticleSource.find(st().data, a.id);
     const names = r.words.map(([e, zh]) => (zhUi() ? zh : e)).join(zhUi() ? '、' : ', ');
-    return `<div class="opened">${figure(a)}<div>
+    return `<div class="opened${a.cover ? ' pictured' : ''}">${figure(a)}<div>
         ${K.facts(factsOf(a, I18n.dateYear(a.date)))}${a.authors.length ? `<p>${authors(a)}</p>` : ''}
         <div class="exits">${original(a.url, 'filled')}${own ? `<button class="btn outlined" data-act="open-source" data-src="${own.id}">${t('rv.openBook')}</button>` : `<button class="btn outlined" data-act="add-article" data-article="${a.id}">${t('art.add')}</button>`}<span class="marks">${toggle('likes', a, t('art.like'))}${toggle('saves', a, t('art.save'))}</span></div>
         ${outside(a.url)}${own ? `<p>${t('art.inLibrary', { course: shortOf(own.courseId) })}</p>` : ''}</div></div>
@@ -93,7 +88,7 @@
   const view = (a) => K.inPane('art:' + a.id, `<h2 class="t-title" id="art-h" tabindex="-1">${words(en(a.title))}</h2>${body(a)}`);
   function page() {
     const a = item(st().route.articleId);
-    return a ? K.shell(`${K.topbar({ title: a.title })}<div class="scroll" data-keep-scroll="art:${a.id}"><div class="listing">${body(a)}</div></div>`, { nav: !K.compact() }) : list();
+    return a ? K.shell(`${K.topbar({ title: a.title })}<div class="scroll" data-keep-scroll="art:${a.id}"><div class="listing">${body(a)}</div></div>`) : list();
   }
 
   // Turning the tablet: what stands beside a list on wide windows is a page of its own on narrow ones.
@@ -215,6 +210,13 @@
     'do-delete-pasted'(el) {
       const S = st();
       ArticleSource.remove(S.data, el.dataset.p);
+      // An open source task (back to the source after a miss) keeps only the passages that are still there.
+      const { task } = S.route;
+      if (task && task.anchors.includes(el.dataset.p)) {
+        task.anchors = task.anchors.filter((id) => id !== el.dataset.p);
+        task.at = Math.min(task.at, Math.max(0, task.anchors.length - 1));
+        if (!task.anchors.length) S.route = { ...task.back };
+      }
       if (S.ui.focus === el.dataset.p) S.ui.focus = null; // what the page menu is about
       done('snack.pastedGone');
     },
@@ -230,7 +232,7 @@
 
   const modal = (kind, label, more) => ({ view: SHEETS[kind], label, modal: true, own: true, ...more });
   Screens.add({
-    routes: { articles: { view: list, dest: 'today' }, article: { view: page, dest: 'today' } },
+    routes: { articles: { view: list, dest: 'today' }, article: { view: page, dest: 'today', bare: 'phone' } },
     sheets: {
       'add-article': modal('add-article', 'art.add', { tall: true }),
       'change-pasted': modal('change-pasted', 'paste.change', { tall: true }),

@@ -112,6 +112,7 @@ const VIEWS = [
   ['create account, every field wrong', { name: 'signup' }, { data: (S) => { S.data.dayOffset = 1; }, then: () => document.querySelector('[data-act="sign-up"]').click() }],
   ['sheet: no password recovery', { name: 'signin' }, { then: sheet({ kind: 'acc-forgot' }) }],
   ['sheet: no email verification', { name: 'settings' }, { then: sheet({ kind: 'acc-verify' }) }],
+  ['model provider', { name: 'provider' }],
   ['fonts', { name: 'fonttest' }],
   ['fonts, a passage', { name: 'fonttest' }, { then: () => document.querySelector('[data-act="ft-start"]').click() }],
   ['fonts, a question', { name: 'fonttest' }, { then: () => { document.querySelector('[data-act="ft-start"]').click(); document.querySelector('[data-act="ft-done"]').click(); } }],
@@ -319,6 +320,7 @@ async function run({ only = '', shots = '', each }) {
     await require('./journeys-6')(J);
     await require('./journeys-3')(J);
     await require('./journeys-4')(J);
+    await require('./journeys-7')(J);
     await require('./journeys-5')(J);
     await require('./journeys-5-graph')(J);
   } finally { await chrome.close(); site.close(); }

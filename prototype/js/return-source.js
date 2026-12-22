@@ -25,7 +25,7 @@
   const st = () => window.S;
   const loc = (text) => K.en(Content.local(text));
   const quizOf = (id) => st().data.practice.find((x) => x.id === id);
-  const place = (id) => `<span>${esc(anchorLabel(id))}</span><span>${t('anchor.para', { n: P(id).anchor.para })}</span>`;
+  const place = (id) => (P(id) ? `<span>${esc(anchorLabel(id))}</span><span>${t('anchor.para', { n: P(id).anchor.para })}</span>` : '');
 
   // ---------- the numbered sources: the same numbers on the result page, in the list and beside the source ----------
   const opens = (card, id, quiz) => `data-act="src-open" data-card="${card.id}" data-p="${esc(id)}"${quiz ? ` data-quiz="${quiz}"` : ''}`;

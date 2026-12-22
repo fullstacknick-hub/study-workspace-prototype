@@ -102,7 +102,7 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 /* The page's name, the date or a count on the same baseline, and at the right Add and Settings over
    the sections. Under it the rule system: heavy, a gap, a hairline. */
 .mast { position: relative; flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s6); margin: 0 var(--m) 8px; padding-top: var(--s1); }
-.mast::after { content: ""; position: absolute; inset: 100% 0 auto; height: 8px; border-top: var(--heavy) solid var(--on-surface); border-bottom: var(--hairline) solid var(--on-surface); }
+.mast::after { content: ""; position: absolute; inset: 100% 0 auto; height: 0; border-top: var(--heavy) solid var(--on-surface); }
 .mast .who { display: flex; align-items: baseline; gap: var(--s5); padding: var(--s2) 0; }
 .mast .name { font: var(--type-display-l); white-space: nowrap; }
 .mast .line { font: var(--type-label-l); white-space: nowrap; }
@@ -113,6 +113,11 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 .nav [aria-current] { font-weight: 700; }
 /* The masthead rule itself turns green and thicker under the current section. */
 .nav [aria-current]::after { content: ""; position: absolute; z-index: 1; inset: 100% 0 auto; height: 8px; background: var(--primary); }
+
+/* The sections on the first line of an inner page. The rule under the line turns green under the current one. */
+.nav.running { flex: none; align-self: stretch; margin-right: calc(-1 * var(--s2)); }
+.nav.running button { min-height: 52px; font-size: 17px; }
+.nav.running [aria-current]::after { height: 5px; inset: auto 0 -3px; }
 
 /* Phones: the masthead holds the name and the two words, and the sections are a bar at the bottom */
 .wc-compact .mast { padding-top: var(--s5); }
@@ -126,17 +131,17 @@ svg.ic.mg { fill: currentColor; vertical-align: middle; overflow: visible; }
 /* ---------- The head of a page below a section ---------- */
 .word.on { font-weight: 700; }
 .word.on::after { content: ""; position: absolute; inset: auto 0 0; height: var(--mark); background: var(--primary); }
-.bar-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 52px; margin: 0 var(--m); }
+.bar-top { flex: none; display: flex; align-items: center; gap: var(--s5); min-height: 52px; margin: 0 var(--m); }
+.bar-top > .back { margin-right: auto; }
 .phead { flex: none; }
 .phead .ttl { margin: 0 var(--m); padding: var(--s1) 0 var(--s4); }
 .phead .title { font: var(--type-headline-l); }
 .phead .sub { font: var(--type-label-m); }
-/* Beside the way back, for pages that need the height */
-.phead.inline .bar-top { border-bottom: var(--hairline) solid var(--on-surface); }
+/* The running head stands on a rule; inline: the title is in it, for pages that need the height */
+:is(.phead.inline .bar-top, .bar-top:has(.running)) { border-bottom: var(--hairline) solid var(--on-surface); }
 .phead.inline .ttl { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 var(--s3); margin: 0; padding: var(--s2) 0; }
 .phead.inline .title { font: var(--type-title-m); }
-.wc-compact .bar-top { border-bottom: var(--hairline) solid var(--on-surface); }
-.wc-compact .phead:not(.inline) .ttl { padding-top: var(--s3); }
+:is(.wc-compact .phead:not(.inline), .phead:has(.running)) > .ttl { padding-top: var(--s3); }
 
 /* ---------- Controls ---------- */
 /* A word that acts: Back, Close, Add, Settings */

@@ -27,8 +27,7 @@
 /* What a reviewer asks for */
 .change { margin-top: var(--s5); padding-left: var(--s3); border-left: var(--mark) solid var(--on-surface); }
 .now { margin: var(--s5) 0 var(--s6); }
-.task .sect { margin-top: var(--s4); border-top: 2px solid var(--on-surface); }
-.task .sect + :is(ul, p) { border-top: 0; }
+.task .sect { margin-top: var(--s6); }
 .tline > li { padding: var(--s3) 0; }
 .tline > li:first-child { padding-top: 0; }
 :is(.tline, .change) .t-bl { max-width: 36em; margin: var(--s1) 0; }
@@ -61,6 +60,6 @@ input.blank:not(:focus)::-webkit-datetime-edit { visibility: hidden; }
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin-top: var(--s5); font: var(--type-label-m); }
 .legend > :first-child { margin-right: var(--s2); }
 .legend .sq { min-width: 34px; height: 32px; padding: 0 var(--s1); }
-.heatday { margin-top: var(--s5); border-top: 2px solid var(--on-surface); }
+.heatday { margin-top: var(--s6); }
 .heatday .sect > span { font: var(--type-title-s); }
 .heatday > p { padding: var(--s3) 0; }

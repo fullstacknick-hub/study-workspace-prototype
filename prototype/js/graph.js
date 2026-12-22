@@ -122,7 +122,7 @@
     const seen = visible(g), at = places(g);
     now = { g, seen, at };
     const as = `<button class="word" data-act="graph-list">${t(r.list ? 'graph.asMap' : 'graph.asList')}</button>`;
-    return shell(`${topbar({ title: t('graph.title'), inline: true, actions: as })}<div class="graph${r.pick ? ' picked' : ''}">${tools()}<div class="gr-main">${r.list ? list(g, seen) : map(g, seen) + foot()}</div>${item(g)}</div>`, { nav: false });
+    return shell(`${topbar({ title: t('graph.title'), inline: true, actions: as })}<div class="graph${r.pick ? ' picked' : ''}">${tools()}<div class="gr-main">${r.list ? list(g, seen) : map(g, seen) + foot()}</div>${item(g)}</div>`);
   }
 
   // ---------- where it stands on the screen ----------
@@ -304,7 +304,7 @@
     pick(key);
   }
   Screens.add({
-    routes: { graph: { view, dest: 'library' } },
+    routes: { graph: { view, dest: 'library', bare: true } },
     act: {
       'graph'(el) { App.go('graph', el.dataset.key ? { focus: Links.refOf(el.dataset.key) } : {}); },
       'graph-pick'(el) { pick(el.dataset.key); },

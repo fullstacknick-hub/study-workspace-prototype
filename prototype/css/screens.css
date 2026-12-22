@@ -35,11 +35,10 @@
    stands in the narrow column beside an open page. */
 .listing { container: listing / inline-size; margin: 0 var(--m); }
 :is(.listpane, .detailpane) .listing { margin-inline: 0; }
-:is(.group, .formside) { border-top: 2px solid var(--on-surface); }
-.group:last-child { border-bottom: var(--heavy) solid var(--on-surface); }
+:is(.group, .formside) { border-top: var(--hairline) solid var(--on-surface); }
 .hang { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s3); padding: var(--s3) 0 var(--s2); }
 .hang h2 { font: var(--type-title-s); font-weight: 900; }
-.listing li + li, .listing .sect + :is(ul, p), .projects li + li { border-top: var(--hairline) solid var(--outline-variant); }
+.listing li + li, .projects li + li { border-top: var(--hairline) solid var(--outline-variant); }
 .listing li[data-m="item"] { background: var(--surface); }   /* a row that travels covers what it passes */
 .listing > .exits { margin-top: var(--s6); }
 
@@ -58,7 +57,6 @@
 .picks .chip::before { content: attr(data-word) / ""; height: 0; visibility: hidden; font-weight: 700; }
 .picks .chip.on { font-weight: 700; }
 .picks .chip.on::after { bottom: 5px; }
-.sort { display: flex; align-items: baseline; gap: var(--s4); font: var(--type-label-m); }
 
 .twin { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s3); }
 .row .def { display: block; margin-top: var(--s1); }
@@ -109,8 +107,8 @@
 .withside { margin-top: var(--s4); }
 .toc { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); min-height: 0; font: var(--type-label-m); }
 @container listing (min-width: 560px) {
-  .withside { display: grid; grid-template-columns: minmax(0, 1fr) 224px; }
-  .withside > :first-child { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
+  .withside:has(> aside) { display: grid; grid-template-columns: minmax(0, 1fr) 224px; }
+  .withside > :first-child:not(:last-child) { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
   .withside > aside { padding-left: var(--pane-pad); }
   .withside .sect:first-child { padding-top: 0; }
   .withside .crd { display: block; padding: var(--s3) 0; }
@@ -121,7 +119,8 @@
 @container listing (min-width: 1000px) { .withside.wideaside { grid-template-columns: minmax(0, 1fr) 340px; } }
 
 /* ---------- Progress ---------- */
-.bars { display: grid; gap: var(--s3); padding: var(--s3) 0 var(--s5); }
+.bars { display: grid; padding: 0 0 var(--s3); }
+button.bar { width: 100%; min-height: 48px; }
 .bar { display: grid; grid-template-columns: 112px 1fr 28px; gap: var(--s3); align-items: center; }
 .bar .n { text-align: end; font: var(--type-label-m); font-variant-numeric: tabular-nums; }
 
@@ -205,7 +204,7 @@ mark.hlkey.p { background: var(--hl-pink); }
 /* ---------- Projects ---------- */
 .projects { padding-top: var(--s3); }
 .projects .row[aria-current]::before { inset-block-start: 0; }
-.after { margin-top: var(--s4); padding-top: var(--s4); border-top: var(--hairline) solid var(--on-surface); }
+.after { margin-top: var(--s4); padding-top: var(--s4); }
 .detailpane .ttl { margin-left: var(--pane-pad); padding-top: var(--s4); }
 .ttl.withact { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s5); }
 .projbody { padding-top: var(--s4); }
@@ -220,7 +219,7 @@ mark.hlkey.p { background: var(--hl-pink); }
 /* The status of a checked sentence, in a box in front of it: interface text, never serif prose */
 .claimmark { display: inline-block; margin-right: .35em; vertical-align: 1px; }
 .claimmark .status { display: inline-block; padding: 0 6px; border: var(--hairline) solid var(--outline); font: var(--type-label-m); line-height: 22px; }
-.sect.part { margin-top: var(--s8); border-top: var(--heavy) solid var(--on-surface); }
+.sect.part { margin-top: var(--s8); }
 /* The board: a column for each state, under each other where there is no room */
 .board > section { border-top: 2px solid var(--on-surface); }
 .board section + section { margin-top: var(--s5); }

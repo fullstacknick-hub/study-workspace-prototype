@@ -53,7 +53,7 @@
 .rvn { margin-top: var(--s6); font: var(--type-body-l); }
 .facts + .rvn { margin-top: 0; }
 .rvq { max-width: 42em; margin-top: var(--s6); padding-left: var(--s4); border-left: var(--mark) solid var(--on-surface); font-family: var(--rs-font-latin); font-size: max(18px, var(--rs-size)); line-height: 1.6; }
-.rvai { margin-top: auto; padding-top: var(--s8); }
+.rvai { margin-top: var(--s5); }
 
 /* One row of controls: a quiet action, the place in the review, the main button */
 .rvfoot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: var(--s4); max-width: calc(960px - 2 * var(--m)); margin: 0 var(--m); padding: var(--s3) 0; border-top: var(--hairline) solid var(--outline-variant); }
