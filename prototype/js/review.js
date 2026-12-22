@@ -49,13 +49,14 @@
   };
   const modeOf = (card) => (Domain.isCheckDue(card, TODAY()) ? 'check' : card.state === 'explained' || card.state === 'retained' ? 'free' : 'teach');
   // What is asked, whole: a failed check changes the card's state, and with it the question and its key points.
-  // own: the check has a prompt of its own, different from the card's title.
+  // own: the check has a prompt of its own, different from the card's title. said: the student wrote it, so it
+  // stands as written in both languages.
   function question(card, mode = modeOf(card)) {
-    const c = mode === 'check' && card.check;
-    return { mode, own: !!c, text: c ? c.prompt : card.text, points: (c && c.keyPoints) || K.keyPointsFor(card) };
+    const c = mode === 'check' && K.checkOf(card);
+    return { mode, own: !!c, said: !c && (card.written || []).includes('text'), text: c ? c.prompt : card.text, points: (c && c.keyPoints) || K.keyPointsFor(card) };
   }
   const askedOf = (card, r) => r.asked || question(card, r.page === 'ask' ? undefined : r.mode);
-  const promptOf = (q) => K.en(q.mode === 'check' && !q.own ? t('check.prompt', { text: L(q.text) }) : L(q.text));
+  const promptOf = (q) => { const text = q.said ? q.text : L(q.text); return K.en(q.mode === 'check' && !q.own ? t('check.prompt', { text }) : text); };
   // What was missed on the page that is open, or null when nothing was. from: the kind of question, as the
   // records name it. Reads the record as it is, also when the day has moved since.
   const hasText = (id) => { const p = P(id); return !!p && !!K.textOf(p).trim(); };
@@ -92,7 +93,7 @@
       const seen = (id) => { const r = S.data.review[id]; return isToday(r) && ['result', 'done'].includes(r.page); };
       return { i, total: ids.length, next: [...ids.slice(i + 1), ...ids.slice(0, Math.max(0, i))].find((x) => x !== card.id && due.has(x) && !seen(x)) };
     }
-    const ids = S.route.queue || [], i = ids.indexOf(card.id);
+    const ids = (S.route.queue || []).filter(CARD), i = ids.indexOf(card.id);
     return { i, total: ids.length, next: i >= 0 ? ids[i + 1] : undefined };
   }
 
@@ -147,13 +148,13 @@
   // No key points to mark against: the student reads their words and the sources side by side, and says
   // whether the explanation was clear. What they say follows the normal rules (assess()). Not clear, or "I don't
   // know", is a miss: the way back to the source takes the place of the sources. Where the student deleted
-  // the passage, the page says so and asks for the verdict alone.
+  // the passage, the page says so and asks for the verdict alone. Key points of the student's own stand first.
   function compare(card, r, pos, retry) {
-    const sources = card.anchors.filter(hasText).map(P), miss = missOf(card), own = r.text && !r.forgot;
+    const sources = card.anchors.filter(hasText).map(P), miss = missOf(card), own = r.text && !r.forgot, mine = (!miss && card.ownPoints) || [];
     const title = r.forgot ? t('rv.unknown') : r.self === 'clear' ? t('rv.selfClear') : r.self ? t('rv.selfNotYet') : t(sources.length ? 'rv.compare' : 'rv.judge');
     const note = r.self && noteOf(card, r);
     const body = `${miss ? ReturnSource.offer(card, miss.sources) : ''}${own ? `<p class="rvtext"${K.enAttr(r.text)}>${esc(r.text)}</p>` : ''}${note ? `<p class="rvn">${note}</p>` : ''}
-      ${!sources.length ? `<p class="rvn">${t('rv.noSource')}</p>` : miss ? '' : sources.map((p) => `<figure class="rvsrc"><figcaption>${esc(K.anchorLabel(p.id))}</figcaption><blockquote class="rvq" lang="${K.langOf(p)}">${esc(K.textOf(p))}</blockquote></figure>`).join('')}`;
+      ${mine.length ? `<h2 class="rvs">${t('item.points')}</h2><ul class="rvl">${mine.map((x) => `<li>${K.en(x)}</li>`).join('')}</ul>` : ''}${!sources.length ? (mine.length ? '' : `<p class="rvn">${t('rv.noSource')}</p>`) : miss ? '' : sources.map((p) => `<figure class="rvsrc"><figcaption>${esc(K.anchorLabel(p.id))}</figcaption><blockquote class="rvq" lang="${K.langOf(p)}">${esc(K.textOf(p))}</blockquote></figure>`).join('')}`;
     const say = (v, label) => `<button class="btn outlined" data-act="rv-self" data-card="${card.id}" data-v="${v}">${label}</button>`;
     return r.self ? { title, body, left: r.passed || r.twice ? '' : retry, right: onward(card, pos) } : { title, body, left: say('notYet', t('rv.notYet')), right: say('clear', t('rv.clear')) };
   }
@@ -198,7 +199,7 @@
     const p = PAGES[r.page](card, r, mode, pos);
     const a = K.rsAttrs();
     // A check asks something other than the card's title, so the title stays in view above it.
-    const name = q.own && r.page === 'ask' ? `<p class="rvname">${words(loc(card.text))}</p>` : '';
+    const name = q.own && r.page === 'ask' ? `<p class="rvname">${words(K.en(Content.of(card, 'text')))}</p>` : '';
     const leave = pane ? K.closeBtn() : K.backBtn();
     return `<div class="rv ${a.cls}" style="${a.style}">
       <header class="bar-top">${leave}<button class="word" data-act="rv-about" data-card="${card.id}" aria-haspopup="dialog">${t('rv.about')}</button></header>
@@ -233,7 +234,7 @@
         <div class="exits"><button class="btn text" data-act="open-anchor" data-p="${p.id}">${t('rv.openBook')}</button></div></div>`;
     },
     quiz(res) {
-      const card = CARD(res.cardId), item = quizFor(card);
+      const card = CARD(res.cardId), item = K.quizFor(card);
       const ans = (st().ui.answer || {})[item.id], miss = ans != null && ans !== item.answer && !res.shown;
       return `<div class="result"><h3>${loc(item.q)}</h3><div class="mc">${item.options.map((o, i) => {
         const right = ans != null && i === item.answer && !miss, wrong = ans === i && !right;
@@ -249,16 +250,15 @@
       const why = last && (last.why && last.why.key === 'checkFailed' && !rec(card.id).points ? { why: { key: 'checkFailedAny' } } : last);
       const row = (act, text, attrs = '', sub = '') => `<li><button class="li" data-act="${act}" data-card="${card.id}" ${attrs}><span class="body"><span class="hd">${text}</span>${sub ? `<span class="sp">${sub}</span>` : ''}</span></button></li>`;
       return `<div class="result"><h3>${t('rv.about')}</h3>
-        ${card.note ? `<p class="t-bl">${t('common.yourNote', { note: loc(card.note) })}</p>` : ''}
+        ${card.note ? `<p class="t-bl">${t('common.yourNote', { note: LinkPages.inline(Content.of(card, 'note'), { type: 'card', id: card.id }, !hide) })}</p>` : ''}
         <ul class="list">${row('override', mastery(card.state), '', why ? esc(K.whyText(why)) : '')}
           ${!hide ? card.anchors.filter(P).map((a) => row('rv-passage', esc(K.anchorLabel(a)), `data-p="${a}"`, P(a).kind === 'summary' ? '' : t('anchor.para', { n: P(a).anchor.para }))).join('') : ''}
-          ${!hide && quizFor(card) ? row('rv-quiz', t('practice.title')) : ''}
+          ${!hide && K.quizFor(card) ? row('rv-quiz', t('practice.title')) : ''}
           ${last ? row('history', t('card.history', { n: card.history.length }), `aria-expanded="${st().ui.showHistory === card.id}"`) : ''}</ul>
         ${st().ui.showHistory === card.id ? `<ul class="ruled">${card.history.map((h) => `<li class="facts">${mastery(h.to)}<span>${fmtDate(h.date)}</span>${h.self ? `<span>${t('rv.self')}</span>` : ''}</li>`).join('')}</ul>` : ''}
         ${card.origin === 'ai' ? `<div class="exits">${aiTag('role.card', card.edited, card.anchors)}</div>` : ''}</div>`;
     },
   };
-  const quizFor = (card) => st().data.practice.find((x) => x.cardId === card.id);
   const open = (kind, extra) => { const S = st(); S.ui.result = Object.assign({ kind }, extra); S.ui.sheetFull = false; App.renderOverlay(); };
 
   // ---------- actions ----------
@@ -322,7 +322,7 @@
   function assess(card, pass, dontKnow = false) {
     const r = rec(card.id), event = { check: 'check', ...(!dontKnow && { teach: 'teachback' }) }[r.as];
     r.self = pass ? 'clear' : 'notYet';
-    if (!pass && !dontKnow && card.anchors.some(hasText)) helped(card);
+    if (!pass && !dontKnow && (card.ownPoints || card.anchors.some(hasText))) helped(card);
     if (!pass && r.as === 'check') r.held = true;
     r.twice = !!event && apply(card, { type: event, pass, assisted: r.helped, self: true }) === 'checkSameDay';
     r.passed = pass && !r.helped && !r.twice;
@@ -404,6 +404,6 @@
     },
     act, input,
   });
-  window.Review = { view, enter, example, fill, missOf, missed, points, reopen, helped, marked, hasText,
+  window.Review = { view, enter, example, fill, missOf, missed, points, reopen, helped, closed, marked, hasText,
     questionOf: (card, r) => (r.page === 'done' ? loc(K.followUpFor(card).q) : promptOf(askedOf(card, r))) };
 })();

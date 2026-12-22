@@ -41,7 +41,7 @@
   const tasksTab = (p) => `<div class="exits worknew">${btn('filled', 'new-task', t('work.new'), `data-project="${p.id}"`)}</div>${taskList(p)}`;
 
   // ---------- one task ----------
-  const itemName = (ref, x) => (ref.type === 'draft' ? en(x.section) : ref.type === 'card' ? own(x.text) : en(x.title));
+  const itemName = (ref, x) => (ref.type === 'draft' ? en(x.section) : ref.type === 'card' ? en(Content.of(x, 'text')) : en(x.title));
   const refName = (p, ref) => { const x = Tasks.find(S.data, p, ref); return x ? words(itemName(ref, x)) : t('work.itemGone'); };
   function itemRow(p, ref) {
     const x = Tasks.find(S.data, p, ref), kind = facts([t('work.type.' + ref.type)]);
@@ -134,7 +134,7 @@
         return `<div class="result"><h3>${en(x.title)}</h3>${facts([K.srcDetail(x), t(slides ? 'lib.countSlides' : 'lib.countPages', { n: x.pages })])}
           ${outline.length ? `<h4 class="sect">${t('lib.contents')}</h4><ul>${outline.map((o) => `<li class="row toc"><span>${words(en(o.title))}</span><span>${t(slides ? 'reader.slide' : 'reader.page', { n: o.page })}</span></li>`).join('')}</ul>` : ''}</div>`;
       }
-      return `<div class="result"><h3>${own(x.text)}</h3>${x.origin === 'ai' ? aiTag('role.card', false, x.anchors) : ''}${x.edited ? `<p>${t('work.edited')}</p>` : ''}<h4 class="sect">${t('ask.sources')}</h4>
+      return `<div class="result"><h3>${en(Content.of(x, 'text'))}</h3>${x.origin === 'ai' ? aiTag('role.card', false, x.anchors) : ''}${x.edited ? `<p>${t('work.edited')}</p>` : ''}<h4 class="sect">${t('ask.sources')}</h4>
         <ul>${x.anchors.map(K.P).filter(Boolean).map((y) => `<li class="row"><p class="t-bl" lang="${K.langOf(y)}">${esc(quote(y.text))}</p>${facts([esc(K.anchorLabel(y.id))])}</li>`).join('')}</ul></div>`;
     },
   };

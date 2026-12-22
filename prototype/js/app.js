@@ -350,10 +350,10 @@
     motion('before', ctx);
     $('appbody').innerHTML = Screens.render(S);
     $('overlay').innerHTML = Screens.overlay(S);
+    stamp(); // before anything is measured
     restoreScroll(screenEl, scrolls);
     restoreSecrets(secrets);
     Screens.after && Screens.after(S, screenEl);
-    stamp();
     placeSnack();
     motion('after', ctx);
     applyInert();
@@ -617,7 +617,7 @@
   function onBar(ev) {
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.dev) { S.dev = b.dataset.dev; const { form, ferr, failed } = S.ui; S.ui = { form, ferr, failed }; render({ harness: true }); }
+    if (b.dataset.dev) { S.dev = b.dataset.dev; const { form, ferr, failed, rename } = S.ui; S.ui = { form, ferr, failed, rename }; render({ harness: true }); }
     else if (b.dataset.theme) { S.theme = b.dataset.theme; render({ harness: true }); }
     // A language switch is a harness change: no motion, and the open snack is reworded too.
     else if (b.dataset.lang) { S.lang = b.dataset.lang; render({ harness: true }); renderSnack(); App.log('ui-language', { to: S.lang }); }

@@ -1,0 +1,56 @@
+/* Links between sources, cards, terms and notes (link-pages.js, link-list.js): a text with links, what
+   stands beside an item, the form, and the list that opens at [[. */
+
+/* ---------- A text of the student with links ---------- */
+.lk { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.lk:hover { text-decoration-thickness: 2px; }
+.lk:active { color: var(--primary); }
+/* A name that leads nowhere is dashed, like everything that is not there, and says so. */
+.lk.miss { text-decoration-style: dashed; }
+.lkm { display: inline-block; margin: 0 4px; padding: 0 6px; border: var(--hairline) dashed var(--outline); font: var(--type-label-m); text-indent: 0; }
+.own { max-width: 40em; padding: var(--s3) 0; font: var(--type-body-l); }
+.own p + p { margin-top: var(--s3); }
+.own p[lang="zh"] { text-align: justify; text-indent: 2em; }
+
+/* ---------- An item and what links to it ---------- */
+.t-title + .icols { margin-top: var(--s3); }
+/* Rename and Edit stay side by side when the buttons take two lines. */
+.quiet { display: flex; gap: var(--s5); }
+.question { margin-top: var(--s4); max-width: 34em; }
+.ex { display: block; margin-top: var(--s1); font: var(--type-body-m); }
+.lks .row + .btn { margin: -8px 0 var(--s1); }
+.lks > section > ul + .btn { margin-top: var(--s2); }
+.lks .sect > span { font-variant-numeric: tabular-nums; }
+.lks { margin-top: var(--s6); border-top: 2px solid var(--on-surface); }
+.icols { padding-bottom: var(--s5); }
+@container listing (min-width: 620px) {
+  .icols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+  .icols > :first-child { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
+  .icols > .lks { margin-top: 0; border-top: 0; padding-left: var(--pane-pad); }
+  .icols > .lks > :first-child .sect { padding-top: 0; }
+  .withside + .lks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .withside + .lks > :first-child { padding-right: var(--pane-pad); border-right: var(--hairline) solid var(--outline-variant); }
+  .withside + .lks > :last-child { padding-left: var(--pane-pad); }
+}
+@container listing (min-width: 1000px) { .icols { grid-template-columns: minmax(0, 1fr) 420px; } }
+
+/* ---------- Forms ---------- */
+.rename { max-width: 640px; padding-bottom: var(--s4); }
+.rename > p { margin-top: var(--s3); }
+.form .away { margin-left: auto; }
+/* A note in Library: three lines of it are enough to know it by. */
+.crd .def { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.listing > [role="tabpanel"] > .exits:first-child { margin: var(--s2) 0 var(--s4); }
+
+/* ---------- The list at [[ ---------- */
+.lklist {
+  position: absolute; z-index: calc(var(--z-stack) + 1); width: min(380px, calc(100% - 16px)); max-height: 300px; overflow-y: auto;
+  background: var(--surface); border: var(--hairline) solid var(--on-surface); border-top-width: var(--heavy);
+}
+.lklist li { position: relative; display: grid; gap: 2px; min-height: 56px; padding: var(--s2) var(--s4); cursor: pointer; }
+.lklist li + li { border-top: var(--hairline) solid var(--outline-variant); }
+.lklist .hd { font: var(--type-title-s); }
+/* The marked one: a green rule at its side and an underline, like a row under the pointer. */
+.lklist [aria-selected="true"]::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--heavy); background: var(--primary); }
+.lklist [aria-selected="true"] .hd { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+.lklist .none { place-content: center start; cursor: default; font: var(--type-body-m); }

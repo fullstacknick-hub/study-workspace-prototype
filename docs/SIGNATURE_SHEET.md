@@ -37,6 +37,8 @@ The role names are the ones the code already used. Their values are paper, ink a
 
 **The green marks three things only:** the current section or choice, the main action of a page, and progress or a change of state. The keyboard focus ring is green too. It is never decoration.
 
+**Course colours.** Only in the graph, only as a fill with an edge in ink, always beside the name of the course. Light: #1c5ca3, #f0b51f, #1c7650. Dark: #86bbf2, #f3c552, #74cba0. They are `--course-1` to `--course-3` in `css/graph.css`, given to the courses in their order. A fourth course has no colour: paper with an ink edge.
+
 Contrast against the paper, computed from the CSS:
 
 | Pair | Needs | Light | Dark |
@@ -92,7 +94,9 @@ Line height: headlines 1.18 in English and 1.3 in Chinese, the name of a page 1.
 - What is selected has a green rule and, in a row of words, weight 700. It never has a tinted box. The app has two tints, both of ink: the paragraph the student selected side by side with its translation (section (a)), and text selected with the finger or mouse (22%).
 - A sheet or dialog is paper with a heavy rule on top. A sheet offers to expand, except a short one that asks or explains one thing: it shows all it has. A menu is paper with a hairline in ink. The scrim is plain.
 - Keyboard focus: a 3 px green ring, 2 px outside the control, or just inside it in a menu and on the selection toolbar.
-- One loss asks first: Reset the sample course opens a dialog, and its button is filled in the `error` colour.
+- A loss asks first (Reset the sample course, delete a note or a card, give up what was typed in a form): a dialog, and its button is filled in the `error` colour.
+- A link in the student's own text is an underlined word in ink. A link that leads nowhere has a dashed underline and a small dashed box with the reason (not found, choose one).
+- The list that opens at `[[` is paper with a heavy rule on top, beside the caret and above the keyboard. The marked name has a green rule at its side and an underline. It appears at once, without a motion.
 - **Story** (an article on Today and in the list): headline in title-m, then facts: the source in bold on its own line; date, language and minutes; the reason on its own line. Tablets: three columns with hairline column rules, rows level. Phones: one section after the other, and only the first story of each has its cover (140 px wide) beside it. When an article is open beside the list, headlines only.
 - **Cover:** the article's own openly licensed picture in a hairline frame, or the opening words of its title. Foreign press: the source between a mark rule and a hairline, the words centred in weight 900. Academic: the source over a hairline, the words in weight 400. Research news: sans words, the source at the foot under a mark rule.
 - **External link:** a button that names the action, with the host and "new tab" in words beside it. No icon.
@@ -242,6 +246,17 @@ The Practising glyph: the ring with its lower half filled. Every card passes thr
 
 ---
 
+## The graph
+
+- Source: square, 22 px. Card: ring in the course colour around the mastery glyph, 30 px. Term: diamond, 30 px. Note: triangle, 30 px wide. All with a 1.5 px edge in ink. They shrink to half when zoomed far out; labels stay 16 px.
+- Link: 2.5 px in ink. Citation: 1 px in `outline`. Lines of the chosen item are green.
+- Chosen: a 4 px green ring and a bold label. Keyboard focus: the usual 3 px green outline.
+- A label is drawn where it covers no point and no other label. The point with focus or under the mouse shows its whole name, over everything else.
+- The picture stands still: it is worked out before it is drawn, and only the finger moves anything.
+- The choices above the picture are also its key: each type has its shape beside its word, each course its colour beside its name.
+
+---
+
 ## The three motions
 
 Nothing else in the app moves. Everything else appears at once. All times and curves are in `prototype/css/motion.css`; `prototype/js/motion.js` plays them.
@@ -265,7 +280,7 @@ The main button darkens in 90 ms while it is pressed. That is feedback, not a fo
 
 - No filled cards, rounded corners, shadows, pills or floating buttons (the activity squares are the one exception to fills).
 - No gradients, glass, blur, textures or background patterns.
-- No second accent colour, and no green for decoration. No colours from the wallpaper.
+- No second accent colour (the course colours of the graph apart), and no green for decoration. No colours from the wallpaper.
 - No tinted box for what is selected.
 - No sparkle, wand, robot or brain, on markers or on buttons that call a model.
 - No mascot, avatar, persona name, greeting or decorative illustration.
@@ -273,7 +288,7 @@ The main button darkens in 90 ms while it is pressed. That is feedback, not a fo
 - No grey text, and no text under 14 px.
 - No motion other than the three, and none while the student reads.
 - No AI output without its marker, and no such marker on anything else.
-- No duration, curve or colour written outside the four files named at the top, except the activity steps in `css/project-work.css`.
+- No duration, curve or colour written outside the four files named at the top, except the activity steps in `css/project-work.css` and the course colours in `css/graph.css`.
 
 ---
 

@@ -48,13 +48,14 @@ A newspaper page: paper, ink, rules, columns, one green. The owner chose it from
 | The green: current section or choice, main action, progress or a change. Nothing else | `--primary`, `--on-primary`, `--primary-press` | `tokens.css` |
 | Errors and a loss to confirm; the three caution phrases | `--error`; `--caution` | `tokens.css` |
 | Weight of a rule: part of a page, mark, divider | `--heavy`, `--mark`, `--hairline` | `tokens.css` |
+| Colour of a course, in the graph only | `--course-1` to `--course-3` | `graph.css` |
 | Text: size, weight and family together | `font: var(--type-…)` | `tokens.css` |
 | Space | `--s1` to `--s8`, `--m` (page margin), `--pane-pad` | `tokens.css` |
 | Paper, ink and highlighters of the reading page | `--rs-…`, `--hl-…` | `reading.css` |
 | Every duration and curve | see below | `motion.css` |
 
 - **Three motions and no fourth.** *Position*: an item travels to its new place (`data-mk`, `data-m="item"`). *Level*: a page, pane, sheet or menu unfolds from the control that opened it and folds back (`data-m="level"`). *State*: a rule is drawn under what changed (`data-mk` with `data-mv`). Nothing moves while the student reads. With reduced motion there are only short fades.
-- **Not allowed:** cards, fills (one exception: the squares of the activity page), rounded corners, shadows, gradients, pills, floating buttons, tinted boxes for what is selected, a second accent colour, colour as the only signal, red for a learning state, mascots, sparkle icons.
+- **Not allowed:** cards, fills (one exception: the squares of the activity page), rounded corners, shadows, gradients, pills, floating buttons, tinted boxes for what is selected, a second accent colour (the three course colours, `--course-1` to `--course-3` in `graph.css`, stand only in the graph, only as a fill with an edge in ink, always beside the course's name), colour as the only signal, red for a learning state, mascots, sparkle icons.
 - **Icons.** A control is a word. Material Symbols Sharp stands only where the signature sheet lists it. The learning states use the five drawn glyphs (`UI.mastery`) with their label, always.
 - **A control that cannot be used yet** keeps its word in ink and has a dashed edge.
 - The reader has one `.rs` inside another. Never set `--rs-size`, line height, gap or a font on `.rs` in the CSS: the inner one would undo the student's settings. The defaults are in `app.js` and reach the page through `rsAttrs()`.
@@ -66,7 +67,7 @@ A newspaper page: paper, ink, rules, columns, one green. The owner chose it from
 3. Use it with `t('key')`. If the code puts a key together (`t('some.' + x)`), list it under `MADE` in `prototype/js/checks.js`.
 4. Delete rows that nothing uses, in both files.
 
-Write the Chinese as a Chinese writer would, short and plain, not as a translation. Never join two strings into a sentence. Chinese for the sample course is in `content-zh.js`, keyed by the English text, so change both together. Toolbar and test panel are in English only, except what the participant of a student test reads.
+Write the Chinese as a Chinese writer would, short and plain, not as a translation. Never join two strings into a sentence. Chinese for the sample course is in `content-zh.js`, keyed by the English text, so change both together. A sample note has the same links in both languages; a check compares them. Toolbar and test panel are in English only, except what the participant of a student test reads.
 
 ## Articles
 
@@ -85,12 +86,15 @@ Classic scripts that share globals, in the order of `index.html`. Those before `
 | `data.js`, `content-zh.js`, `samples.js` | The sample course with the topic words of each course, its Chinese, sample answers |
 | `i18n.js`, `ui.js` | Strings and dates; small drawing helpers |
 | `domain.js`, `grade.js` | Learning rules, schedule, arithmetic; grading of an answer |
+| `layout.js` | The arithmetic of the graph: places of the points, which labels fit, where an arrow key goes |
 | `store.js` | Saved data: the day, ids, migration, and the place of each person's data |
+| `links.js` | Links between sources, cards, terms and notes: parsing, backlinks, mentions, rename |
 | `auth.js` | Accounts: `Auth.repo`, simulated on this device |
 | `tasks.js` | Group work: the states of a task, who may do what, the activity log and who sees it |
 | `articles.js`, `recommend.js`, `article-source.js` | Daily reading: the fixed list of articles, their order and reasons, an article in the library and its pasted paragraphs |
 | `checks.js` | The logic checks |
-| `screens.js`, `review.js`, `return-source.js`, `account.js`, `reading-list.js`, `project-work.js` | Pages, sheets and actions; the card page; the source opened after a miss, with the question beside it; the first page, Create account, Sign in; daily reading, the article page, articles in the reader; a project's tasks and activity |
+| `screens.js`, `review.js`, `return-source.js`, `account.js`, `reading-list.js`, `graph.js`, `project-work.js` | Pages, sheets and actions; the card page; the source opened after a miss, with the question beside it; the first page, Create account, Sign in; daily reading, the article page, articles in the reader; the graph; a project's tasks and activity |
+| `link-pages.js`, `link-list.js` | The page of a source, card, term and note, their forms; the list that opens at `[[` |
 | `app.js`, `motion.js` | State, rendering, history, saving; the motions |
 | `test.js` | The test panel, and the command of the checks |
 
@@ -125,6 +129,11 @@ What a student has is never lost or overwritten.
 - A passage can be deleted, so an anchor may lead nowhere. Use `anchorLabel`, which says so, and test that the passage exists before you offer a way back to it. A card without key points, whose passage is gone, says that there is nothing to compare with.
 - A card without key points is judged by the student after comparing the answer with the source: `S.data.review[cardId].self` is `null`, `'clear'` or `'notYet'`. The same rules apply, the history entry has `self: true`, the session record is `'self-assess'` with `{ pass, assisted }`. A comparison that was left comes back to the same page (`enter` in `review.js`), so reading the source and leaving never makes a new answer that counts as unaided. "Not clear yet" is itself a miss: it offers the source, and because the comparison showed it, every further answer of that day is practice (`held`). "I don't know" on such a card is a miss too and offers the source.
 - After a miss the question is pinned in the review record (`asked`: mode, own, text, key points) until it is answered in full, because a failed check changes the card's state. In `review.js` ask for it with `askedOf`, elsewhere with `Review.questionOf`, never from the card's state alone. It lasts one day: the next day `rec()` drops it and the state decides again. `held` says that after a failed check, or after the source or the missed points were looked at, every answer of that day is practice.
+- A link in a note or a card's note is stored by id (`[[c:c2]]`), never by name. A field shows names: use `Links.toEdit` and `Links.toStored`. Show such a text with `LinkPages.inline`, or `Links.plain` inside a button.
+- A field the student changed is listed in the record's `written`. Show the question, title and note of a card, and the title and text of a note, with `Content.of(record, field)`, and change them with `Links.write`, so a student's words show as written in both languages.
+- `drafts` holds the forms that are not saved yet, each with only the fields that were changed (`now`) and what the item had when the first of them was changed (`was`), so saving writes nothing else and asks where the item has changed since. `gone` holds the names of deleted notes and cards, so texts that link to them stay readable.
+- A card whose question the student rewrote, or that has own key points, is compared by the student like one without key points: its check, key points, hints and quiz were made for the old question and are not used (`checkOf`, `keyPointsFor`, `ladderFor` in `screens.js`). Rewriting the question also unpins the question kept after a miss.
+- `S.data.graph.moved` holds the places of the points the student moved on the graph page.
 - A record the student makes gets its id from `Store.newId()`. Today is `Store.today(S.data)`, never the computer's clock.
 
 ## This repository is public
@@ -140,7 +149,7 @@ jwebserver -b 127.0.0.1 -p 5173 -d prototype
 node prototype/js/test.js
 ```
 
-Any static server does. The checks need Node 18 or later and Chrome or Edge, and take five to six minutes; `README.md` lists the options. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
+Any static server does. The checks need Node 18 or later and Chrome or Edge, and take eight to ten minutes; `README.md` lists the options. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
 
 Before every commit:
 

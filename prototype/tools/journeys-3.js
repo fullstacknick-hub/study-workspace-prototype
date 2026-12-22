@@ -101,7 +101,7 @@ module.exports = async function journeys3(J) {
     await click('delete-pasted'); await look('the question before a deletion'); ensure(await E(() => !document.querySelector('#overlay .result').textContent.includes('译文')), 'the question speaks of a translation that does not exist'); await click('do-delete-pasted');
     equal([(await pasted()).length, await E(() => S.data.cards.length)], [2, cards], 'paragraphs and cards after the deletion');
     await click('close-snack'); await click('back'); await click('open-source'); await click('back'); await click('nav', '[data-to="library"]'); await page.click('#appbody .tb[data-tab="cards"]');
-    await click('open-card', `[data-card="${await E(() => S.data.cards.slice(-1)[0].id)}"]`); await click('rv-about'); await look('a card whose paragraph is gone');
+    await click('item', `[data-ref="c:${await E(() => S.data.cards.slice(-1)[0].id)}"]`); await look('the page of a card whose paragraph is gone'); await click('open-card'); await click('rv-about'); await look('a card whose paragraph is gone');
     await page.click('button' + act('close')); await page.fill('#appbody .rvw', '我自己的话。'); await click('rv-submit'); await look('a comparison without its source');
     equal(await E(() => [document.querySelector('#rv-h').textContent, document.querySelectorAll('#appbody .rvsrc').length, !!document.querySelector('#appbody .rvn')]), ['你讲清了吗？', 0, true], 'the page says that the source is gone');
   });
@@ -114,7 +114,7 @@ module.exports = async function journeys3(J) {
       const card = () => E(() => { const c = S.data.cards.slice(-1)[0]; return [c.state, c.due, c.checksPassed || 0, (c.history.slice(-1)[0] || {}).self || false]; });
       const write = async (text) => { await page.fill('#appbody .rvw', text); await click('rv-submit'); await page.until('document.querySelector("[data-act=rv-self]")'); };
       const nextDay = async (n) => { await E((k) => App.setDay(S.data.dayOffset + k), n); };
-      const open = async () => { await E(() => App.go('library', { tab: 'cards' })); await click('open-card', `[data-card="${await E(() => S.data.cards.slice(-1)[0].id)}"]`); };
+      const open = async () => { await E(() => App.go('cardinfo', { cardId: S.data.cards.slice(-1)[0].id })); await click('open-card'); };
       await write('My own words about it.'); await look('the comparison');
       ensure(await E((t) => document.querySelector('.rvsrc .rvq').textContent === t, EN), 'the source does not stand beside the answer');
       await click('rv-self', '[data-v="notYet"]'); equal(await card(), ['practicing', '2026-12-17', 0, true], 'not clear yet'); await look('not clear yet');
@@ -126,7 +126,7 @@ module.exports = async function journeys3(J) {
       equal(await card(), ['explained', '2026-12-20', 0, true], 'clear, without help');
       await nextDay(2);
       // The source was shown: leaving and opening the card again leads back to the two buttons, not to an empty page.
-      await open(); await write('Again, in my words.'); await click('back'); await click('open-card', `[data-card="${await E(() => S.data.cards.slice(-1)[0].id)}"]`);
+      await open(); await write('Again, in my words.'); await click('back'); await click('open-card');
       equal(await E(() => [document.querySelectorAll('[data-act="rv-self"]').length, document.querySelectorAll('#appbody .rvw').length, document.querySelector('#appbody .rvtext').textContent]), [2, 0, 'Again, in my words.'], 'the comparison after Back'); await click('rv-self', '[data-v="clear"]'); equal(await card(), ['explained', '2026-12-26', 1, true], 'the first check');
       await click('back'); await nextDay(6); await open(); await click('rv-forgot'); equal(await card(), ['practicing', '2026-12-27', 0, true], 'not remembered at the second'); await look('not remembered');
       equal(await E(() => S.data.sessions.filter((s) => s.event === 'self-assess').map((s) => [s.pass, s.assisted])), [[false, false], [true, true], [true, false], [true, false], [true, false], [false, false]], 'the records');

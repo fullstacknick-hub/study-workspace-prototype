@@ -177,8 +177,41 @@ const VIEWS = [
   ['sheet: own translation', { name: 'reader' }, { data: pasted, then: (S) => Screens.kit.openResult({ kind: 'own-translation', para: S.ui.pasted[1] }) }],
   ['term, from a deleted paragraph', { name: 'library', tab: 'glossary' }, { data: (S) => { S.data.glossary[0].anchors = ['gone']; S.ui.glossOpen = 'g1'; } }],
   ['card, its paragraph was deleted', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { Object.assign(S.data.cards[0], { ladderKey: null, anchors: ['gone'] }); S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'teach', text: 'My answer', result: null, self: null, tries: 1 }; } }],
+  ['card, own points beside the answer', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.cards[0].ownPoints = ['My point', '我的要点']; S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'teach', as: 'teach', text: 'My answer', result: null, self: null, tries: 1 }; } }],
   ['card, judged clear', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.cards[0].ladderKey = null; S.data.cards[0].history.push({ date: '2026-12-17', from: 'practicing', to: 'explained', self: true }); S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'teach', text: 'My answer', result: null, self: 'clear', passed: true, tries: 1 }; } }],
   ['card, not remembered, no key points', { name: 'card', cardId: 'c1', from: 'library' }, { data: (S) => { S.data.cards[0].ladderKey = null; S.data.review.c1 = { date: '2026-12-17', page: 'result', mode: 'check', text: '', result: null, self: 'notYet', tries: 1 }; } }],
+  // Links, notes and the pages of items
+  ['library, notes', { name: 'library', tab: 'notes' }],
+  ['library, a new note that is not saved', { name: 'library', tab: 'notes' }, { data: (S) => { S.data.drafts = { new: { now: { text: 'Half a thought about [[g:g3]]' }, was: {}, route: { courseId: '' } } }; } }],
+  ['library, no notes', { name: 'library', tab: 'notes' }, { data: (S) => { S.data.notes = []; } }],
+  ['library, a card', { name: 'library', tab: 'cards', cardId: 'c3' }],
+  ['library, a note', { name: 'library', tab: 'notes', noteId: 'n-tax' }],
+  ['about a source', { name: 'source', sourceId: 's-ch5' }],
+  ['about a card', { name: 'cardinfo', cardId: 'c4' }, { data: (S) => { S.data.cards[3].ownPoints = ['My point', '我的要点']; } }],
+  ['about a card, its check is due', { name: 'cardinfo', cardId: 'c2' }],
+  ['a term', { name: 'term', termId: 'g3' }, { data: (S) => { S.ui.allMentions = true; } }],
+  ['a term, a new name', { name: 'term', termId: 'g8' }, { then: () => { document.querySelector('[data-act="rename"]').click(); Screens.kit.fieldFail('rn-term', 'err.name'); } }],
+  ['a note', { name: 'note', noteId: 'n-spread' }],
+  ['a note, names that lead nowhere', { name: 'note', noteId: 'nx' }, { data: (S) => { const x = { courseId: null, passageId: null, date: '2026-12-17' }; S.data.notes.push({ id: 'nx', text: '[[elastic]] [[Income effect]] 看[[收入效应]]。', ...x }, { id: 'ny', title: 'elastic', text: '', ...x }); } }],
+  ['a note that is gone', { name: 'note', noteId: 'n-none' }],
+  ['edit a card', { name: 'edit', ref: 'c:c3' }, { then: () => { document.getElementById('ed-question').value = ''; Screens.input.edit(document.getElementById('ed-question')); document.querySelector('[data-act="edit-save"]').click(); } }],
+  ['edit a note', { name: 'edit', ref: 'n:n-slope' }],
+  ['a new note', { name: 'edit' }],
+  ['a new note, the list of names', { name: 'edit' }, { then: () => { const f = document.getElementById('ed-text'); f.focus(); f.value = 'A [['; f.setSelectionRange(4, 4); f.dispatchEvent(new Event('input', { bubbles: true })); } }],
+  ['sheet: the item has changed', { name: 'edit', ref: 'n:n-tax' }, { data: (S) => { S.data.drafts = { 'n:n-tax': { now: { text: 'Mine', title: 'My title' }, was: { text: 'x', title: 'y' } } }; }, then: sheet({ kind: 'edit-clash', fields: ['title', 'text'] }) }],
+  ['sheet: discard the changes', { name: 'edit', ref: 'n:n-tax' }, { then: sheet({ kind: 'edit-drop' }) }],
+  ['sheet: a name that several have', { name: 'note', noteId: 'n-tax' }, { data: (S) => { S.data.notes.push({ id: 'ny', title: 'elastic', text: '', courseId: null, passageId: null }); }, then: sheet({ kind: 'link-miss', from: 'n:n-tax', raw: '[[elastic]]', name: 'elastic', why: 'many' }) }],
+  ['sheet: a name nothing has', { name: 'note', noteId: 'n-tax' }, { then: sheet({ kind: 'link-miss', from: 'n:n-tax', raw: '[[x]]', name: 'Income effect', why: 'none' }) }],
+  ['sheet: delete a card', { name: 'edit', ref: 'c:c1' }, { then: sheet({ kind: 'delete', key: 'c:c1' }) }],
+  // The graph
+  ['graph', { name: 'graph' }, { data: (S) => { S.data.cards[2].note = '[[g:g4]] [[c:c1]]'; } }],
+  ['graph, an item', { name: 'graph', pick: 'c:c3' }, { data: (S) => { S.data.cards[2].note = '[[g:g4]] [[c:c1]]'; S.data.graph.moved = { 'g:g4': [40, 40] }; } }],
+  ['graph, only its connections', { name: 'graph', focus: { type: 'source', id: 's-st7' }, direct: true }],
+  ['graph, a card whose check is due', { name: 'graph', pick: 'c:c2' }],
+  ['graph, as a list', { name: 'graph', list: true }],
+  ['graph, as a list with an item', { name: 'graph', list: true, course: 'stat', pick: 'g:g8' }],
+  ['graph, nothing to show', { name: 'graph', off: ['source', 'card', 'term', 'note'] }],
+  ['graph, a search', { name: 'graph' }, { then: () => { const q = document.getElementById('gr-q'); q.value = I18n.lang === 'zh' ? '弹性' : 'elastic'; q.dispatchEvent(new Event('input', { bubbles: true })); } }],
 ];
 // What can lie over the reading page. Looked at on every page colour.
 const PRESETS = ['light', 'sepia', 'green', 'dark'];
@@ -286,6 +319,8 @@ async function run({ only = '', shots = '', each }) {
     await require('./journeys-6')(J);
     await require('./journeys-3')(J);
     await require('./journeys-4')(J);
+    await require('./journeys-5')(J);
+    await require('./journeys-5-graph')(J);
   } finally { await chrome.close(); site.close(); }
 }
 

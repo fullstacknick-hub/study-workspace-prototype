@@ -45,6 +45,12 @@ All four functions read and write the same eight objects, which is what makes th
 
 *[Amended]* **Task.** Part of a project: title, what to do, state (open, doing, submitted, reviewing, returned, approved), assignee, due date, submitter, reviewer, submitted items (links to draft sections, cards and sources), timeline (time, member, step, state before and after, note, items). **Activity.** Part of a project: time, member, kind (work submitted, task reviewed, new card, completed card review) and the task or card it is about. A completed card review names no card. Members are referred to by id.
 
+*[Amended]* **Note.** Kept with the student's objects: id, title (optional, else its first words), text with links, course (optional), passage it was written on (optional), date. It can stand alone or belong to a passage.
+
+*[Amended]* **Link.** From a note or a card's note to a source, card, term or note. It is stored by the id of its target, so a new name changes no text. Connections from a card, term or note to the source it cites are read from the anchors and not stored.
+
+*[Amended]* A card also has a title (optional, else the first words of the question) and own key points (optional; the student then compares the answer and judges it, as for a card without key points). If the student rewrites the question, the check, key points, hints and practice question made for the old one are no longer used.
+
 **Mastery states.** Every concept and question card is in one of five states: new, confused, practicing, explained, retained.
 
 - A card becomes confused when the student marks it.
@@ -59,7 +65,7 @@ The student imports everything they study from, and the app makes it searchable,
 
 ### Import
 
-- File types in version 1: PDF (including slides exported as PDF), images, plain text and Markdown, and notes typed in the app.
+- File types in version 1: PDF (including slides exported as PDF), images, plain text and Markdown. *[Amended]* Notes typed in the app are notes with links (F1.10), not a source.
 - Ways in: file picker, the Android share sheet from other apps, and camera capture.
 - Duplicate files are detected and not imported twice.
 
@@ -84,6 +90,10 @@ The student imports everything they study from, and the app makes it searchable,
 | F1.5 | Version tracking | A new version of a file joins its version group after the student confirms. Changed pages are listed, and cards anchored to changed text are flagged for checking. |
 | F1.6 | Apply to this problem | The student pastes or photographs a problem. The app lists their relevant cards and passages, and any prerequisite cards still in the confused state. |
 | F1.7 | Daily reading *[Amended]* | After the review, Today shows real articles in three sections with the date of the list. Articles that contain words of the student's courses come first, with the reason. The student can read the original on its site, like, save, or add the article to the library. |
+| F1.8 | Links *[Amended]* | Typing `[[` in a note or a card's note offers sources, cards, terms and notes by their English or Chinese name. Renaming an item changes the name in every link. Things with one name are told apart by kind and course. A name nothing has is marked "not found" and can be written or corrected later. |
+| F1.9 | Backlinks and mentions *[Amended]* | Every source, card, term and note has a page that lists what links to it, and texts that name it without a link. The search for mentions is done by code: whole words in Latin text, the longest name first. A mention in the student's own note can be turned into a link; a source is never changed. Hidden while a check without help of that card is due. |
+| F1.10 | Notes *[Amended]* | A note can stand alone or belong to a passage. It can be edited, renamed and deleted; what is typed is kept until it is saved or given up. |
+| F1.11 | Graph *[Amended]* | Sources, cards, terms and notes as points; links and citations as lines. Filter by course and kind, show only what is connected to one item, search, drag, zoom, open an item. The same content as a list for screen readers. Drawn by code, without a model. A card whose check without help is due shows no connections until it is answered. |
 
 ### Edge cases
 

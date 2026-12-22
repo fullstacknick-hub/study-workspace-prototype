@@ -112,9 +112,16 @@
   const meaning = (k) => Content.local(S.data.highlighterMeaning[k]);
   // The opening words of a passage, so two anchors on one page are told apart.
   const snippet = (pid) => { const p = P(pid); if (!p) return ''; const x = textOf(p); if (langOf(p) === 'zh') return quote(x.length > 24 ? x.slice(0, 22) + '…' : x); const w = x.split(/\s+/); return quote(w.slice(0, 9).join(' ') + (w.length > 9 ? '…' : '')); };
-  const ladderFor = (card) => S.data.ai.ladder[card.ladderKey] || null;
-  const keyPointsFor = (card) => card.keyPoints || (S.data.ai.keyPoints || {})[card.ladderKey] || [];
-  const followUpFor = (card) => card.followUp || (S.data.ai.followUps || {})[card.ladderKey] || null;
+  // What was made for a card belongs to the question it was made for. With a question of the student's it is
+  // no longer used: it would mark the answer against the old one.
+  const reworded = (card) => (card.written || []).includes('text');
+  const ladderFor = (card) => (!reworded(card) && S.data.ai.ladder[card.ladderKey]) || null;
+  // With key points of their own the student compares the answer with them, so there is nothing to grade.
+  const compares = (card) => !!card.ownPoints || reworded(card);
+  const checkOf = (card) => (compares(card) ? null : card.check) || null;
+  const keyPointsFor = (card) => (compares(card) ? [] : card.keyPoints) || (S.data.ai.keyPoints || {})[card.ladderKey] || [];
+  const followUpFor = (card) => (reworded(card) ? null : card.followUp || (S.data.ai.followUps || {})[card.ladderKey]) || null;
+  const quizFor = (card) => (!reworded(card) && S.data.practice.find((x) => x.cardId === card.id)) || null;
   const ui = (k) => (S.ui[k] = S.ui[k] || {});
   // Help-ladder progress per card (or per passage question, "ask-<pid>"): levels opened, the
   // saved attempt and self-explanation. It lives in the data, so it survives navigation and
@@ -217,7 +224,7 @@
     const seen = (c) => { const r = S.data.review[c.id]; return order.includes(c.id) || (r && r.date === TODAY() && r.page !== 'ask'); };
     const done = S.data.cards.filter((c) => !dueIds.has(c.id) && seen(c));
     const row = (c, isDue, cls = '', after = '') => `<li class="${cls}" data-mk="today:${c.id}" data-m="item"><button class="row" data-act="open-card" data-card="${c.id}"${open && open.id === c.id ? ' aria-current="true"' : ''}>
-        <span class="head">${words(en(Content.local(isDue && c.check && Domain.isCheckDue(c, TODAY()) ? c.check.prompt : c.text)))}</span><span class="facts">${mastery(c.state, 'todayst:' + c.id)}<span>${esc(courseShort(c.courseId))}</span></span></button>${after}</li>`;
+        <span class="head">${words(en(isDue && checkOf(c) && Domain.isCheckDue(c, TODAY()) ? Content.local(checkOf(c).prompt) : Content.of(c, 'text')))}</span><span class="facts">${mastery(c.state, 'todayst:' + c.id)}<span>${esc(courseShort(c.courseId))}</span></span></button>${after}</li>`;
     const head = (label, n) => `<h2 class="sect">${label}<span>${t('lib.countCards', { n })}</span></h2>`;
     const [lead, ...rest] = due;
     const start = open || !lead ? '' : `<button class="btn filled" data-act="open-card" data-card="${lead.id}" id="start-review">${t('today.startReview')}</button>`;
@@ -288,6 +295,7 @@
     sources: { label: 'lib.sources', count: 'lib.countSources', items: () => S.data.sources.filter(inCourse) },
     cards: { label: 'lib.cards', count: 'lib.countCards', items: () => S.data.cards.filter((c) => inCourse(c) && (!S.route.filter || c.state === S.route.filter)) },
     glossary: { label: 'lib.glossary', count: 'lib.countTerms', items: () => S.data.glossary.filter(inCourse) },
+    notes: { label: 'graph.notes', count: 'lib.countNotes', items: () => S.data.notes.filter((n) => !S.route.course || Links.courseOf(S.data, { type: 'note', id: n.id }) === S.route.course) },
   };
   const byCourse = (items, row, cls = '') => S.data.courses.map((c) => {
     const list = items.filter((x) => x.courseId === c.id);
@@ -300,18 +308,21 @@
   const readText = (s) => (s.progress >= 1 ? t('lib.read') : t('lib.pctRead', { pct: Math.round(s.progress * 100) }));
   const readBar = (s) => `<span class="lp" aria-hidden="true"><i style="width:${Math.round(s.progress * 100)}%"></i></span>`;
   const current = (key, id) => (wide() && S.route[key] === id ? ' aria-current="true"' : '');
-  const cardRow = (c, notes) => `<li><button class="row crd" data-act="open-card" data-card="${c.id}" data-from="library"><span class="head">${words(en(Content.local(c.text)))}</span>${facts(notes, mastery(c.state))}</button></li>`;
+  // A title the student gave stands over the question.
+  const cardHead = (c) => ((c.written || []).includes('title') && c.title ? `<span><span class="head">${words(en(c.title))}</span><span class="def">${en(Content.of(c, 'text'))}</span></span>` : `<span class="head">${words(en(Content.of(c, 'text')))}</span>`);
+  const cardRow = (c, notes) => LinkPages.row({ type: 'card', id: c.id }, cardHead(c), facts(notes, mastery(c.state)));
   const cardNotes = (c) => [...cardFlags(c).map((k) => t('flag.' + k)), c.origin === 'ai' && t('lib.aiProposed') + (c.edited ? t('lib.editedSuffix') : '')];
   const termHead = (g) => `<span class="twin"><span class="head">${en(g.term)}</span><span class="head" lang="zh">${esc(g.translation)}</span></span>`;
   const lockMark = (g, text) => `<span data-mk="lock:${g.id}" data-mv="${g.locked}">${text}</span>`;
   // What an open term shows under its headline: in the list on narrow windows, beside it on wide ones.
-  const termMore = (g) => `<p>${lockMark(g, g.locked ? t('gloss.lockedDesc') : t('gloss.notLocked'))}</p>
-      <div class="exits"><button class="btn outlined" data-act="gloss-lock" data-g="${g.id}">${g.locked ? t('gloss.unlock') : t('gloss.lock')}</button></div>
+  const termMore = (g, more) => `<p>${lockMark(g, g.locked ? t('gloss.lockedDesc') : t('gloss.notLocked'))}</p>
+      <div class="exits"><button class="btn outlined" data-act="gloss-lock" data-g="${g.id}">${g.locked ? t('gloss.unlock') : t('gloss.lock')}</button>${more || `<button class="btn text" data-act="open-link" data-ref="g:${g.id}">${t('item.more')}</button>`}</div>
       <h3 class="sect">${t('ask.sources')}</h3>${sourceRows(g.anchors)}`;
 
   function listing(tab, items) {
-    if (!items.length) return `<p class="empty">${tab === 'cards' ? t('empty.noCardsState') : t('common.noneYet')}</p>`;
+    if (!items.length && tab !== 'notes') return `<p class="empty">${tab === 'cards' ? t('empty.noCardsState') : t('common.noneYet')}</p>`;
     if (tab === 'cards') return byCourse(items, (c) => cardRow(c, cardNotes(c)));
+    if (tab === 'notes') return LinkPages.noteList(items);
     if (tab === 'glossary') {
       return byCourse(items, (g) => {
         const open = !wide() && S.ui.glossOpen === g.id;
@@ -335,31 +346,33 @@
     const courses = [['', t('ask.allCourses')], ...S.data.courses.map((c) => [c.id, esc(courseShort(c.id))])];
     const end = tab === 'sources' ? `<div class="sort"><span>${t('lib.sort')}</span>${choice(t('lib.sort'), 'lib-sort', [['course', t('lib.byCourse')], ['recent', t('lib.byRecent')]], S.route.sort || 'course')}</div>`
       : tab === 'cards' ? `<div class="states">${choice(t('lib.filter'), 'lib-filter', [['', t('lib.all')], ...Domain.STATES.map((k) => [k, stateLabel(k)])], S.route.filter || '')}<button class="btn text" data-act="go" data-to="progress">${t('nav.progress')}</button></div>` : '';
-    return `<div class="listing"><div class="tools">${search}${tabBar(Object.entries(LIB).map(([id, l]) => [id, t(l.label)]), tab, 'lib-tab', t('nav.library'))}
+    return `<div class="listing"><div class="tools">${search}<div class="tabrow">${tabBar(Object.entries(LIB).map(([id, l]) => [id, t(l.label)]), tab, 'lib-tab', t('nav.library'))}<button class="btn text" data-act="graph">${t('graph.title')}</button></div>
         <div class="picks">${choice(t('lib.course'), 'lib-course', courses, S.route.course || '')}${end}</div></div>
       <div role="tabpanel">${listing(tab, items)}</div></div>`;
   }
   function library() {
     const tab = S.route.tab || 'sources', items = LIB[tab].items();
     const head = masthead(t('nav.library'), t(LIB[tab].count, { n: items.length })), list = libraryList(tab, items);
-    const s = tab === 'sources' && SRC(S.route.sourceId), g = tab === 'glossary' && TERM(S.route.termId);
+    const s = tab === 'sources' && SRC(S.route.sourceId), g = tab === 'glossary' && TERM(S.route.termId), x = wide() && LinkPages.beside(S.route);
     if (wide() && s) return beside(head, 'lib:' + tab, list, `[data-src="${s.id}"]`, sourceDetail(s));
+    if (x) return beside(head, 'lib:' + tab, list, x.home, x.html);
     if (wide() && g) return beside(head, 'lib:' + tab, list, `[data-g="${g.id}"]`, termDetail(g));
     return shell(page('lib:' + tab, head, list));
   }
   const inPane = (key, body) => `<div class="bar-top">${closeBtn()}</div><div class="scroll" data-keep-scroll="${key}"><div class="listing">${body}</div></div>`;
-  function sourceDetail(s) {
+  const sourceDetail = (s) => inPane('srcd:' + s.id, LinkPages.body({ type: 'source', id: s.id }));
+  const termDetail = (g) => inPane('term:' + g.id, LinkPages.body({ type: 'term', id: g.id }));
+  // What stands under a source's name, in the pane and on its own page (link-pages.js). more: further buttons.
+  function sourceAbout(s, more) {
     const from = (x) => x.anchors.some((a) => (P(a) || {}).sourceId === s.id);
-    const cards = S.data.cards.filter(from), terms = S.data.glossary.filter(from), outline = s.outline || [];
-    return inPane('srcd:' + s.id, `<h2 class="t-title">${words(en(s.title))}</h2>
-      ${facts([courseName(COURSE(s.courseId)), srcDetail(s), sizeText(s), t('lib.imported', { date: fmtDate(s.imported) }), progress(s)])}
-      <div class="exits"><button class="btn filled" data-act="open-source" data-src="${s.id}">${t('common.open')}</button></div>
+    const cards = S.data.cards.filter(from), terms = S.data.glossary.filter(from), outline = s.outline || [], notes = S.data.notes.filter((n) => (P(n.passageId) || {}).sourceId === s.id);
+    return `${facts([courseName(COURSE(s.courseId)), srcDetail(s), sizeText(s), t('lib.imported', { date: fmtDate(s.imported) }), progress(s)])}
+      <div class="exits"><button class="btn filled" data-act="open-source" data-src="${s.id}">${t('common.open')}</button>${more}</div>
       <div class="withside"><div><h3 class="sect">${t('lib.cards')}<span>${t('lib.countCards', { n: cards.length })}</span></h3>
-          ${cards.length ? `<ul>${cards.map((c) => cardRow(c, [])).join('')}</ul>` : `<p>${t('empty.noCardsSource')}</p>`}</div>
+          ${cards.length ? `<ul>${cards.map((c) => cardRow(c, [])).join('')}</ul>` : `<p>${t('empty.noCardsSource')}</p>`}${notes.length ? `<h3 class="sect">${t('graph.notes')}<span>${t('lib.countNotes', { n: notes.length })}</span></h3><ul>${notes.map((n) => LinkPages.noteRow(n)).join('')}</ul>` : ''}</div>
         <aside>${outline.length ? `<h3 class="sect">${t('lib.contents')}</h3><ul>${outline.map((o) => `<li><button class="row toc" data-act="open-source" data-src="${s.id}" data-page="${o.page}"><span>${words(en(o.title))}</span><span>${t(s.type === 'slides' ? 'reader.slide' : 'reader.page', { n: o.page })}</span></button></li>`).join('')}</ul>` : ''}
-          ${terms.length ? `<h3 class="sect">${t('lib.glossary')}</h3><ul>${terms.map((g) => `<li class="row toc"><b>${en(g.term)}</b><span lang="zh">${esc(g.translation)}</span></li>`).join('')}</ul>` : ''}</aside></div>`);
+          ${terms.length ? `<h3 class="sect">${t('lib.glossary')}</h3><ul>${terms.map((g) => `<li><button class="row toc" data-act="open-link" data-ref="g:${g.id}"><b>${en(g.term)}</b><span lang="zh">${esc(g.translation)}</span></button></li>`).join('')}</ul>` : ''}</aside></div>`;
   }
-  const termDetail = (g) => inPane('term:' + g.id, `<h2 class="t-title entry">${en(g.term)}<span lang="zh">${esc(g.translation)}</span></h2><p class="t-bl">${en(Content.local(g.definition))}</p>${termMore(g)}`);
 
   // =====================================================================
   // READER
@@ -441,7 +454,7 @@
     const lang = langOf(p), confusedCard = S.data.cards.find((c) => c.anchors[0] === p.id && c.state === 'confused');
     const notes = S.data.notes.filter((n) => n.passageId === p.id);
     const body = (confusedCard ? `<span class="pmark" title="${esc(t('reader.markedConfusing'))}">${ic('m:confused')}</span>` : '') +
-      (notes.length ? `<span class="pmark" title="${esc(t('common.yourNote', { note: notes[notes.length - 1].text }))}">${ic('sticky_note_2')}</span>` : '') + markup(p);
+      (notes.length ? `<span class="pmark" title="${esc(t('common.yourNote', { note: Links.plain(S.data, Content.of(notes[notes.length - 1], 'text')) }))}">${ic('sticky_note_2')}</span>` : '') + markup(p);
     return `<p class="para ${p.kind === 'summary' ? '' : 'tap '}${lang}" data-pid="${p.id}" lang="${lang}">${lang === 'zh' ? `<span class="zt">${body}</span>` : body}</p>`;
   }
 
@@ -512,8 +525,8 @@
     }
     return onPage(`<div class="reader">${col}${tools}</div>`);
   }
-  // The student's own words on a passage (a note, a highlight): a row that opens the passage.
-  const wordRows = (list) => `<ul>${list.map((x) => { const tag = P(x.passageId) ? 'button' : 'div'; return `<li><${tag} class="row"${tag === 'button' ? ` data-act="open-anchor" data-p="${esc(x.passageId)}"` : ''}><span class="t-bl">${en(x.text || x.quote)}</span>${facts([esc(anchorLabel(x.passageId)), x.date && fmtDate(x.date)])}</${tag}></li>`; }).join('')}</ul>`;
+  // The student's highlights: a row that opens the passage, as long as it is there.
+  const wordRows = (list) => `<ul>${list.map((x) => { const tag = P(x.passageId) ? 'button' : 'div'; return `<li><${tag} class="row"${tag === 'button' ? ` data-act="open-anchor" data-p="${esc(x.passageId)}"` : ''}><span class="t-bl">${en(x.quote)}</span>${facts([esc(anchorLabel(x.passageId))])}</${tag}></li>`; }).join('')}</ul>`;
   // The passage an action of the whole page is about, until the student has touched one.
   const firstPid = () => (S.data.passages.find((p) => p.sourceId === S.route.sourceId) || { id: 'p4' }).id;
   function paneBody(pane) {
@@ -529,7 +542,7 @@
       return `<p>${t('pane.glossaryNote')}</p><ul>${S.data.glossary.map((g) => `<li class="row">${termHead(g)}<span class="def">${en(Content.local(g.definition))}</span>${g.locked ? `<span class="mark">${t('gloss.locked')}</span>` : ''}</li>`).join('')}</ul>`;
     }
     const { notes } = S.data;
-    return `${notes.length ? `<h3 class="sect">${t('pane.yourNotes')}</h3>${wordRows(notes)}` : ''}${Object.keys(S.data.highlighterMeaning).map((k) => {
+    return `${notes.length ? `<h3 class="sect">${t('pane.yourNotes')}</h3><ul>${notes.map((n) => LinkPages.noteRow(n)).join('')}</ul>` : ''}${Object.keys(S.data.highlighterMeaning).map((k) => {
       const own = S.data.annotations.filter((a) => a.color === k);
       return `<h3 class="sect"><mark class="hlkey ${k}">${esc(meaning(k))}</mark></h3>${own.length ? wordRows(own) : `<p>${t('common.none')}</p>`}`;
     }).join('')}`;
@@ -552,7 +565,7 @@
       case 'confused': {
         const card = CARD(r.cardId);
         return `<div class="result"><h3>${t('res.confused')}</h3>${facts([t('res.newCard'), esc(anchorLabel(r.pid))], mastery('confused'))}
-          <div class="tf"><label for="cnote">${t('res.noteLabel')}</label><textarea id="cnote" class="grow1" rows="1"${enAttr(card.note)} data-input="card-note" data-card="${card.id}">${esc(card.note || '')}</textarea></div>
+          <div class="tf"><label for="cnote">${t('res.noteLabel')}</label><textarea id="cnote" class="grow1" rows="1"${enAttr(card.note)} data-links data-input="card-note" data-card="${card.id}">${esc(Links.toEdit(S.data, card.note))}</textarea></div>
           ${helpBlock(card)}
           <div class="exits"><button class="btn outlined" data-act="open-card" data-card="${card.id}" data-from="library">${t('res.openCard')}</button></div></div>`;
       }
@@ -615,7 +628,7 @@
       case 'note':
         // r.err is an i18n key, so the message follows a language switch.
         return `<div class="result"><h3>${t('res.note')}</h3><div class="tf ${r.err ? 'error' : ''}"><label for="nt">${t('res.yourNote')}</label>
-          <textarea id="nt" rows="3" style="--rows:3" data-input="form" data-k="r:note" ${r.err ? 'aria-invalid="true" aria-describedby="nt-sup"' : ''}>${esc(F('r:note'))}</textarea>
+          <textarea id="nt" rows="3" style="--rows:3" data-links data-input="form" data-k="r:note" ${r.err ? 'aria-invalid="true" aria-describedby="nt-sup"' : ''}>${esc(F('r:note'))}</textarea>
           ${r.err ? `<div class="support" id="nt-sup">${esc(t(r.err))}</div>` : ''}</div>
           <div class="exits"><button class="btn filled" data-act="save-note" data-pid="${r.pid}">${t('res.saveNote')}</button></div></div>`;
       case 'related':
@@ -645,7 +658,7 @@
           <ul class="ruled">${[t('res.model', { m: esc(Content.local(S.data.ai.model)) }), t('res.task', { task: esc(taskText(r.role, r.anchors)) }), t('res.madeOn', { date: fmtDate(TODAY()) }), t('res.termsApplied', { n: S.data.glossary.filter((g) => g.locked).length })].map((x) => `<li>${x}</li>`).join('')}</ul>
           ${r.anchors.length ? `<h4 class="tb-h">${t('res.passagesSent')}</h4>${sourceRows(r.anchors)}` : ''}</div>`;
       case 'capture-menu':
-        return `<div class="result"><h3>${t('nav.capture')}</h3><ul class="list">${CAPTURE.map((a) => `<li><button class="li" data-act="snack" data-msg="snack.${a}"><span class="body"><span class="hd">${t(a)}</span><span class="sp">${t(a + '.sub')}</span></span></button></li>`).join('')}</ul></div>`;
+        return `<div class="result"><h3>${t('nav.capture')}</h3><ul class="list">${CAPTURE.map((a) => `<li><button class="li" ${a === 'cap.note' ? 'data-act="note-new"' : `data-act="snack" data-msg="snack.${a}"`}><span class="body"><span class="hd">${t(a)}</span><span class="sp">${t(a + '.sub')}</span></span></button></li>`).join('')}</ul></div>`;
     }
     return '';
   }
@@ -703,7 +716,7 @@
       ${confused.length ? group(t('prog.still'), t('lib.countCards', { n: confused.length }), `<ul>${confused.map(({ c, days }) => cardRow(c, [days === 0 ? t('prog.markedToday') : t('prog.markedAgo', { n: days })])).join('')}</ul>`) : ''}
       ${by.map(({ c, cards }) => group(courseName(c), t('lib.countCards', { n: cards.length }), bars(cards))).join('')}
       ${ReturnSource.progress()}
-      ${group(t('prog.moved'), '', moved.length ? `<ul>${moved.map(({ c, h }) => `<li class="row crd"><span class="head">${words(en(Content.local(c.text)))}</span>${facts([fmtDate(h.date), `${stateLabel(h.from)} → ${stateLabel(h.to)}`])}</li>`).join('')}</ul>` : `<p>${t('prog.noMoves')}</p>`)}
+      ${group(t('prog.moved'), '', moved.length ? `<ul>${moved.map(({ c, h }) => `<li class="row crd"><span class="head">${words(en(Content.of(c, 'text')))}</span>${facts([fmtDate(h.date), `${stateLabel(h.from)} → ${stateLabel(h.to)}`])}</li>`).join('')}</ul>` : `<p>${t('prog.noMoves')}</p>`)}
       <div class="exits"><button class="btn filled" data-act="nav" data-to="today">${t('prog.review')}</button></div>
       </div></div>`);
   }
@@ -922,7 +935,11 @@
     if (!wide() && ((name === 'today' && cardId) || (name === 'projects' && projectId))) {
       if ((S.history[S.history.length - 1] || {}).name !== name) S.history.push({ name });
       S.route = cardId ? { name: 'card', cardId, from: 'today', queue: todayIds() } : { ...S.route, name: 'project' };
-    } else if (!wide() && termId) { S.ui.glossOpen = termId; delete S.route.termId; }
+    } else if (!wide() && name === 'library' && termId) { S.ui.glossOpen = termId; delete S.route.termId; }
+    else if (!wide() && name === 'library' && LinkPages.shown(S.route)) {
+      const { cardId: card, noteId: note, ...list } = S.route;
+      S.history.push(list); S.route = card ? { name: 'cardinfo', cardId: card } : { name: 'note', noteId: note };
+    }
     if (S.root) {
       // The student's own prose outside the reader (project draft) follows the reading font and size (TY-M3).
       S.root.style.setProperty('--rs-font-latin', FONT_LATIN[S.reading.fontLatin]);
@@ -1014,7 +1031,7 @@
   function menuItems(m) {
     const p = m.pid && P(m.pid);
     return m.kind === 'reader'
-      ? [['related', t('res.related')], ['notes', t('res.notes')], ['find', t('menu.find')]]
+      ? [['related', t('res.related')], ['notes', t('res.notes')], ['find', t('menu.find')], ['about', t('item.aboutSource')]]
       : [['addterm', t('res.addTerm')], ['breakdown', t('menu.breakdown')], ['ask', t('menu.ask')],
         ...(p && p.formula ? [['calc', t('res.calc')]] : []),
         ['hl-y', t('menu.highlight', { m: meaning('y') })], ['note', t('menu.addNote')], ['related', t('res.related')], ['copy', t('menu.copy')]];
@@ -1170,7 +1187,7 @@
       });
     }
     // Beside an open page the list shows the row it was opened from.
-    const here = root.querySelector('#appbody .listpane .row[aria-current]'), id = here && (here.dataset.card || here.dataset.src || here.dataset.g || here.dataset.article);
+    const here = root.querySelector('#appbody .listpane .row[aria-current]'), id = here && (here.dataset.card || here.dataset.src || here.dataset.g || here.dataset.ref || here.dataset.article);
     if (here && id !== shown) here.scrollIntoView({ block: 'nearest' });
     shown = id;
     // The reader's bar steps aside while the student scrolls down through the text and comes
@@ -1321,9 +1338,9 @@
     back() { App.back(); },
     // Wide windows: what is open beside the list folds back into its row.
     'close-pane'() {
-      const { cardId, sourceId, termId, articleId, top, ...route } = S.route;
+      const { cardId, sourceId, termId, noteId, articleId, top, ...route } = S.route, ref = LinkPages.shown(S.route);
       S.route = route; S.ui = { q: S.ui.q };
-      App.focusAfter('#appbody .row' + (cardId ? `[data-card="${cardId}"]` : sourceId ? `[data-src="${sourceId}"]` : articleId ? `[data-article="${articleId}"]` : `[data-g="${termId}"]`));
+      App.focusAfter('#appbody .row' + (ref ? `[data-ref="${Links.keyOf(ref)}"]` : cardId ? `[data-card="${cardId}"]` : sourceId ? `[data-src="${sourceId}"]` : articleId ? `[data-article="${articleId}"]` : `[data-g="${termId}"]`));
       App.render(top == null ? {} : { scrolls: [[route.name, top]] }); // where the page stood before it folded to a list
     },
     close() { closeResult(); App.render(); },
@@ -1366,7 +1383,7 @@
       // From a source opened after a miss, the way back to it also survives a reload.
       App.go('reader', { sourceId: p.sourceId, flash: p.id, back: S.route.task ? { ...S.route } : S.route.back });
     },
-    'lib-tab'(el) { S.route = Object.assign({}, S.route, { tab: el.dataset.tab, sourceId: undefined, termId: undefined }); App.render(); },
+    'lib-tab'(el) { S.route = Object.assign({}, S.route, { tab: el.dataset.tab, sourceId: undefined, termId: undefined, cardId: undefined, noteId: undefined }); App.render(); },
     'lib-course'(el) { S.route = Object.assign({}, S.route, { course: el.dataset.v }); App.render(); },
     'lib-sort'(el) { S.route = Object.assign({}, S.route, { sort: el.dataset.v }); App.render(); },
     'lib-filter'(el) { S.route = Object.assign({}, S.route, { filter: el.dataset.v }); App.render(); },
@@ -1446,6 +1463,7 @@
       // From the page menu these cover the whole source: a titled sheet, no paragraph quote.
       if (k === 'related' || k === 'notes') { if (hasPane()) { anchorReading(); S.ui.pane = k; S.ui.sel = null; App.focusAfter(PANE_FIRST); App.render(); } else openResult({ kind: k, pid: m.kind === 'reader' ? undefined : pid }); return; }
       if (k === 'hl-y') { S.data.annotations.push({ id: Store.newId('a'), passageId: pid, color: 'y', quote: text || sentences(P(pid))[0] }); S.ui.sel = null; App.render(); App.snack('snack.highlighted', { m: quote(meaning('y')) }); return; }
+      if (k === 'about') { App.go('source', { sourceId: S.route.sourceId || 's-ch5' }); return; }
       if (k === 'find') { App.renderOverlay(); App.snack('snack.find'); return; }
       if (k === 'copy') {
         // The clipboard API first; the older copy command on the live selection as a fallback.
@@ -1484,7 +1502,7 @@
         const f = document.getElementById('nt'); if (f) f.focus();
         return;
       }
-      S.data.notes.push({ id: Store.newId('n'), passageId: el.dataset.pid, text, date: TODAY() });
+      S.data.notes.push({ id: Store.newId('n'), passageId: el.dataset.pid, text: Links.toStored(S.data, text), date: TODAY() });
       App.log('note', { passage: el.dataset.pid });
       closeResult(); App.render(); App.snack('snack.noteSaved');
     },
@@ -1632,7 +1650,7 @@
   };
   const input = {
     'attempt-text'(el) { clearErr(el); ui('attemptText')[el.dataset.card] = el.value; },
-    'card-note'(el) { const c = CARD(el.dataset.card); if (c) { c.note = el.value; App.persistSoon(); } },
+    'card-note'(el) { const c = CARD(el.dataset.card); if (c) { Links.write(c, { note: Links.toStored(S.data, el.value) }); App.persistSoon(); } },
     'lib-q'(el) { S.ui.q = el.value; },
     // Model provider fields: saved as they are typed (no Save button to forget).
     prov(el) { setProvider({ [el.dataset.k]: el.value }); App.persist(); },
@@ -1679,13 +1697,13 @@
     // pages and their parts
     shell, page, masthead, topbar, shortName, beside, inPane, group, facts, tabBar, choice, cbtn, optMark, backBtn, closeBtn,
     // words, sources and lists
-    en, enAttr, langOf, textOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, termHead, whyText, rsAttrs,
+    en, enAttr, langOf, textOf, courseName, courseShort, srcDetail, anchorLabel, snippet, chips, sourceRows, cited, cardRow, cardNotes, termHead, termMore, sourceAbout, whyText, rsAttrs,
     // fields that keep their value and show their error in place: data-input="form" data-k="key"
     F, tfCls, tfAria, tfSup, fieldFail, clearErr,
     // sheets and panes
     openResult, rerenderResult, closeResult, PANE_FIRST, anchorReading, announce,
     // help and the review
-    helpOf, ladderFor, keyPointsFor, followUpFor, todayIds,
+    helpOf, ladderFor, checkOf, keyPointsFor, followUpFor, quizFor, todayIds,
   };
   window.Screens = { kit, add, names: (kind) => Object.keys({ routes: ROUTES, sheets: SHEETS }[kind]), render, overlay, snack, after, act, input, change, onSelection, place, destOf, backTo };
 })();

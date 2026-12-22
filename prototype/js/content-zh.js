@@ -394,6 +394,28 @@
     'Words that tell the reader whose idea comes next.': '告诉读者接下来是谁的观点的短语。',
   });
 
+  // Names of cards, notes and the notes on cards. A link keeps its id in both languages (links.js).
+  Object.assign(ZH, {
+    'Elasticity along a straight line': '直线需求曲线上的弹性',
+    'Reading the size of an elasticity': '弹性的大小怎么看',
+    'Percentage changes between two points': '两点之间的百分比变动',
+    'Price rise and total revenue': '涨价和总收益',
+    'Sample size and the sampling distribution': '样本量和抽样分布',
+    'Demand in the long run': '长期的需求',
+    'Standard error or deviation?': '标准误还是标准差',
+    'What substitutes do to demand': '替代品对需求的影响',
+    'Cross elasticity': '交叉弹性',
+    'Level or interval of confidence?': '置信水平还是置信区间',
+    'Same trap as in [[n:n-slope]]: percentages, not units.': '和[[n:n-slope]]里是同一个坑：看百分比，不看单位。',
+    'I need this one for [[n:n-tax]].': '写[[n:n-tax]]要用到这一张。',
+    'Slope and elasticity are not the same': '斜率不是弹性',
+    'Slope counts units, elasticity compares percentages. I still mix them up in [[c:c1]].\nThe [[g:g4]] helps: it gives the same answer in both directions.': '斜率数的是单位，弹性比的是百分比。做[[c:c1]]时我还是会弄混。\n[[g:g4]]有用：往哪个方向算，结果都一样。',
+    'Cigarette tax: what to check for the report': '卷烟税报告要核对的内容',
+    'Short-run demand for cigarettes is [[g:g3]], so total revenue from a higher tax rises at first.\n[[c:c9]] is why this may not last. The figures for gasoline over one and five years are in [[s:s-l6]].': '短期内卷烟需求[[g:g3]]，所以提高税率后，总收益一开始会增加。\n[[c:c9]]说明了为什么不一定能一直这样。汽油在一年和五年里的数字见[[s:s-l6]]。',
+    'Two kinds of spread': '两种离散程度',
+    'The [[g:g9]] describes single values, the [[g:g8]] describes the sample mean.\n[[c:c6]] asks exactly this. The formula is in [[s:s-st7]]. A confidence interval uses the second one.': '[[g:g9]]说的是单个数值，[[g:g8]]说的是样本均值。\n[[c:c6]]问的就是这个。公式在[[s:s-st7]]里。置信区间用的是后一个。',
+  });
+
   window.Content = {
     ZH,
     // The Chinese version when the interface is Chinese and there is one; otherwise the text. A number
@@ -402,6 +424,9 @@
       const zh = window.I18n && I18n.lang === 'zh' && typeof text === 'string' && ZH[text];
       return zh ? zh.replace(/(\d) (?=[\u4e00-\u9fff])/g, '$1\u00a0') : text;
     },
+    // The same for a field the student can change. What they wrote themselves (rec.written, set by
+    // Links.write) shows as it is in both languages, also when the sample happens to have the same words.
+    of: (rec, field) => ((rec.written || []).includes(field) ? rec[field] : window.Content.local(rec[field])),
     has: (text) => typeof text === 'string' && text in ZH,
   };
 })();

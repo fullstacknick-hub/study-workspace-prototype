@@ -515,17 +515,25 @@
     reading: { 's-ch5': { page: 113, date: '2026-12-16' } },
     // The same position in the older shape, kept for code that still reads it.
     deviceState: { tablet: { sourceId: 's-ch5', page: 113, date: '2026-12-16' } },
-    // Notes the student writes on a passage (reader > More > Add note).
-    notes: [],
+    graph: { moved: {} }, // places of the points the student moved on the graph page, by key
+    // Notes: the student's own texts, with links (links.js). passageId: the passage it was written on, or null.
+    notes: [
+      { id: 'n-slope', courseId: 'econ', passageId: 'p4', title: 'Slope and elasticity are not the same', date: '2026-12-15', text: 'Slope counts units, elasticity compares percentages. I still mix them up in [[c:c1]].\nThe [[g:g4]] helps: it gives the same answer in both directions.' },
+      { id: 'n-tax', courseId: 'econ', passageId: null, title: 'Cigarette tax: what to check for the report', date: '2026-12-16', text: 'Short-run demand for cigarettes is [[g:g3]], so total revenue from a higher tax rises at first.\n[[c:c9]] is why this may not last. The figures for gasoline over one and five years are in [[s:s-l6]].' },
+      { id: 'n-spread', courseId: 'stat', passageId: null, title: 'Two kinds of spread', date: '2026-12-12', text: 'The [[g:g9]] describes single values, the [[g:g8]] describes the sample mean.\n[[c:c6]] asks exactly this. The formula is in [[s:s-st7]]. A confidence interval uses the second one.' },
+    ],
+    // Forms that are not saved yet: only the fields that were changed (link-pages.js). Names of deleted notes
+    // and cards, by key, so that texts that link to them stay readable.
+    drafts: {}, gone: {},
 
     // Mastery states: new, confused, practicing, explained, retained.
     // history is the mastery-event log: every change has a visible reason. reason is the English
     // sentence (logs, exports); why names it for the UI (i18n.js, why.*) in the student's language.
     // ladderKey names the idea: its help ladder, and its key points when the card has none of its own.
     cards: [
-      { id: 'c1', courseId: 'econ', type: 'question', text: 'Why does elasticity change along a straight demand line when the slope stays the same?', note: 'I don’t see why a constant slope does not mean constant responsiveness.', anchors: ['p-l14'], state: 'confused', origin: 'student', edited: false, due: '2026-12-17', ladderKey: 'line',
+      { id: 'c1', courseId: 'econ', type: 'question', title: 'Elasticity along a straight line', text: 'Why does elasticity change along a straight demand line when the slope stays the same?', note: 'I don’t see why a constant slope does not mean constant responsiveness.', anchors: ['p-l14'], state: 'confused', origin: 'student', edited: false, due: '2026-12-17', ladderKey: 'line',
         history: [{ date: '2026-12-15', from: 'new', to: 'confused', event: 'mark-confused', reason: 'Marked as confusing by you on 15\u00A0Dec, on Lecture 6, slide 14.', why: { key: 'markConfusedAt', p: { date: '2026-12-15', anchor: 'p-l14' } } }] },
-      { id: 'c2', courseId: 'econ', type: 'concept', text: 'Price elasticity of demand: what it measures and how to read its size', anchors: ['p1', 'p2'], state: 'explained', origin: 'ai', edited: true, due: '2026-12-17', checksPassed: 0, step: 0, ladderKey: 'measure',
+      { id: 'c2', courseId: 'econ', type: 'concept', title: 'Reading the size of an elasticity', text: 'Price elasticity of demand: what it measures and how to read its size', anchors: ['p1', 'p2'], state: 'explained', origin: 'ai', edited: true, due: '2026-12-17', checksPassed: 0, step: 0, ladderKey: 'measure',
         // A check asks something different from what was practised (report 04, T6 guard).
         check: {
           prompt: 'A café raises the price of a flat white by 10% and sells 4% fewer cups. Is demand elastic or inelastic over this range, and how do you know?',
@@ -540,12 +548,12 @@
           { date: '2026-12-11', from: 'new', to: 'practicing', event: 'attempt', reason: 'Practising since 11\u00A0Dec: you made a first attempt.', why: { key: 'attempt', p: { date: '2026-12-11' } } },
           { date: '2026-12-15', from: 'practicing', to: 'explained', event: 'teachback', reason: 'Explained: all key points, no contradictions, follow-up answered. First check without help on 17\u00A0Dec.', why: { key: 'tbPass', p: { date: '2026-12-17' } } },
         ] },
-      { id: 'c3', courseId: 'econ', type: 'concept', text: 'Midpoint method for percentage changes', anchors: ['p3', 'p-st3'], state: 'practicing', origin: 'ai', edited: false, due: '2026-12-17', ladderKey: 'midpoint',
+      { id: 'c3', courseId: 'econ', type: 'concept', title: 'Percentage changes between two points', text: 'Midpoint method for percentage changes', note: 'Same trap as in [[n:n-slope]]: percentages, not units.', anchors: ['p3', 'p-st3'], state: 'practicing', origin: 'ai', edited: false, due: '2026-12-17', ladderKey: 'midpoint',
         followUp: FOLLOW_UPS.midpoint,
         history: [{ date: '2026-12-13', from: 'confused', to: 'practicing', event: 'attempt', reason: 'Practising since 13\u00A0Dec: you made a first attempt.', why: { key: 'attempt', p: { date: '2026-12-13' } } }] },
-      { id: 'c4', courseId: 'econ', type: 'question', text: 'If demand is inelastic and the price rises, which way does total revenue move, and why?', anchors: ['p6'], state: 'new', origin: 'ai', edited: false, due: '2026-12-18', ladderKey: 'revenue',
+      { id: 'c4', courseId: 'econ', type: 'question', title: 'Price rise and total revenue', text: 'If demand is inelastic and the price rises, which way does total revenue move, and why?', note: 'I need this one for [[n:n-tax]].', anchors: ['p6'], state: 'new', origin: 'ai', edited: false, due: '2026-12-18', ladderKey: 'revenue',
         keyPoints: KEY_POINTS.revenue, followUp: FOLLOW_UPS.revenue },
-      { id: 'c5', courseId: 'econ', type: 'term', text: 'Substitutes and elasticity', anchors: ['p5'], state: 'retained', origin: 'student', edited: false, due: '2027-01-09', checksPassed: 3, step: 3, ladderKey: 'factors',
+      { id: 'c5', courseId: 'econ', type: 'term', title: 'What substitutes do to demand', text: 'Substitutes and elasticity', anchors: ['p5'], state: 'retained', origin: 'student', edited: false, due: '2027-01-09', checksPassed: 3, step: 3, ladderKey: 'factors',
         check: {
           prompt: 'A supermarket raises the price of one brand of rice by 5%. Is demand for that brand likely to be elastic? Would your answer change for rice as a whole?',
           keyPoints: [
@@ -558,10 +566,10 @@
           { date: '2026-11-24', from: 'explained', to: 'retained', event: 'check', reason: 'Retained: 2 checks passed on different days. Next check on 8\u00A0Dec.', why: { key: 'retained', p: { n: 2, next: '2026-12-08' } } },
           { date: '2026-12-10', from: 'retained', to: 'retained', event: 'check', reason: 'Retained. Checked on 10\u00A0Dec. Next check on 9\u00A0Jan.', why: { key: 'retainedAgain', p: { date: '2026-12-10', next: '2027-01-09' } } },
         ] },
-      { id: 'c6', courseId: 'stat', type: 'concept', text: 'Standard error vs standard deviation', anchors: ['p-st4', 'p-st5'], state: 'practicing', origin: 'student', edited: false, due: '2026-12-17', ladderKey: 'stderr',
+      { id: 'c6', courseId: 'stat', type: 'concept', title: 'Standard error or deviation?', text: 'Standard error vs standard deviation', anchors: ['p-st4', 'p-st5'], state: 'practicing', origin: 'student', edited: false, due: '2026-12-17', ladderKey: 'stderr',
         keyPoints: KEY_POINTS.stderr, followUp: FOLLOW_UPS.stderr,
         history: [{ date: '2026-12-12', from: 'new', to: 'practicing', event: 'attempt', reason: 'Practising since 12\u00A0Dec: you made a first attempt.', why: { key: 'attempt', p: { date: '2026-12-12' } } }] },
-      { id: 'c7', courseId: 'stat', type: 'question', text: 'Why does the sampling distribution narrow as n grows?', anchors: ['p-st2', 'p-st4'], state: 'explained', origin: 'ai', edited: false, due: '2026-12-19', checksPassed: 1, step: 1, ladderKey: 'sampling',
+      { id: 'c7', courseId: 'stat', type: 'question', title: 'Sample size and the sampling distribution', text: 'Why does the sampling distribution narrow as n grows?', anchors: ['p-st2', 'p-st4'], state: 'explained', origin: 'ai', edited: false, due: '2026-12-19', checksPassed: 1, step: 1, ladderKey: 'sampling',
         check: {
           prompt: 'A survey of 100 students has a standard error of 2 minutes. The standard deviation stays the same. How many students would bring the standard error down to 1 minute, and why?',
           keyPoints: [
@@ -574,12 +582,12 @@
           { date: '2026-12-11', from: 'practicing', to: 'explained', event: 'teachback', reason: 'Explained: all key points, no contradictions, follow-up answered. First check without help on 13\u00A0Dec.', why: { key: 'tbPass', p: { date: '2026-12-13' } } },
           { date: '2026-12-13', from: 'explained', to: 'explained', event: 'check', reason: '1 of 2 checks passed. Next check on 19\u00A0Dec.', why: { key: 'checkPassed', p: { n: 1, total: 2, next: '2026-12-19' } } },
         ] },
-      { id: 'c8', courseId: 'econ', type: 'concept', text: 'Cross elasticity of demand', anchors: ['p-l24'], state: 'new', origin: 'ai', edited: false, due: null, ladderKey: 'cross',
+      { id: 'c8', courseId: 'econ', type: 'concept', title: 'Cross elasticity', text: 'Cross elasticity of demand', anchors: ['p-l24'], state: 'new', origin: 'ai', edited: false, due: null, ladderKey: 'cross',
         keyPoints: KEY_POINTS.cross, followUp: FOLLOW_UPS.cross },
-      { id: 'c9', courseId: 'econ', type: 'concept', text: 'Why long-run demand is more elastic than short-run demand', anchors: ['p5', 'p-l21'], state: 'practicing', origin: 'student', edited: false, due: '2026-12-18', ladderKey: 'time',
+      { id: 'c9', courseId: 'econ', type: 'concept', title: 'Demand in the long run', text: 'Why long-run demand is more elastic than short-run demand', anchors: ['p5', 'p-l21'], state: 'practicing', origin: 'student', edited: false, due: '2026-12-18', ladderKey: 'time',
         keyPoints: KEY_POINTS.time, followUp: FOLLOW_UPS.time,
         history: [{ date: '2026-12-14', from: 'new', to: 'practicing', event: 'attempt', reason: 'Practising since 14\u00A0Dec: you made a first attempt.', why: { key: 'attempt', p: { date: '2026-12-14' } } }] },
-      { id: 'c10', courseId: 'stat', type: 'term', text: 'Confidence level vs confidence interval', anchors: ['p-ci8', 'p-ci5'], state: 'new', origin: 'ai', edited: false, due: null, ladderKey: 'confidence',
+      { id: 'c10', courseId: 'stat', type: 'term', title: 'Level or interval of confidence?', text: 'Confidence level vs confidence interval', anchors: ['p-ci8', 'p-ci5'], state: 'new', origin: 'ai', edited: false, due: null, ladderKey: 'confidence',
         keyPoints: KEY_POINTS.confidence, followUp: FOLLOW_UPS.confidence },
     ],
 

@@ -564,6 +564,106 @@ After a miss: a failed check, 不会, an explanation with points missing, a miss
 | `lib.contents` | Contents | 目录 | Heading over a source’s own headings. Each opens the source at that page. |
 | `lib.pctRead` | `{pct}`% read | 已读 `{pct}`% |  |
 
+## Links, notes and the pages of items
+
+| key | English | 中文 | notes |
+|---|---|---|---|
+| `lib.countNotes` | `{n}` note / `{n}` notes | `{n}` 篇笔记 | Count: n = 1 / other. |
+| `note.write` | Write a note | 写笔记 | Over the list of notes in Library. |
+| `note.unsaved` | Not saved yet | 还没保存 | Under a new note in Library that was begun and not saved. A tap opens its form again. |
+| `item.rename` | Rename | 改名 | On the page of a source, card, term or note. The name changes in place. |
+| `item.edit` | Edit | 编辑 | On the page of a card or note. Opens the form. |
+| `item.resume` | Go on editing, not saved | 继续编辑（还没保存） | In place of Edit while what was typed in the form is not saved. |
+| `item.review` | Review this card | 复习这张卡片 | From the page about a card to its question. |
+| `item.more` | Links and mentions | 链接和提到它的地方 | Under an open term in Library on narrow windows. Opens the term’s page. |
+| `item.aboutSource` | About this source | 关于这份资料 | Reader menu. Opens the page about the source. |
+| `item.backlinks` | Linked from | 被哪些内容引用 | Heading: the notes and cards whose text links here. |
+| `item.noBacklinks` | Nothing links here yet. | 还没有内容链接到这里。 |  |
+| `item.mentions` | Mentioned, not linked | 提到但未链接 | Heading: texts that have the name in them without a link. |
+| `item.noMentions` | No other text mentions it. | 没有别处提到它。 |  |
+| `item.allMentions` | Show all `{n}` | 显示全部 `{n}` 处 |  |
+| `item.toLink` | Turn into a link | 转为链接 | Only where the text is the student’s own. A source is never changed. |
+| `item.closed` | A check of this card is due. Its sources and links show after you answer. | 这张卡片今天要检查，答完再显示出处和链接。 | Closed book: they would give the answer away. |
+| `item.points` | Your key points | 你的要点 |  |
+| `item.gone` | This is no longer here | 这项内容已经不在了 | Title of the page of something that was deleted. |
+| `item.name` | Name | 名称 | Field for a new name. |
+| `item.renameNote` | `{n}` text links here and will show the new name. / `{n}` texts link here and will show the new name. | `{n}` 处引用会显示新名称。 | Count: n = 1 / other. Under the field for a new name. |
+| `edit.card` | Edit card | 编辑卡片 |  |
+| `edit.note` | Edit note | 编辑笔记 |  |
+| `edit.title` | Title | 标题 |  |
+| `edit.titleHint` | Left empty, the first words are used. | 不填就用开头几个字。 |  |
+| `edit.question` | Question | 问题 |  |
+| `edit.questionHint` | With another question, the hints and key points made for this one are no longer used. You compare your answer yourself. | 换了问题，原来的提示和要点就不再使用，答完由你自己对照。 | Under the question of a card that has them. |
+| `edit.text` | Text | 正文 |  |
+| `edit.linkHint` | Type [[ to link to a source, card, term or note. | 输入 [[ 可以链接到资料、卡片、术语或笔记。 |  |
+| `edit.points` | Your own key points, one per line | 自己的要点，每行一条 |  |
+| `edit.pointsHint` | With your own points, you compare your answer yourself. | 写了自己的要点，答完后由你自己对照。 |  |
+| `link.list` | Link to | 链接到 | Screen-reader name of the list that opens after [[. |
+| `link.none` | No match | 没有匹配的内容 |  |
+| `link.found` | `{n}` match / `{n}` matches | `{n}` 项匹配 | Count: n = 1 / other. Read out when the list changes. |
+| `link.missing` | not found | 没有找到 | Mark after a [[name]] that nothing has, or that was deleted. |
+| `link.several` | choose one | 有同名的 | Mark after a [[name]] that several things have. |
+| `link.missQ` | Nothing is called `{name}` | 没有叫`{name}`的内容 | Title of the sheet behind the mark. |
+| `link.goneQ` | `{name}` was deleted | `{name}`已经删除 |  |
+| `link.manyQ` | Which `{name}` do you mean? | 要链接到哪一个`{name}`？ |  |
+| `link.write` | Write a note with this name | 用这个名字写笔记 |  |
+| `link.change` | Change the text | 修改这段文字 |  |
+| `clash.q` | This was changed in the meantime | 这里后来又改过 | Asks on saving, when the item got other words after the form was opened. |
+| `clash.text` | Since you began to edit, it got the text below. Your form says something else. | 你开始编辑以后，内容又改成了下面这样，和表单里的不同。 |  |
+| `clash.keep` | Keep this text | 保留这里的 | The text in the dialog stays. The rest of the form is saved. |
+| `clash.replace` | Use my form | 换成表单里的 | The text in the form takes its place. |
+| `drop.q` | Discard your changes? | 放弃这次修改？ | Asks when the form is left with Cancel and something was typed. |
+| `drop.text` | What you typed here will be lost. | 刚才写的内容不会保留。 |  |
+| `drop.no` | Go on editing | 继续编辑 |  |
+| `drop.yes` | Discard | 放弃 |  |
+| `del.card` | Delete card | 删除卡片 |  |
+| `del.note` | Delete note | 删除笔记 |  |
+| `del.q` | Delete `{name}`? | 删除`{name}`？ |  |
+| `del.text` | This cannot be undone. | 删除后不能恢复。 |  |
+| `del.cardText` | Its review history goes too. This cannot be undone. | 它的复习记录也会删除，不能恢复。 |  |
+| `del.linked` | `{n}` text links to it. The name stays there, marked as not found. / `{n}` texts link to it. The name stays there, marked as not found. | 有 `{n}` 处引用。那里会保留名称，标为“没有找到”。 | Count: n = 1 / other. |
+| `del.yes` | Delete | 删除 |  |
+| `err.name` | Enter a name. | 请填写名称。 |  |
+| `err.question` | Enter a question. | 请填写问题。 |  |
+| `err.noteEmpty` | Write something first. | 先写点内容。 |  |
+| `snack.renamed` | Renamed | 已改名 |  |
+| `snack.linked` | Linked | 已转为链接 |  |
+| `snack.saved` | Saved | 已保存 |  |
+| `snack.deleted` | Deleted | 已删除 |  |
+
+## Graph
+
+| key | English | 中文 | notes |
+|---|---|---|---|
+| `graph.title` | Graph | 图谱 | The page that shows how sources, cards, terms and notes are connected, and the word in Library that opens it. 图谱 is what note apps call it. |
+| `graph.show` | View in graph | 在图谱中查看 | On the page of a source, card, term or note. |
+| `graph.asList` | Show as list | 看列表 | The same content in words. |
+| `graph.asMap` | Show as graph | 看图谱 | Back from the list. |
+| `graph.find` | Find in the graph | 在图谱里查找 | Search field. |
+| `graph.notFound` | Nothing has this name. | 没有叫这个名字的内容。 | Under the search field. |
+| `graph.types` | Kinds to show | 显示哪些内容 | Screen-reader name of the four words below it. |
+| `graph.terms` | Terms | 术语 | Kind, beside Sources, Cards and Notes. 术语表 is the list, 术语 is one entry. |
+| `graph.notes` | Notes | 笔记 | Kind. |
+| `graph.aSource` | Source | 资料 | Kind of one item. |
+| `graph.aCard` | Card | 卡片 | Kind of one item. |
+| `graph.aTerm` | Term | 术语 | Kind of one item. |
+| `graph.aNote` | Note | 笔记 | Kind of one item. |
+| `graph.map` | Graph. Arrow keys move between items, Enter chooses one. The list has the same content. | 图谱。用方向键移动，按回车选中。列表里是同样的内容。 | Screen-reader name of the picture. |
+| `graph.link` | Link | 链接 | Key to the thick line, and the kind of a connection: one item links to the other. |
+| `graph.cited` | Citation | 出处 | Key to the thin line, and the kind of a connection: a card, term or note was made from the source. |
+| `graph.in` | Zoom in | 放大 |  |
+| `graph.out` | Zoom out | 缩小 |  |
+| `graph.fit` | Fit | 全部显示 | Zooms so that everything fits. |
+| `graph.tidy` | Undo moves | 还原位置 | Only after the student has moved an item: puts all of them back. |
+| `graph.hint` | Choose an item to see what it is connected to. | 点一项内容，看看它和什么相连。 | Beside the picture while nothing is chosen. |
+| `graph.near` | Connected to | 和它相连的 | Heading over the connections of the chosen item. |
+| `graph.direct` | Only its connections | 只看直接相连的 | Hides everything that is not connected to the chosen item. |
+| `graph.connections` | `{n}` connection / `{n}` connections | `{n}` 处相连 | Count: n = 1 / other. |
+| `graph.count` | `{n}` item / `{n}` items | `{n}` 项 | Count: n = 1 / other. |
+| `graph.alone` | Nothing is connected to it yet. | 还没有和它相连的内容。 |  |
+| `graph.nothing` | Nothing matches these choices. | 没有符合条件的内容。 | All kinds are off, or the course has nothing yet. |
+| `graph.noCourse` | No course | 未分课程 | Heading in the list, for notes without a course. |
+
 ## Ask
 
 | key | English | 中文 | notes |
@@ -914,7 +1014,6 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `snack.models` | Test the connection first to load the model list. | 请先测试连接，再加载模型列表。 |  |
 | `snack.cap.import` | Choose a file to add it to your library. | 选择文件，加入资料库。 |  |
 | `snack.cap.photo` | Photograph a page to add it to your library. | 拍下页面，加入资料库。 |  |
-| `snack.cap.note` | Your note becomes a source you can mark and ask about. | 笔记会成为一份资料，可以标记和提问。 |  |
 | `snack.cap.problem` | Add a problem to find cards and passages that help. | 录入题目，找出有帮助的卡片和段落。 |  |
 | `snack.cap.camera` | Point at a printed page to find it in your sources. | 对准纸质页面，在你的资料里找到它。 |  |
 

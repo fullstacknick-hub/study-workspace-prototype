@@ -132,14 +132,14 @@ module.exports = async function journeys(J) {
 
   await check('journey', 'activity: a new card and a completed review of the student count, and a day can be followed to it', async () => {
     await setUp('phone', 'en');
-    await click('nav', '[data-to="library"]'); await page.click('#appbody .tb[data-tab="cards"]'); await click('open-card', '[data-card="c2"]');
+    await click('nav', '[data-to="library"]'); await page.click('#appbody .tb[data-tab="cards"]'); await click('item', '[data-ref="c:c2"]'); await click('open-card', '[data-card="c2"]');
     const { check: [, whole] } = await E(() => SAMPLES.c2.en);
     // A complete explanation counts at once, also when one more question follows.
     const { teach: [, all] } = await E(() => SAMPLES.c3.en);
     await E(() => { App.go('card', { cardId: 'c3', from: 'library' }); }); await page.fill('#appbody .rvw', all); await click('rv-submit');
     equal(await E(() => [S.data.review.c3.more, Tasks.day(S.data.projects[0], 'me', 'me', Store.today(S.data)).map((e) => e.n)]), [true, [1]], 'an explanation with a question to follow'); await click('back');
     for (let i = 0; i < 2; i += 1) { await page.fill('#appbody .rvw', whole); await click('rv-submit'); await page.click('#appbody .rvfoot .r button'); await click('open-card', '[data-card="c2"]'); }
-    await click('back'); await page.click('#appbody .tb[data-tab="sources"]'); await click('open-source', '[data-src="s-ch5"]');
+    await click('back'); await click('back'); await page.click('#appbody .tb[data-tab="sources"]'); await click('open-source', '[data-src="s-ch5"]');
     await E(() => { Screens.kit.openResult({ kind: 'explain', pid: 'p5' }); }); await click('save-card'); await click('close-snack');
     await click('back'); await click('nav', '[data-to="projects"]'); await click('open-project'); await tab('activity');
     await page.click('.cell[data-member="me"][data-day="2026-12-17"]');

@@ -212,7 +212,7 @@ module.exports = async function journeys(J) {
     equal([now.term.courseId, now.term.field, now.term.locked], ['stat', 'Statistics', true], 'the new term');
   });
   // From any page to a card in the library, as a student goes there.
-  const libraryCard = async (id) => { await E(() => { while (S.route.name !== 'library' && document.querySelector('#appbody [data-act="back"]')) document.querySelector('#appbody [data-act="back"]').click(); }); await click('nav', '[data-to="library"]'); await page.click('#appbody .tb[data-tab="cards"]'); await click('open-card', `[data-card="${id}"]`); };
+  const libraryCard = async (id) => { await E(() => { while (S.route.name !== 'library' && document.querySelector('#appbody [data-act="back"]')) document.querySelector('#appbody [data-act="back"]').click(); }); await click('nav', '[data-to="library"]'); await page.click('#appbody .tb[data-tab="cards"]'); await click('item', `[data-ref="c:${id}"]`); await click('open-card', `[data-card="${id}"]`); };
   const nextDay = async (n = 1) => { await part('demo'); for (let i = 0; i < n; i++) await page.click('#d-next'); };
   for (const dev of ['phone', 'tablet']) {
     await check('journey', `${dev}: what the student wrote is still there when the day moves`, async () => {
@@ -251,7 +251,7 @@ module.exports = async function journeys(J) {
     await nextDay(3); await page.click('#d-first');
     await libraryCard('c3'); await click('rv-about'); await click('override'); await click('pick-state', '[data-to="confused"]'); await click('do-override');
     equal((await card('c3')).state, 'confused', 'the state the student set');
-    await click('back'); await click('go', '[data-to="progress"]');
+    await click('back'); await click('back'); await click('go', '[data-to="progress"]');
     const progress = await E(() => document.getElementById('appbody').innerText);
     ensure(!/-\d/.test(progress) && !progress.includes('19\u00a0Dec'), 'Progress counts back or lists a later day:\n' + progress);
     await libraryCard('c3'); await round();
@@ -264,7 +264,7 @@ module.exports = async function journeys(J) {
     equal(await E(() => [!!document.getElementById('quiz-why'), S.data.sessions.slice(-1)[0].event]), [true, 'practice'], 'the practice question');
     await close();
     // The reader: an explanation saved as a card, then the note and the attempt on a passage not understood.
-    await click('back'); await page.click('#appbody .tb[data-tab="sources"]'); await click('open-source', '[data-src="s-ch5"]');
+    await click('back'); await click('back'); await page.click('#appbody .tb[data-tab="sources"]'); await click('open-source', '[data-src="s-ch5"]');
     const before = await count();
     await select('p5'); await click('sel-explain'); await click('save-card');
     equal((await count()).cards, before.cards + 1, 'cards after saving an explanation');
@@ -326,7 +326,7 @@ module.exports = async function journeys(J) {
       const d = JSON.parse(JSON.stringify(APP_DATA));
       ['dayOffset', 'help', 'sessions'].forEach((k) => delete d[k]);
       d.review = { c2: { date: '2026-12-17', page: 'ask', text: 'Half an answer', helped: false, tries: 0 } };
-      d.notes.push({ id: 'n1', passageId: 'p1', text: 'My own note', date: '2026-12-17' });
+      d.notes = [{ id: 'n1', passageId: 'p1', text: 'My own note', date: '2026-12-17' }];
       d.cards.push({ id: 'c11', courseId: 'econ', type: 'question', text: 'My own question', note: '', anchors: ['p4'], state: 'confused', origin: 'student', due: '2026-12-17', ladderKey: 'line', history: [] });
       d.glossary.push({ id: 'g13', term: 'skewed', translation: '偏态', definition: '', field: 'Economics', anchors: ['p-st6'], locked: true });
       App.holdSaves(true); localStorage.clear(); // that version knew no guest
@@ -336,7 +336,7 @@ module.exports = async function journeys(J) {
     equal(await E(() => [document.getElementById('appbody').innerText.includes('skewed'), S.reading.size, S.data.dayOffset]), [true, 21, 0], 'term on screen, text size, day');
     await page.click('#appbody .tb[data-tab="cards"]');
     ensure(await E(() => document.getElementById('appbody').innerText.includes('My own question')), 'the student’s card is not in the library');
-    await click('open-card', '[data-card="c2"]'); equal(await E(() => document.querySelector('#appbody .rvw').value), 'Half an answer', 'the answer that was not finished');
+    await click('item', '[data-ref="c:c2"]'); await click('open-card', '[data-card="c2"]'); equal(await E(() => document.querySelector('#appbody .rvw').value), 'Half an answer', 'the answer that was not finished');
     equal(await E(() => [S.data.notes[0].text, S.data.sessions]), ['My own note', []], 'the note, and a collection that is new');
   });
 

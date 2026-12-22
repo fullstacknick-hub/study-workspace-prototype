@@ -274,7 +274,7 @@
   });
   add('saved data', 'Loading fills what is new from the defaults, places old terms in their course, and is safe to repeat', () => {
     const d = Store.migrate(bareData(), APP_DATA), term = d.glossary.find((g) => g.id === 'g13');
-    same([d.dayOffset, d.help, d.review, d.notes, d.sessions], [0, {}, {}, [], []], 'new collections');
+    same([d.dayOffset, d.help, d.review, d.notes.length, d.sessions], [0, {}, {}, APP_DATA.notes.length, []], 'new collections');
     same(d.courses.map((c) => c.short), APP_DATA.courses.map((c) => c.short), 'a new field of the sample records');
     ok(d.cards[1].check && d.ai.ladder && d.practice.length && d.projects.length, 'the new content is there');
     same([term.courseId, term.field], ['stat', 'Statistics'], 'course and field of an old term');
@@ -465,7 +465,7 @@
     'art.': () => ['press', 'academic', 'news'],
     'acc.': () => ['forgot', 'verify'].flatMap((k) => [k, k + 'Text']),
     'work.': () => ['submit', 'resubmit', ...Tasks.STATES.map((s) => 'state.' + s), ...['create', ...Object.keys(Tasks.RULES)].map((e) => 'ev.' + e), ...['draft', 'card', 'source'].map((x) => 'type.' + x), ...['submit', 'review', 'card'].map((x) => 'did.' + x)],
-    'cap.': () => CAPTURE.map((k) => k + '.sub'), 'snack.': () => CAPTURE.map((k) => 'cap.' + k),
+    'cap.': () => CAPTURE.map((k) => k + '.sub'), 'snack.': () => CAPTURE.filter((k) => k !== 'note').map((k) => 'cap.' + k),
   };
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');
   add('words', 'Every string has English and Chinese, with the same placeholders', () => {
@@ -519,6 +519,171 @@
     D.projects.forEach((p) => put(p.name, ...p.questions.map((q) => q.text), ...p.tasks.flatMap((x) => [x.title, x.text, ...x.timeline.map((e) => e.note)])));
     I18n.set('zh');
     none([...bad, ...[...all].filter((s) => !/[\u3400-\u9fff]/.test(Content.local(s)))], 'texts without Chinese');
+  });
+
+  // ---------- the graph (layout.js) ----------
+  // Made-up points in three courses: stars of a source with its cards, and some links across.
+  function galaxy(n) {
+    const nodes = Array.from({ length: n }, (_, i) => ({ key: 'n' + i, group: 'course ' + (Math.floor(i / 15) % 3) })), links = [];
+    nodes.forEach((x, i) => { if (i % 15) links.push({ a: x.key, b: 'n' + (i - (i % 15)) }); if (i % 7 === 3) links.push({ a: x.key, b: 'n' + ((i * 11) % n) }); });
+    return { nodes, links };
+  }
+  const gap = (at, a, b) => Math.hypot(at[a][0] - at[b][0], at[a][1] - at[b][1]);
+  add('graph', '300 points: the picture comes to rest, always the same, with room around every point', () => {
+    const { nodes, links } = galaxy(300), t0 = Date.now(), r = Layout.place(nodes, links), took = Date.now() - t0, keys = nodes.map((x) => x.key);
+    ok(took < 2000, `it took ${took} ms`);
+    ok(r.rest < 1, `a point still moved by ${r.rest} px in the last step`);
+    same(Layout.place(nodes, links).at, r.at, 'a second time');
+    const far = [], near = [];
+    keys.forEach((a, i) => keys.slice(i + 1).forEach((b) => { const d = gap(r.at, a, b); far.push(d); if (d < Layout.SPACE * 0.75) near.push(`${a} and ${b}: ${Math.round(d)}`); }));
+    none(near, 'points that lie over each other');
+    const mean = (l) => l.reduce((s, x) => s + x, 0) / l.length;
+    ok(mean(links.map((l) => gap(r.at, l.a, l.b))) < mean(far) / 2, 'connected points are not near each other');
+  });
+  add('graph', 'A new item leaves the picture as the student knows it, and a moved point stays where it was put', () => {
+    const { nodes, links } = galaxy(60), { at } = Layout.place(nodes, links);
+    const more = Layout.place([...nodes, { key: 'new', group: 'course 0' }], [...links, { a: 'new', b: 'n0' }], { from: at }).at;
+    none(nodes.filter((x) => gap({ a: at[x.key], b: more[x.key] }, 'a', 'b') > 1.5 * Layout.SPACE).map((x) => x.key), 'points that went somewhere else');
+    ok(gap(more, 'new', 'n0') < 3 * Layout.SPACE, 'the new point is not beside what it is connected to');
+    same(Layout.place(nodes, links, { held: { n5: [400, -300] } }).at.n5, [400, -300], 'the moved point');
+  });
+  add('graph', 'One point, none, and a connection to something that is gone', () => {
+    same(Object.keys(Layout.place([], []).at), [], 'none');
+    ok(Layout.place([{ key: 'a', group: '' }], [{ a: 'a', b: 'gone' }, { a: 'a', b: 'a' }]).at.a.every(Number.isFinite), 'one point has no place');
+  });
+  add('graph', 'Labels never lie over each other, a point or the edge; the chosen one is always there', () => {
+    const points = Array.from({ length: 120 }, (_, i) => ({ key: 'p' + i, x: 20 + ((i * 37) % 360), y: 20 + ((i * 53) % 500), r: 8, w: 60 + (i % 5) * 20, always: i === 77 }));
+    const out = Layout.labels(points, 24, { left: 4, right: 396, top: 0, bottom: 540 }), at = points.filter((p) => out[p.key]).map((p) => ({ ...p, l: out[p.key].x, t: out[p.key].y }));
+    ok(out.p77, 'the chosen point has no label');
+    ok(at.length > 5 && at.length < points.length, at.length + ' labels');
+    const rest = at.filter((p) => p.key !== 'p77');
+    none(rest.filter((a) => at.some((b) => a !== b && a.l < b.l + b.w && a.l + a.w > b.l && a.t < b.t + 24 && a.t + 24 > b.t)).map((p) => p.key), 'labels over another one');
+    none(rest.filter((a) => points.some((b) => b.key !== a.key && a.l < b.x + b.r && a.l + a.w > b.x - b.r && a.t < b.y + b.r && a.t + 24 > b.y - b.r)).map((p) => p.key), 'labels over a point');
+    none(rest.filter((a) => a.l < 4 || a.l + a.w > 396 || a.t < 0 || a.t + 24 > 540).map((p) => p.key), 'labels over the edge');
+  });
+  add('graph', 'An arrow key goes to the nearest point on that side, and nowhere when there is none', () => {
+    const at = { mid: [0, 0], right: [50, 10], far: [200, 0], up: [5, -80], left: [-60, 20] };
+    same([[1, 0], [0, -1], [-1, 0]].map((d) => Layout.next(at, 'mid', d)), ['right', 'up', 'left'], 'right, up, left');
+    same(Layout.next(at, 'far', [1, 0]), null, 'past the last one');
+  });
+
+  // ---------- links (links.js) ----------
+  const L5 = () => { I18n.set('en'); return Store.fresh(APP_DATA); }, ref = (key) => Links.refOf(key), key = (r) => r && Links.keyOf(r);
+  const noteOf = (d, text, more) => { d.notes.push(Object.assign({ id: 'x' + d.notes.length, title: 'Mine ' + d.notes.length, text, courseId: 'econ', passageId: null, date: D0 }, more)); return { type: 'note', id: d.notes[d.notes.length - 1].id }; };
+  const pairs = (d) => Links.edges(d).map((e) => key(e.from) + ' ' + e.kind + ' ' + key(e.to));
+  add('links', 'A name in brackets becomes an id and comes back as the name, also with brackets in it', () => {
+    const d = L5();
+    d.glossary.push({ id: 'gx', courseId: 'econ', term: 'f(x)]', translation: '函数[值]', anchors: [], definition: '' });
+    const typed = 'See [[elastic]] and [[Lecture 6: Elasticity]], then [[f(x)]]].', stored = Links.toStored(d, typed);
+    same(stored, 'See [[g:g2]] and [[s:s-l6]], then [[g:gx]].', 'stored');
+    same(Links.toEdit(d, stored), typed, 'back in the field');
+    same(Links.toStored(d, '见[[函数[值]]]。'), '见[[g:gx]]。', 'brackets inside a Chinese name');
+    same(Links.toStored(d, 'a [[ b ]] c [[]] [[two\nlines]] [[open'), 'a [[ b ]] c [[]] [[two\nlines]] [[open', 'what is no link stays as typed');
+    same(Links.toStored(d, stored), stored, 'a second time');
+    same(Links.toStored(d, '看【【替代品】】和【【没有的】】。'), '看[[g:g6]]和[[没有的]]。', 'the brackets of a Chinese keyboard');
+  });
+  add('links', 'English and Chinese names both lead to the item, and a link speaks the language of its text', () => {
+    const d = L5();
+    ['[[inelastic]]', '[[缺乏弹性]]', '[[INELASTIC]]', '[[ inelastic ]]'].forEach((s) => same(Links.toStored(d, s), '[[g:g3]]', s));
+    same(Links.toStored(d, '[[弹性的大小怎么看]]'), '[[c:c2]]', 'the Chinese name of a sample card');
+    same([Links.plain(d, 'It is [[g:g3]].'), Links.plain(d, '需求[[g:g3]]。')], ['It is inelastic.', '需求缺乏弹性。'], 'as words');
+    ['en', 'zh'].forEach((lang) => { I18n.set(lang); ['elastic', '弹性'].forEach((q) => ok(Links.suggest(d, q).some((x) => x.ref.id === 'g2'), q + ' finds nothing in ' + lang)); });
+  });
+  add('links', 'Two things with one name: the text says which, and a bare name asks', () => {
+    const d = L5(), a = noteOf(d, 'one', { title: 'elastic' }), b = noteOf(d, 'two', { title: 'Elastic' }), ix = Links.index(d);
+    const labels = ['g:g2', key(a), key(b)].map((k) => Links.label(ix, ref(k), 'en'));
+    same(new Set(labels.map((x) => x.toLowerCase())).size, 3, 'different labels in ' + labels.join(', '));
+    same(labels.map((x) => Links.toStored(d, '[[' + x + ']]')), ['[[g:g2]]', '[[' + key(a) + ']]', '[[' + key(b) + ']]'], 'the ids behind them');
+    const [bare] = Links.parse(ix, '[[elastic]]');
+    same([bare.miss, bare.many.length, Links.toStored(d, '[[elastic]]')], ['elastic', 3, '[[elastic]]'], 'the bare name');
+    same(Links.toEdit(d, 'a [[g:g2]]'), 'a [[elastic · term]]', 'in the field');
+  });
+  add('links', 'A new name changes no text and shows everywhere', () => {
+    const d = L5(), n = noteOf(d, 'See [[Two kinds of spread]] and [[g:g8]].'), before = d.notes[0].text;
+    Links.rename(d, ref('n:n-spread'), { title: 'Spread' }); Links.rename(d, ref('g:g8'), { term: 'SE', translation: '标准误差' });
+    same(d.notes[0].text, before, 'another note');
+    same([Links.plain(d, Links.recordOf(d, n).text), Links.toEdit(d, Links.recordOf(d, n).text)], ['See Spread and SE.', 'See [[Spread]] and [[SE]].'], 'the text that links to both');
+    same(Links.backlinks(d, ref('n:n-spread')).map((x) => [key(x.ref), x.hit]), [[key(n), 'Spread']], 'what links to it');
+    I18n.set('zh'); same([Links.titleOf(d, ref('n:n-spread')), Links.titleOf(d, ref('g:g8')), Links.titleOf(d, ref('n:n-tax'))], ['Spread', '标准误差', '卷烟税报告要核对的内容'], 'names in Chinese');
+  });
+  add('links', 'A form that is not saved yet follows a new name and a deleted item', () => {
+    const d = L5();
+    d.drafts = { 'n:n-tax': { now: { text: 'Is it [[g:g3]] or [[Two kinds of spread]]?' }, was: { text: '[[inelastic]]' } } };
+    Links.rename(d, ref('g:g3'), { term: 'rigid' }); Links.rename(d, ref('n:n-spread'), { title: 'Spread' });
+    same([Links.toEdit(d, d.drafts['n:n-tax'].now.text), d.drafts['n:n-tax'].was.text], ['Is it [[rigid]] or [[Spread]]?', '[[g:g3]]'], 'after two new names');
+    Links.remove(d, ref('n:n-spread')); same(Links.toEdit(d, d.drafts['n:n-tax'].now.text), 'Is it [[rigid]] or [[Spread]]?', 'after one is deleted');
+  });
+  add('links', 'A note without a title goes by its first words, with the names its links lead to', () => {
+    const d = L5(), a = noteOf(d, 'I mix up [[g:g3]] and [[g:g2]]', { title: '' }), b = noteOf(d, '[[g:g5]]', { title: '' });
+    same([a, b].map((n) => Links.titleOf(d, n)), ['I mix up inelastic and elastic', 'total revenue'], 'names');
+    const x = noteOf(d, 'x', { title: '' }), y = noteOf(d, '[[' + key(x) + ']] again', { title: '' }); Links.recordOf(d, x).text = '[[' + key(y) + ']] too';
+    ok(Links.titleOf(d, x).length < 40, 'two notes that begin with each other');
+  });
+  add('links', 'What the student wrote shows as written in both languages, and only what they changed', () => {
+    const d = L5(), c = d.cards[1], [en1] = [c.text];
+    I18n.set('zh');
+    Links.write(c, { text: Content.of(c, 'text'), title: '弹性大小' });
+    same([c.text, c.written], [en1, ['title']], 'the question that was only looked at');
+    I18n.set('en'); same([Links.titleOf(d, ref('c:c2')), Content.of(c, 'text')], ['弹性大小', en1], 'in English');
+    Links.write(c, { text: 'Statistics' }); I18n.set('zh'); same(Content.of(c, 'text'), 'Statistics', 'the student’s word, which the sample happens to translate');
+    const saved = Store.migrate(clone(d), APP_DATA); same([saved.cards[1].text, saved.cards[1].written], ['Statistics', ['title', 'text']], 'after loading');
+  });
+  add('links', 'Links and cited sources are connections, each once, and lead back', () => {
+    const d = L5(), n = noteOf(d, '[[g:g2]] [[elastic]] [[g:g2]] [[nobody]]', { passageId: 'p1' }), all = pairs(d);
+    same(new Set(all).size, all.length, 'connections');
+    same(all.filter((x) => x.startsWith(key(n))), [key(n) + ' link g:g2', key(n) + ' anchor s:s-ch5'], 'of the note');
+    ok(all.includes('c:c3 anchor s:s-ch5') && all.includes('g:g1 anchor s:s-ch5'), 'a card or term without its source');
+    same(Links.backlinks(d, ref('g:g2')).map((x) => key(x.ref)), [key(n)], 'backlinks of the term');
+  });
+  add('links', 'Mentions are whole words in Latin, the longest name wins, and links do not count', () => {
+    const d = L5();
+    d.cards = []; d.passages = []; d.notes = [];
+    noteOf(d, 'Demand is inelastic. Price elasticity of demand is not elastic here, but [[g:g2]] there.');
+    noteOf(d, '需求价格弹性不等于弹性。', { title: '其他' }); d.glossary.push({ id: 'gy', courseId: 'econ', term: 'elasticity', translation: '弹性', definition: '', anchors: [] }, { id: 'gz', courseId: 'econ', term: 'is', translation: '是', definition: '', anchors: [] });
+    const hits = (k) => Links.mentions(d, ref(k)).map((m) => [m.ref.id, m.at, m.hit]);
+    same(hits('g:g2'), [['x0', 55, 'elastic']], 'elastic, neither inside inelastic nor as a link');
+    same([hits('g:g3'), hits('g:g1')], [[['x0', 10, 'inelastic']], [['x0', 21, 'Price elasticity of demand'], ['x1', 0, '需求价格弹性']]], 'inelastic, and the longest name');
+    same(hits('g:gy'), [['x1', 9, '弹性']], 'the short name outside the long one');
+    same(hits('g:gz'), [], 'a name too short to look for');
+    const [m] = Links.mentions(d, ref('g:g3'));
+    same([m.before, m.after.slice(0, 7)], ['Demand is ', '. Price'], 'the words around it');
+  });
+  add('links', 'A mention in an own text becomes a link, one in a source is only listed', () => {
+    const d = L5(), n = noteOf(d, 'Total revenue is price times quantity.'), all = Links.mentions(d, ref('g:g5')), own = all.find((m) => m.ref && m.ref.id === n.id);
+    ok(all.some((m) => m.passage && !m.field), 'no passage in the list');
+    same([Links.linkMention(d, ref('g:g5'), own), Links.recordOf(d, n).text], [true, '[[g:g5]] is price times quantity.'], 'the note');
+    same(Links.linkMention(d, ref('g:g5'), own), false, 'the same place again');
+    ok(!Links.mentions(d, ref('g:g5')).some((m) => m.ref && m.ref.id === n.id), 'the mention is still in the list');
+  });
+  add('links', 'A deleted note or card leaves its name in the texts, marked missing, and nothing takes its place', () => {
+    const d = L5(), n = noteOf(d, 'See [[n:n-tax]].'); const before = pairs(d).length;
+    Links.remove(d, ref('n:n-tax'));
+    const part = Links.parse(Links.index(d), Links.recordOf(d, n).text)[1];
+    same([part.miss, key(part.gone), Links.plain(d, Links.recordOf(d, n).text)], ['Cigarette tax: what to check for the report', 'n:n-tax', 'See Cigarette tax: what to check for the report.'], 'the text');
+    const edited = Links.toEdit(d, Links.recordOf(d, n).text); same(Links.toStored(d, edited), 'See [[n:n-tax]].', 'after the text was edited');
+    ok(pairs(d).length < before && !pairs(d).some((x) => x.includes('n:n-tax')), 'connections to what is gone');
+    ok(!Store.migrate(clone(d), APP_DATA).notes.some((x) => x.id === 'n-tax'), 'it came back after loading');
+    Links.repair(d, n, '[[n:n-tax]]', ref('g:g5')); same(Links.recordOf(d, n).text, 'See [[g:g5]].', 'repaired');
+  });
+  add('links', 'The list opens after [[ and only there, with names that start with the words first', () => {
+    same([Links.open('see [[ela', 9), Links.open('看【【弹性', 5), Links.open('[[a]] b', 7), Links.open('[[a\nb', 5), Links.open('see [', 5)].map((o) => o && [o.at, o.q]), [[4, 'ela'], [1, '弹性'], null, null, null], 'where it is open');
+    // The caret in a link that has its end already: what is chosen takes the place of all of it.
+    same([Links.open('看[[替代品]]的', 5), Links.open('[[ela and [[inelastic]]', 5), Links.open('[[ela\n]]', 5)].map((o) => [o.closed, o.end]), [[true, 8], [false, 5], [false, 5]], 'where the link ends');
+    const d = L5();
+    same(Links.suggest(d, 'standard').slice(0, 2).map((x) => x.name), ['standard error', 'standard deviation'], 'standard');
+    ok(Links.suggest(d, '', { not: ref('c:c1') }).length > 3 && !Links.suggest(d, 'Elasticity along', { not: ref('c:c1') }).length, 'everything without a word, never the item itself');
+  });
+  add('links', 'Sample notes and cards link to what exists, the same in both languages', () => {
+    const bad = [], ids = (s) => (s.match(/\[\[[^\]]*\]\]/g) || []).sort().join(' '), ix = Links.index(APP_DATA);
+    const texts = [...APP_DATA.notes.flatMap((n) => [n.title, n.text]), ...APP_DATA.cards.flatMap((c) => [c.title, c.note])].filter(Boolean);
+    texts.forEach((s) => { if (!Content.ZH[s]) bad.push('no Chinese: ' + s); else if (ids(s) !== ids(Content.ZH[s])) bad.push('other links in Chinese: ' + s); if (Links.parse(ix, s).some((p) => p.miss !== undefined)) bad.push('leads nowhere: ' + s); });
+    none(bad, 'faults in the sample');
+  });
+  add('links', 'A page with 300 items is ready quickly', () => {
+    const d = L5();
+    for (let i = 0; i < 280; i++) noteOf(d, 'Text ' + i + ' about total revenue and [[g:g' + ((i % 12) + 1) + ']].', { title: 'Subject number ' + i });
+    const t0 = Date.now(); Links.edges(d); Links.backlinks(d, ref('g:g5')); Links.mentions(d, ref('g:g5')); Links.suggest(d, 'sub');
+    ok(Date.now() - t0 < 700, 'it took ' + (Date.now() - t0) + ' ms');
   });
 
   // ---------- the files ----------
