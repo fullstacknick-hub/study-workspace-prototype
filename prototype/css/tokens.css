@@ -1,99 +1,62 @@
-/*
- * Design tokens: colour, type, space. The look is the annotated page (docs/SIGNATURE_SHEET.md).
- *
- * A page has two parts. The text column holds only what is read or written: a question, a passage,
- * the student's own words. The margin beside it says why today, from where, how far. Place says who
- * is speaking, so nothing has to be ruled off. On a phone the margin folds into one line above the text.
- *
- * Two voices: the serif is for what is read or answered, the sans is the app speaking.
- * One green, for the current place or choice, the main action, and a change that just happened.
- * Durations and curves are in motion.css; the colours of the reading page are in reading.css.
- */
+/* Every value of the look. The rest of the CSS uses these names only. */
+
 :root {
-  /* Spacing: a 4 px step */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s12: 48px;
-
-  /* Spacing roles. Components use these, not raw steps, so one change moves every screen. */
-  --m: 32px;             /* page margin */
-  --side: 176px;         /* the margin column with the notes, and the space to the text */
-  --side-gap: 32px;
-  --pane-pad: 32px;      /* the space between two columns; dialog inner padding */
-  --gap-stack: 8px;      /* heading to its content; items inside one group */
-  --row: 14px;           /* above and below a row: between two rows there is twice as much */
-  --part-above: 26px; --part-below: 20px;   /* around the line that opens a part of a page */
-  --lead-w: 36%;         /* the list column beside an open page */
-
-  /* Lines. They mean one of six things: here you are, this just changed, this word can be tapped,
-     write here, the edge of a sheet of paper, and here another part begins (--part-line). Rows are parted by space. */
-  --mark: 3px; --hairline: 1px;
-
-  --sheet-max: 720px; --dialog-max: 600px;
-
-  /* Stacking: one scale for every layer inside the screen. The page itself is 1. */
-  --z-readerbar: 15; --z-seltb: 20; --z-scrim: 25; --z-sheet: 30; --z-snack: 40; --z-menu: 45; --z-dialog: 50;
-  --z-stack-scrim: 51; --z-stack: 52;   /* a dialog stacked above a sheet or dialog (AI details) */
-  --z-sysbars: 60;
-
-  /* Families. -latin and -cjk set text in the other language than the interface. In Latin text a
-     Latin fallback comes before the Chinese font, whose quotation marks are a full character wide. */
-  --font-ui-latin: "Source Sans 3", "Segoe UI", "Noto Sans SC", sans-serif;
-  --font-cjk-ui: "Noto Sans SC", "Source Sans 3", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-head-latin: "Source Serif 4", Georgia, "Noto Serif SC", serif;
-  --font-cjk-head: "Noto Serif SC", "Source Serif 4", "Songti SC", SimSun, serif;
-  --font-mono: "Roboto Mono", "Cascadia Mono", Consolas, monospace;
-}
-:root, .app {
-  --font-ui: var(--font-ui-latin); --font-head: var(--font-head-latin);
-  --lh: 1.5; --lh-head: 1.25;
-
-  /* Sizes that change with the width. Today has three, one for each rank of the schedule. */
-  --t-lead: 40px; --t-second: 24px; --t-title: 30px;
-}
-.app.ui-zh { --font-ui: var(--font-cjk-ui); --font-head: var(--font-cjk-head); --lh: 1.65; --lh-head: 1.4; }
-.app.wc-medium { --t-lead: 36px; }
-.app.wc-compact { --t-lead: 30px; --t-second: 22px; --t-title: 26px; }
-.wc-medium { --side: 136px; --side-gap: 24px; }
-.wc-compact { --m: 20px; --part-above: 22px; --part-below: 18px; }
-
-/* Type roles: weight, size, line height, family. They are declared beside the variables they use
-   (a custom property resolves where it is declared), so one list serves both languages and every
-   width. Nothing is smaller than 16 px. */
-:root, .app {
-  /* What is read or answered */
-  --type-lead: 700 var(--t-lead)/var(--lh-head) var(--font-head);        /* the question that comes first */
-  --type-second: 700 var(--t-second)/var(--lh-head) var(--font-head);    /* the questions after it */
-  --type-headline-l: 700 var(--t-title)/var(--lh-head) var(--font-head); /* the title of an open page */
-  --type-headline-s: 700 24px/var(--lh-head) var(--font-head);           /* the title of a sheet or dialog */
-  --type-title-l: 700 22px/var(--lh-head) var(--font-head);
-  --type-title-m: 700 20px/var(--lh-head) var(--font-head);              /* a question or title in a list */
-  --type-title-s: 700 18px/var(--lh-head) var(--font-head);              /* a small one, a row */
-  /* The app speaking */
-  --type-part: 700 17px/1.4 var(--font-ui);                              /* the name of a part of a page */
-  --type-name: 700 20px/1.4 var(--font-ui);                              /* the page's name on the first line */
-  --type-body-l: 400 18px/var(--lh) var(--font-ui);
-  --type-body-m: 400 16px/var(--lh) var(--font-ui);
-  --type-body-s: 400 16px/var(--lh) var(--font-ui);
-  --type-label-l: 400 17px/1.4 var(--font-ui);                           /* controls */
-  --type-label-m: 400 16px/1.5 var(--font-ui);                           /* notes in the margin, facts, states */
-  --type-label-s: 700 16px/1.5 var(--font-ui);
-}
-
-.scheme-light {
   color-scheme: light;
-  --surface: #f9fbf9; --on-surface: #15201a;      /* all text is ink: there is no grey for text */
-  --outline: #66706a;                             /* "write here", a hover: 5:1 */
-  --outline-variant: #c6cec8;                     /* the edge of a sheet on the same paper, the line that opens a part */
-  --primary: #0b5239; --primary-press: #083d2a; --on-primary: #ffffff;
-  --error: #a3241b; --caution: #7a4a00;
-  --scrim: rgb(10 20 14 / .4);
+  --page: #EDEEF0; --tile: #F8F9FA; --tile-over: #FFFFFF; --tile-down: #E6E8EB; --well: #E3E5E8; --well-over: #DADDE1;
+  --ink: #0B0B0C; --sub: #5C6068; --on-ink: #FFFFFF; --red: #C42B1C; --on-red: #FFFFFF;
+  --glass: rgba(248, 249, 250, .62); --glass-edge: rgba(255, 255, 255, .75); --grid-line: rgba(11, 11, 12, .035);
+  --on-k1: #0B0B0C; --on-k2: #FFFFFF; /* words on a course's colour: dark on all but the second */
+  --lift: 0 14px 28px rgba(11, 11, 12, .12);
+  /* Courses in the order they were made */
+  --c1: #AEB4A0; --c2: #1F4D2B; --c3: #FFD84A; --c4: #F6B8E0; --c5: #8FA8E6; --c6: #F25C45; --c7: #C9B8F0; --c8: #E4DFD8;
+  /* Marks and papers of the reading page */
+  --hl-y: #FBE58A; --hl-g: #CBE3B4; --hl-b: #C5DAF5; --hl-p: #F6CFE6;
+
+  --r: 14px; --gap: 8px; --m: 12px; --cols: 4; --side: 0px;
+  --sans: "Inter Tight", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", serif;
+  --kai: "Source Serif 4", "KaiTi", "Kaiti SC", "STKaiti", serif;
+  /* The ladder of sizes, in rem so that it follows the system's text size */
+  --t56: 700 3.5rem/1.05 var(--sans); --t40: 700 2.5rem/1.14 var(--sans); --t28: 700 1.75rem/1.2 var(--sans);
+  --t20: 700 1.25rem/1.3 var(--sans); --t16: 500 1rem/1.4 var(--sans); --b16: 700 1rem/1.3 var(--sans);
+  /* Titles, questions and what is said in sentences: the serif. Labels, controls and numbers: the sans. */
+  --d56: 600 3.5rem/1.08 var(--serif); --d40: 600 2.5rem/1.18 var(--serif); --d28: 600 1.75rem/1.28 var(--serif); --say: 500 1.3125rem/1.6 var(--serif);
+  --num: 700 5rem/.86 var(--sans); --num-s: 700 2.5rem/1 var(--sans);
+  --fast: 120ms;
 }
-.scheme-dark {
+:root.dark {
   color-scheme: dark;
-  --surface: #111513; --on-surface: #dfe5e0;
-  --outline: #8b958e;
-  --outline-variant: #3d4640;
-  --primary: #86c9a6; --primary-press: #a3d8bc; --on-primary: #0d1c14;
-  --error: #f2a79c; --caution: #e2b45c;
-  --scrim: rgb(0 0 0 / .6);
+  --page: #0A0A0B; --tile: #17181A; --tile-over: #202225; --tile-down: #2A2C30; --well: #202225; --well-over: #2A2C30;
+  --ink: #F2F3F4; --sub: #9A9FA8; --on-ink: #0B0B0C; --red: #FF8A7A; --on-red: #0B0B0C;
+  --glass: rgba(32, 34, 37, .62); --glass-edge: rgba(255, 255, 255, .14); --grid-line: rgba(242, 243, 244, .035);
+  --lift: 0 14px 28px rgba(0, 0, 0, .5);
+  --c1: #8E947F; --c2: #1A4325; --c3: #D8B63C; --c4: #CF96BB; --c5: #7389C2; --c6: #D04E3A; --c7: #A898CC; --c8: #BDB8B1;
+  --hl-y: #5E5320; --hl-g: #2F4A2A; --hl-b: #2C4260; --hl-p: #5A3049;
 }
-:is(.scheme-light, .scheme-dark) { --part-line: var(--hairline) solid var(--outline-variant); }   /* here, because a custom property resolves where it is declared */
+@media (min-width: 600px) { :root { --cols: 8; --m: 20px; } }
+@media (min-width: 1000px) { :root { --cols: 12; --side: 108px; } }
+:root { --cell: calc((100vw - var(--side) - 2 * var(--m) - (var(--cols) - 1) * var(--gap)) / var(--cols)); }
+
+/* A course sets the ground and the words on it. --cb is the round button on it. */
+.k1, .k3, .k4, .k5, .k6, .k7, .k8 { --ct: #0B0B0C; --cb: #0B0B0C; --cbt: #FFFFFF; }
+.k2 { --ct: #FFFFFF; --cb: #FFFFFF; --cbt: #0B0B0C; }
+.dark :is(.k1, .k3, .k4, .k5, .k6, .k7, .k8), .dark:is(.k1) { --cb: #F2F3F4; --cbt: #0B0B0C; }
+.k1 { --c: var(--c1); } .k2 { --c: var(--c2); } .k3 { --c: var(--c3); } .k4 { --c: var(--c4); }
+.k5 { --c: var(--c5); } .k6 { --c: var(--c6); } .k7 { --c: var(--c7); } .k8 { --c: var(--c8); }
+
+/* Other sets of course colours, the student's choice. A swatch carries the class of its set too. */
+.p-signal { --c1: #FF8A3D; --c2: #1B3A9E; --c3: #FFE14D; --c4: #5FD3A6; --c5: #7CC4FF; --c6: #FF9BC2; --c7: #C7F04A; --c8: #D5DADF; }
+.dark.p-signal, .dark .p-signal { --c1: #D67433; --c2: #18338B; --c3: #D6BD41; --c4: #50B18B; --c5: #68A5D6; --c6: #D682A3; --c7: #A7CA3E; --c8: #B3B7BB; }
+.p-garden { --c1: #B4D184; --c2: #4A2545; --c3: #F4C95D; --c4: #F2A7B5; --c5: #7FBFB2; --c6: #E9835A; --c7: #B9A5E3; --c8: #E2E4DC; }
+.dark.p-garden, .dark .p-garden { --c1: #97B06F; --c2: #41213D; --c3: #CDA94E; --c4: #CB8C98; --c5: #6BA096; --c6: #C46E4C; --c7: #9B8BBF; --c8: #BEC0B9; }
+.p-mineral { --c1: #9DB2BF; --c2: #2F4858; --c3: #D9C27E; --c4: #D6A99A; --c5: #8FB3A3; --c6: #C98B6B; --c7: #B3A7C9; --c8: #D5D8DA; }
+.dark.p-mineral, .dark .p-mineral { --c1: #8496A0; --c2: #293F4D; --c3: #B6A36A; --c4: #B48E81; --c5: #789689; --c6: #A9755A; --c7: #968CA9; --c8: #B3B5B7; }
+.p-tiles { --c1: #AEB4A0; --c2: #1F4D2B; --c3: #FFD84A; --c4: #F6B8E0; --c5: #8FA8E6; --c6: #F25C45; --c7: #C9B8F0; --c8: #E4DFD8; }
+.dark.p-tiles, .dark .p-tiles { --c1: #8E947F; --c2: #1A4325; --c3: #D8B63C; --c4: #CF96BB; --c5: #7389C2; --c6: #D04E3A; --c7: #A898CC; --c8: #BDB8B1; }
+
+/* Papers of the reading page: the student's choice, apart from light and dark */
+.paper-plain { --paper: #F8F9FA; --pink: #0B0B0C; --psub: #5C6068; }
+.dark .paper-plain { --paper: #17181A; --pink: #F2F3F4; --psub: #9A9FA8; }
+.paper-warm { --paper: #F1E9D8; --pink: #2A2620; --psub: #5E564A; --hl-y: #EFD776; --hl-g: #BDD0A2; --hl-b: #C3D5E4; --hl-p: #E8BCC4; }
+.paper-green { --paper: #D9E2CE; --pink: #1E271B; --psub: #46503F; --hl-y: #EADB84; --hl-g: #A9CB95; --hl-b: #BBD2E0; --hl-p: #E3B9BE; }
+.paper-night { --paper: #101113; --pink: #DADCE0; --psub: #9A9FA8; --hl-y: #5E5320; --hl-g: #2F4A2A; --hl-b: #2C4260; --hl-p: #5A3049; }

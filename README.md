@@ -1,16 +1,16 @@
 # Study app: plan and web prototype
 
-A bilingual (English and Chinese) study app for university students. This repository holds the planning documents and a clickable web prototype, and the Android app itself (step 1: the Compose front end with fake data). The prototype is the specification for the Android app and is ahead of it: it has a look of its own, a textbook page with notes in its margin, while the Android code still has the earlier Material look. `AGENTS.md` holds the rules for anyone, person or agent, who changes this repository.
+A bilingual (English and Chinese) study app for university students. This repository holds the planning documents and a clickable web prototype, and the Android app itself (step 1: the Compose front end with fake data). The prototype is the specification for the Android app and is ahead of it: it has every function (also a focus clock and a conversation with the AI) and a look of its own, a strict grid of tiles, while the Android code still has the earlier Material look. `AGENTS.md` holds the rules for anyone, person or agent, who changes this repository.
 
 ## Contents
 
 - `docs/EXECUTION_PLAN.md`: the execution plan, with answers to the design questions, the study loop, layout by screen size, build order and open decisions.
 - `docs/research/`: eight research reports (aesthetic, evidence checks, avoiding the AI look, learning science, product loop, open source, tech stack, layout).
-- `docs/source/`: the aesthetic plan (rewritten for the look, last on 22 December 2026) and the functional specification (amended on 20 December 2026, changes marked).
+- `docs/source/`: the aesthetic plan (its reasons; its look was replaced on 22 December 2026) and the functional specification (amended on 20 December 2026, changes marked).
 - `docs/stages/`: one note in Chinese for each stage of the second round: what changed, how to walk through it, what is left.
-- `prototype/`: a zero-build HTML, CSS and JS prototype of the app inside a simulated phone or tablet frame. `prototype/signature.html` draws the signature sheet, `prototype/directions/` holds the three samples the look was chosen from, and `prototype/tools/` holds the browser part of the checks.
-- `docs/SIGNATURE_SHEET.md`: the look in one place: colors, lines, type, controls and their states, reading page, AI label, mastery glyphs, source number, the four motions, contrast, and what not to do.
-- `docs/MICROCOPY.md`: the bilingual (English and Chinese) wording of every UI string.
+- `prototype/`: a zero-build HTML, CSS and JS prototype. `index.html` is the frame with the device, the switches and a list of all functions; `app.html` is the app alone. `prototype/directions/` holds the three first samples of a look, and `prototype/tools/` the browser part of the checks.
+- `docs/SIGNATURE_SHEET.md`: the look in one place: grid, colors, type, pieces, motion, what not to do, and how to bring it to Android.
+- `docs/MICROCOPY.md`: the bilingual (English and Chinese) wording of every UI string; `node prototype/tools/words.js` writes the words of the pages into it.
 - `android/`: the Android app in Kotlin and Jetpack Compose (step 1 of the plan: the front end with fake data).
 
 ## Android app
@@ -40,9 +40,13 @@ jwebserver -b 127.0.0.1 -p 5173 -d prototype
 
 (`jwebserver` ships with JDK 18+, including Android Studio's bundled JBR. If it is not found, start it from Android Studio's folder, on Windows `& "C:\Program Files\Android\Android Studio\jbr\bin\jwebserver.exe" -b 127.0.0.1 -p 5173 -d prototype` in PowerShell.) Then open http://127.0.0.1:5173/.
 
-The first time, the app offers to look around in a sample course or to start with your own material: a PDF, Word, PowerPoint, text or Markdown file, or pasted text. Files are read on the device and only their text is kept. Reading a PDF needs a connection the first time, because its reader is loaded when it is needed. You can also create an account or sign in. Accounts are simulated: they exist only in this browser, and a page that is not on `localhost`, `127.0.0.1` or https has none, because the browser then has no encryption. Looking around works everywhere. Each account and the guest have their own learning data; signing in and out is in Settings.
+The list at the left opens every function. The bar at the top switches the device (phone, tablet upright, tablet on its side), the language, light or dark, the motion, the connection, and the colors of the strips on Today. "到明天" moves the course on by a day, so that checks come due.
 
-The bar at the top switches the device (phone, tablet portrait, tablet landscape, this window), light or dark, the motion setting (full, reduced, or follow the system) and the interface language (English or 中文). "Fill example answer" writes an example answer on a card page, for demonstrations. "Test panel" opens three parts beside the device: the logic checks, a moderated student test, and demo controls (advance the sample course by a day, go back to 17 December, act in Projects as another member of the group or as somebody outside it, reset the sample data of whoever is using the app). A student test runs as a guest and puts your own account and data back at the end.
+The app begins with a sample course. In its settings it can be put back, or begun with nothing but your own material: a Word, PowerPoint, text or Markdown file, or pasted text. Files are read on the device and only their text is kept. Everything you do stays in this browser. Accounts are simulated: they exist only in this browser, and need `localhost`, `127.0.0.1` or https.
+
+**It is a demonstration.** The answers of the AI are prepared in advance; for another question it shows the closest passages and says so. Camera, speech and handwriting show an example. A PDF of your own cannot be read, only the example. The model provider is a form that connects to nothing.
+
+`app.html` takes `view=today|library|projects`, `open=<page>:<id>` (such as `open=card:c2`), `lang=en`, `theme=dark`, `motion=reduced`, `net=off` and `keep=off` (nothing is saved).
 
 ## Checks
 
@@ -50,10 +54,10 @@ The bar at the top switches the device (phone, tablet portrait, tablet landscape
 node prototype/js/test.js
 ```
 
-It needs Node 18 or later and Chrome or Edge, and no packages. Visual Studio 2022 brings a Node of its own, in its folder under `MSBuild\Microsoft\VisualStudio\NodeJs`. It checks the learning rules, the sample course, saved data, accounts, the rules of group work, the daily reading and its order, links between notes, cards, terms and sources, the layout of the graph, the wording and the colours of text, then walks through every page in a browser: three sizes, both languages, light and dark, with whole tasks done by real clicks, among them the whole loop from an empty browser to a check passed on the next day, reading and liking an article, adding it to the library, pasting and changing paragraphs, judging an answer yourself, going back to the source after a miss, writing a note with links, renaming what it links to, and moving, zooming and filtering the graph. It prints one line for each check, takes about five minutes with the two browsers it starts, and ends with exit code 1 if one fails. `--one` uses one browser, for a computer with little memory, `--logic` leaves the browser out, `--only <text>` runs the checks whose name contains the text, and `--shots <folder>` saves a picture of every page.
+It needs Node 18 or later and Chrome or Edge, and no packages. Visual Studio 2022 brings a Node of its own, in its folder under `MSBuild\Microsoft\VisualStudio\NodeJs`. It checks the learning rules, the sample course, saved data, accounts, the rules of group work, daily reading, links, the graph, the wording and the colors of text. Then it opens every page in a browser at three sizes, in both languages, light and dark, and looks for small text, low contrast, overflow, small targets, missing words and errors; goes through whole tasks with real clicks, from adding a lecture to the check of the next day, asking without a connection, group work, an account and an empty start; and compares pictures of every control at rest, pointed at and pressed. It prints a line for each logic check and for each fault of a page, and ends with exit code 1 if one fails. `--one` uses one browser, for a computer with little memory, `--logic` leaves the browser out, `--only <text>` runs the logic checks whose name contains the text. `node prototype/tools/pages.js look|more|use|loop|feel` runs one part of the pages.
 
 `node prototype/tools/check-articles.js` is not part of these checks. It opens every article of the daily reading on its own site and compares the title and the date. It needs the network and is run by hand, when the list is changed.
 
 ## Motion
 
-The app has four motions and no others. Answer: a control changes the moment it is pressed and lets go slowly. Unfold: a page, pane, sheet or menu opens out of the control that was used and goes back the same way. Shift: an item that changes place travels along its column. Stroke: a green line is drawn under what has just changed. Every duration and curve is in `prototype/css/motion.css`. `prototype/js/motion.js` compares the page before and after each render and plays the second and the third; the others are CSS. With reduced motion nothing travels or unfolds, and a page or sheet only fades in for a moment.
+One spring drives everything that moves, in `prototype/js/spring.js`: a tile grows into its page and shrinks back, a seam runs between two cards, a card turns over to its result, a course folds, a source is picked up and put down. It can be caught by a finger and turned round on the way. The two numbers of the spring go straight into Compose. With reduced motion there is only a short fade.

@@ -144,7 +144,7 @@
     delete d.feed; delete d.adding; d.version = 0;
     next.tags = { colour: 'x' }; next.boards = [{ id: 'b1' }]; next.cards.push({ ...next.cards[0], id: 'c-new' });
     const m = Store.migrate(clone(d), next);
-    same([m.courses, m.sources, m.reading, m.cards, m.projects, m.boards, m.tags, m.feed, m.adding], [d.courses, d.sources, d.reading, [], [], [], { colour: 'x' }, { likes: {}, saves: {} }, { text: '' }], 'after a new version');
+    same([m.courses.map(({ hue, ...c }) => c), m.sources, m.reading, m.cards, m.projects, m.boards, m.tags, m.feed, m.adding], [d.courses, d.sources, d.reading, [], [], [], { colour: 'x' }, { likes: {}, saves: {} }, { text: '' }], 'after a new version');
     same(Store.migrate(clone(m), next), m, 'a second load');
     const disk = Store.disk(((x) => () => x)(Store.memory())), key = 'guest';
     Store.save(disk, key, { data: d }); ok(Store.open(disk, key, APP_DATA).data.own, 'after it was saved');

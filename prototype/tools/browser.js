@@ -20,7 +20,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+const TYPES = { '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function serve(root = ROOT) {
@@ -101,6 +101,8 @@ async function launch() {
         const r = await P.eval(async (s) => {
           const el = [...document.querySelectorAll(s)].find((e) => e.checkVisibility() && !e.closest('#ghosts'));
           if (!el) return null;
+          // A page seen for the first time loads its fonts, and the words move a little when they arrive.
+          await new Promise(requestAnimationFrame); await document.fonts.ready;
           el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
           let a = el.getBoundingClientRect();
           for (let i = 0; ; i++) {

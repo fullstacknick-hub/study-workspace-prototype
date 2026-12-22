@@ -9,7 +9,7 @@
 
   // The day the data is on. It begins at start (the sample's first day, or the day the student began with
   // their own material) and moves on with the calendar from the day the data was made (since). The demo
-  // control moves it further (App.setDay, dayOffset). A clock that was set back never takes a day away: it
+  // control moves it further (App.nextDay, dayOffset). A clock that was set back never takes a day away: it
   // stands still until it has caught up.
   const calendar = { today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); } };
   const today = (data) => Domain.addDays(data.start || START, Math.max(0, data.since ? Domain.daysBetween(data.since, calendar.today()) : 0) + data.dayOffset);
@@ -45,6 +45,8 @@
     // 4: the day moved only with the demo control. From now on it follows the calendar, beginning today, so
     // nothing becomes due by the days before the change.
     (data) => { data.since = calendar.today(); },
+    // 5: a course has a colour of its own, given in the order the courses were made.
+    (data) => data.courses.filter((c) => !c.hue).forEach((c) => { c.hue = Domain.nextHue(data.courses); }),
   ];
 
   // The app's own content, which a student never changes: always the current version.

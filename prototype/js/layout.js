@@ -1,5 +1,5 @@
 /*
- * The arithmetic of the graph page (graph.js): where every point stands, which labels have room, and
+ * The arithmetic of the graph page (page-find.js): where every point stands, which labels have room, and
  * which point an arrow key goes to. Plain functions with no DOM access, like domain.js.
  *
  * Points that belong together are drawn together, all others push each other away, and every course

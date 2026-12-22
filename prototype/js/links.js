@@ -7,7 +7,7 @@
  * go between the two. A name nobody has stays in the text as [[…]] and starts to work when something
  * gets that name. Links stand in the student's own texts: a note, and the note on a card.
  *
- *   Links.edges(data)        [{ from, to, kind: 'link' | 'anchor' }], refs on both ends (graph.js)
+ *   Links.edges(data)        [{ from, to, kind: 'link' | 'anchor' }], refs on both ends (page-find.js)
  *   Links.titleOf(data, ref) the name to show for it
  *   Links.routeOf(ref)       { name, params } of its page, for App.go
  *   Links.courseOf(data, ref) the id of its course, or null (a note can be without one)
@@ -220,7 +220,7 @@
   }
   const writeText = (data, ref, text) => write(recordOf(data, ref), { [FIELD[ref.type]]: text });
   // Links typed by name get their ids, so a new name or a namesake does not break them. The forms that
-  // are not saved yet count too (link-pages.js).
+  // are not saved yet count too.
   function settle(data) {
     const all = [...ownTexts(data).map(({ rec, field }) => [rec, field]), ...Object.values(data.drafts || {}).flatMap((d) => [d.now, d.was].flatMap((own) => Object.values(FIELD).filter((f) => own[f]).map((f) => [own, f])))];
     all.forEach(([own, field]) => { const now = toStored(data, own[field]); if (now !== own[field]) own[field] = now; });

@@ -218,7 +218,11 @@
     cards.forEach((c) => { out[c.state] = (out[c.state] || 0) + 1; });
     return out;
   }
+  // The colour of a new course: the first of the six that the fewest courses have. A course keeps its colour, so
+  // deleting one never recolours the others.
+  const HUES = 6;
+  const nextHue = (courses) => { const n = (h) => courses.filter((c) => c.hue === h).length, all = Array.from({ length: HUES }, (_, i) => i + 1); return all.reduce((a, b) => (n(b) < n(a) ? b : a)); };
   const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / DAY);
 
-  window.Domain = { STATES, STEPS, CHECKS_FOR_RETAINED, LADDER, transition, queue, isCheckDue, countsAs, sourceOrder, teachbackPasses, levelState, midpointElasticity, stateCounts, addDays, daysBetween };
+  window.Domain = { STATES, STEPS, CHECKS_FOR_RETAINED, LADDER, transition, queue, isCheckDue, countsAs, sourceOrder, teachbackPasses, levelState, midpointElasticity, stateCounts, addDays, daysBetween, nextHue };
 })();

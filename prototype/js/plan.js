@@ -32,6 +32,10 @@
     if (!r || r.date !== today || r.page === 'follow') return false;
     return r.page === 'done' || (r.page === 'result' ? !r.more && !!(r.result || r.self) : r.tries > 0);
   }
+  // Whether the student ever worked on a card: an answer, or a change that came from one. Setting a state by hand or
+  // marking it as not understood is no review. This is the large or the small dot of a course and of the graph.
+  const WORK = ['attempt', 'teachback', 'check'];
+  const reviewed = (data, card) => (card.history || []).some((h) => WORK.includes(h.event)) || (card.reviews || []).length > 0 || data.sessions.some((s) => s.card === card.id && s.event !== 'help');
   const startedToday = (data, today) => data.cards.filter((c) => { const h = (c.history || []).find((x) => x.from === 'new' && x.to !== 'new'); return h && h.date === today; }).length;
 
   function reasonOf(data, card, today) {
@@ -90,5 +94,5 @@
     return days.size >= STUCK_DAYS ? { passage: pid, days: days.size } : null;
   }
 
-  window.Plan = { NEW_A_DAY, STUCK_DAYS, today, reasonOf, examIn, firstDay, nextDay, coming, changes, stuck, answered };
+  window.Plan = { NEW_A_DAY, STUCK_DAYS, today, reasonOf, examIn, firstDay, nextDay, coming, changes, stuck, answered, reviewed, lastDay };
 })();

@@ -244,9 +244,9 @@
     regions: REGIONS,
     // The default set is Singapore. The ids never change with the region, so cards and sources still link.
     // aiRule: what the student says the course allows; null until they set it.
-    // short: the name for tight places, such as the facts under a card.
+    // short: the name for tight places, such as the facts under a card. hue: its colour, 1 to 6 (tokens.css).
     courses: [['econ', 'Economics'], ['stat', 'Statistics'], ['writ', 'Academic writing']]
-      .map(([id, short]) => Object.assign({ id, short }, REGIONS.sg.courses[id], { language: 'en', aiRule: null })),
+      .map(([id, short], i) => Object.assign({ id, short }, REGIONS.sg.courses[id], { language: 'en', aiRule: null, hue: i + 1 })),
 
     // firstPage: the printed number of the first page; lastPage: the last page read.
     // aspect: width / height. outline: headings that exist as passages, so every row can be opened.
@@ -523,7 +523,7 @@
       { id: 'n-tax', courseId: 'econ', passageId: null, title: 'Cigarette tax: what to check for the report', date: '2026-12-16', text: 'Short-run demand for cigarettes is [[g:g3]], so total revenue from a higher tax rises at first.\n[[c:c9]] is why this may not last. The figures for gasoline over one and five years are in [[s:s-l6]].' },
       { id: 'n-spread', courseId: 'stat', passageId: null, title: 'Two kinds of spread', date: '2026-12-12', text: 'The [[g:g9]] describes single values, the [[g:g8]] describes the sample mean.\n[[c:c6]] asks exactly this. The formula is in [[s:s-st7]]. A confidence interval uses the second one.' },
     ],
-    // Forms that are not saved yet: only the fields that were changed (link-pages.js). Names of deleted notes
+    // Forms that are not saved yet: only the fields that were changed. Names of deleted notes
     // and cards, by key, so that texts that link to them stay readable.
     drafts: {}, gone: {},
 
@@ -1064,13 +1064,24 @@
       },
     ],
 
-    adding: { text: '' }, // pasted text that is not in the library yet (add.js)
+    adding: { text: '' }, // pasted text that is not in the library yet
     // The daily reading: the articles the student likes or saved, by article id, with the day.
     feed: { likes: {}, saves: {} },
     sessions: [],
-    // Today's help and answers for each card (screens.js helpOf, review.js rec).
+    // Focus: the sessions that were finished, the rhythm, and what was asked in the conversation.
+    focus: [
+      { id: 'f1', date: '2026-12-14', at: '20:10', minutes: 50, mode: 'work', courseId: 'econ', picks: 0, whole: true },
+      { id: 'f2', date: '2026-12-15', at: '09:30', minutes: 25, mode: 'work', courseId: 'econ', picks: 0, whole: true },
+      { id: 'f3', date: '2026-12-15', at: '21:05', minutes: 40, mode: 'away', courseId: '', picks: 1, whole: true },
+      { id: 'f4', date: '2026-12-16', at: '16:20', minutes: 25, mode: 'work', courseId: 'stat', picks: 0, whole: true },
+      { id: 'f5', date: '2026-12-17', at: '08:15', minutes: 25, mode: 'work', courseId: 'stat', picks: 0, whole: true },
+      { id: 'f6', date: '2026-12-17', at: '08:45', minutes: 15, mode: 'work', courseId: 'econ', picks: 0, whole: false },
+    ],
+    focusSet: { work: 25, rest: 5, long: 15, rounds: 4, sound: true },
+    chat: [],
+    // Today's help and answers for each card.
     help: {}, review: {},
-    taskNotes: {}, // a comment on a task that is not sent yet, by task and member (project-work.js)
+    taskNotes: {}, // a comment on a task that is not sent yet, by task and member
     reviewedOn: {}, // card id: the last day its review was completed (tasks.js, output)
   };
 })();

@@ -5,7 +5,7 @@
  *
  * Keyed by the English text itself, so a record saved by an older version, or one made while
  * the interface was in English, still finds its Chinese version, and the data in data.js
- * keeps one language. screens.js asks for it through Content.local(text).
+ * keeps one language. The pages ask for it through Content.local(text).
  *
  * What is never translated here: source passages, quotes from them and source titles. They
  * are the student's own material and stay as imported; their translation is a separate,
@@ -124,7 +124,7 @@
   // Highlighter meanings: the sample student's own names for the four colours
   Object.assign(ZH, { 'Exam': '考试重点', 'Definition': '定义', 'Example': '例子', 'Ask in class': '课上要问' });
 
-  // Every text the sample cards can show (review.js): checks, key points, follow-ups, help, practice
+  // Every text the sample cards can show (model.js): checks, key points, follow-ups, help, practice
   Object.assign(ZH, {
     'A supermarket raises the price of one brand of rice by 5%. Is demand for that brand likely to be elastic? Would your answer change for rice as a whole?': '一家超市把某个品牌的大米提价 5%。对这个品牌的需求可能富有弹性吗？如果换成所有大米，你的答案会变吗？',
     'A survey of 100 students has a standard error of 2 minutes. The standard deviation stays the same. How many students would bring the standard error down to 1 minute, and why?': '一项对 100 名学生的调查，标准误是 2 分钟。标准差不变，要调查多少名学生才能把标准误降到 1 分钟？为什么？',

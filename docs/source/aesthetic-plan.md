@@ -1,8 +1,10 @@
 # Learning app aesthetic plan
 
-Dec 16, 2026 · @fazzi · **Amended on 19 December 2026.** This is no longer a verbatim copy of the brief. The owner chose a new visual direction that day, and the parts about look, colour, type, components and motion were rewritten to it. On 22 December 2026 that direction became the annotated page, and those parts were changed again. The first version is in git at commit `2b2816b`.
+> **Replaced in part on 22 December 2026.** The owner chose the Swiss tile grid (瑞士拼格) over the colour e-ink shelf that this document describes. The look that counts is in `docs/SIGNATURE_SHEET.md`. The evidence, the rules for reading Chinese and English and the tests below still hold; the parts about paper, colour, components and motion are a record.
 
-The app looks like a textbook with notes in its margin: ink on paper, one bottle green, and space instead of lines. The text column holds only what is to be read or written. The margin says why today, from where, how far. The reading page stays the student's own: they choose its paper, font and size. The exact values are in `docs/SIGNATURE_SHEET.md`; this document says what the look is and why.
+Dec 16, 2026 · @fazzi · **Amended on 19 December 2026.** This is no longer a verbatim copy of the brief. The owner chose a new visual direction that day, and the parts about look, colour, type, components and motion were rewritten to it. On 22 December 2026 that direction became the annotated page, and later that day the owner's new brief replaced it with the colour e-ink shelf; those parts were changed each time. The first version is in git at commit `2b2816b`.
+
+The app looks like a colour e-ink reader: cool white paper, dark ink, and every source a book with a cover in the colour of its course. The colours are flat print colours, low in saturation, and they never glow. The hue says which course; how it is laid on says whether a thing is a source, a card, a term or a note. The reading page stays the student's own: they choose its paper, font and size. The exact values are in `docs/SIGNATURE_SHEET.md`; this document says what the look is and why.
 
 The web prototype has this look. The Android code still has the earlier Material 3 look.
 
@@ -22,14 +24,18 @@ On 19 December 2026 three directions were built as clickable samples of Today an
 
 **What changed on 22 December 2026.** In use it had too many lines: 13 to 30 on one screen of Library, about 74 on the activity page. And large serif headlines with hairlines and columns had become a common default of generated design, so pushing it further would have made the app look less like itself. Paper, ink, green and the ranks of size stayed. The newspaper went, and the margin of a textbook came, because it grows out of the principles of this app: a source that can be opened, a state with its reason, and always clear who wrote what. Whether something belongs in the look is asked with three questions: Could another app have it unchanged? What information is lost without it? Does it grow out of what this app is about?
 
+**What changed again later that day.** The owner looked at the annotated page and wrote a new brief. On one paper, with few lines and no fills, the parts of a page could not be told apart at a glance, courses looked the same, and sources did not look like things to pick up. In the new look the ground of a block shows where a component begins and ends, and colour carries one fact that students sort by: the course. What stayed: ranks of size on Today, two voices, no bars, no shadows, one main button, the four motions. The cost named in the table above, running out of colours after about five courses, is met with six colours that repeat and with the name of the course always near.
+
+The brief asked for warm paper. Seen on the screen, the owner found the yellow ugly, so the paper is a cool white and the dark theme black and grey. The page Sepia stays as a choice for reading.
+
 ## Evidence behind each decision
 
 | Decision | Basis |
 |---|---|
-| One restrained accent colour | Preferred colourfulness and complexity vary strongly between groups, and more education goes with preferring less of both (Reinecke and Gajos, 2014; 2.4 million ratings) |
+| Low saturation, and colour for one purpose only | Preferred colourfulness and complexity vary strongly between groups, and more education goes with preferring less of both (Reinecke and Gajos, 2014; 2.4 million ratings) |
 | Effort goes to grid, spacing and alignment before colour | Layout structure affected perceived simplicity, variety and craftsmanship; colour mainly affected perceived colourfulness (Seckler, Opwis and Tuch, 2015) |
 | The reading font is the reader's choice, helped by a comparison | Readers were 35% faster in their best font than in their worst, with comprehension unchanged, and the best font differed by person (Wallace et al., 2022; 352 participants, 16 fonts) |
-| One main action on a page, and it is the only filled shape | Users find the main control faster when it stands out. The figure in the first plan (33% faster) comes from Google's test of its own Material 3 Expressive, so it supports the principle and not this look |
+| One main action on a page, and it is the only button in ink | Users find the main control faster when it stands out. The figure in the first plan (33% faster) comes from Google's test of its own Material 3 Expressive, so it supports the principle and not this look |
 | The look is checked with students by a questionnaire | VisAWI measures four facets: simplicity, diversity, colourfulness, craftsmanship (Moshagen and Thielsch, 2010) |
 
 No study shows that this look helps students learn. It is a design decision, and the student test checks whether people can use it and like it.
@@ -45,11 +51,12 @@ No study shows that this look helps students learn. It is a design decision, and
 
 ## Layout
 
-A text column, a margin beside it and white space make the structure. There are no cards and no boxes around content.
+Blocks of paper make the structure. A block is the extent of one component, and its ground is its only edge.
 
-- **One lead.** The first card is the largest question of Today, with the one filled button under it. The rest follow in the size of their rank in the schedule.
-- **The margin** stands at the left from about 620 px of width. On a phone it folds into one line above the text.
-- **A line means one of six things:** here you are, this has just changed, this word can be tapped, write here, the edge of a sheet of paper, here another part begins. Items are parted by space, at least twice as much as inside one. Progress is a number, not a bar.
+- **One lead.** The first card is the largest question of Today, in the first block, with the one main button of the page. The rest follow in the size of their rank in the schedule.
+- **The shelf.** Library shows sources as covers in a grid, at least six on a phone.
+- **No lines.** Blocks are parted by paper, at least 12 px. A title and its state and numbers are in the same block. Progress is a number, not a bar.
+- **No empty side.** Beside a list with nothing chosen stands the next thing to do.
 - **Spacing** is a multiple of 4.
 - **One left edge** on every screen, shared by titles, text and lists.
 
@@ -58,7 +65,7 @@ A text column, a margin beside it and white space make the structure. There are 
 | Width | Typical device | Columns | Page margin |
 |---|---|---|---|
 | Under 600 | Phone | One. Results open in a sheet from the bottom | 20 |
-| 600 to 839 | Tablet held upright | One, with the margin beside it. Results open in a sheet | 32 |
+| 600 to 839 | Tablet held upright | One. Results open in a sheet | 32 |
 | 840 and over | Tablet on its side, desktop window | Two: what is opened stands beside its list. Results stand beside the text | 32 |
 
 The window decides, not the device.
@@ -83,7 +90,7 @@ Two voices: the serif is for what is read or answered, the sans is the app speak
 | Text and interface | Source Sans 3 | Noto Sans SC |
 
 - The size of a headline shows its rank. On Today there are three sizes, one for each rank of the schedule, and no other reason for a size.
-- No text of the app is smaller than 16. All text is in ink; there is no grey for text.
+- No text of the app is smaller than 16. Text has two inks: one for what is read and used, one for dates, pages and counts.
 - Emphasis is weight. Chinese is never slanted, and no label is set in capitals.
 
 ### Reading fonts offered
@@ -117,21 +124,22 @@ All are published under open font licences; confirm each licence file before bun
 
 ## Colour
 
-Paper, ink and one green. No information depends on colour alone.
+Paper, ink and the colours of the courses. No information depends on colour alone.
 
-- **The green marks three things:** the current place or choice, the main action, and a change that has just happened. It is never decoration.
-- **Light and dark** are the same page: green-black ink on a paper just off white, and the reverse with a lighter green.
+- **A hue means a course.** Indigo, brick, olive, mustard, mauve and teal, in the order the courses are made, each with a pale form mixed with the paper.
+- **The main action and what is chosen are ink.** No accent colour competes with the courses.
+- **Light and dark** are the same relation of paper, block and ink, reversed. The course colours stay as they are, as print does.
 - **No colours from the wallpaper.** The first plan took the frame's colours from the device. That is gone, because the palette is now part of the identity.
-- **Errors and cautions** have colours of their own and are always in words too. Red is for errors and destructive actions. A low mastery state is not an error and is never red.
+- **Red** is for errors and a deletion that cannot be undone, **amber** for "please check", both always with words. A low mastery state is not an error: the five states are steps of green, with a shape and a label.
 
 ### Reading pages
 
 | Page | Paper | Ink | Use |
 |---|---|---|---|
-| Light | #F9FBF9 | #15201A | Default by day |
-| Sepia | #F4ECD8 | #5B4636 | Long sessions |
-| Green | #D3EBCF | #1F2E22 | Comfort |
-| Dark | #111513 | #DFE5E0 | Default when the app is dark |
+| Light | #F6F8FA | #1B1F24 | Default by day |
+| Sepia | #E9D8B4 | #43321F | Long sessions |
+| Green | #D5DFC8 | #222B1F | Comfort |
+| Dark | #151617 | #E6E8EA | Default when the app is dark |
 
 **Highlighters.** Four fixed colours (yellow, green, blue, pink), each with a version for every page, so highlighted text stays readable. The student can name what each colour means.
 
@@ -139,7 +147,7 @@ Paper, ink and one green. No information depends on colour alone.
 
 - Text has a contrast of at least 4.5 to 1 against its background on every page. Marks and the edges of controls have at least 3 to 1.
 - Every state also has a shape and a label.
-- Charts, when they come, use colours that stay apart for common forms of colour blindness, with a label on each series. They need a set of their own, because the app has only one accent.
+- Charts, when they come, use colours that stay apart for common forms of colour blindness, with a label on each series. The colours of the courses may stand in them only for courses.
 
 ## Markers for meaning
 
@@ -150,7 +158,7 @@ Markers look and behave the same wherever they appear.
 | Origin | Marker |
 |---|---|
 | Written by the student | No marker; this is the plain default |
-| Generated by AI | A bold underlined word in the margin or on the line above: "AI" and the job it did. It opens the model, task, date and passages sent |
+| Generated by AI | A bold underlined word beside it or on the line above: "AI" and the job it did. It opens the model, task, date and passages sent |
 | AI output corrected by the student | The same, with "Edited by you" beside it; the original stays viewable |
 
 The AI label is words, not a sparkle or a robot.
@@ -165,15 +173,15 @@ The AI label is words, not a sparkle or a robot.
 | Explained | Disc with a check | Explained |
 | Retained | Disc with a double check | Retained |
 
-**Source link.** One style of number on a line, used in answers, hints, cards and drafts. It opens the source at the passage and draws a green line under it.
+**Source link.** One style of number on a small square, used in answers, hints, cards and drafts. It opens the source at the passage and draws a line of ink under it.
 
 **Caution labels.** A small warning triangle with a short phrase, for three cases only: "Read from image, verify", "Lower confidence", and "No evidence found".
 
-**Placement.** The AI marker and a claim's status stand at the start of what they describe. A card's state stands in the margin beside its question, or in the line of facts.
+**Placement.** The AI marker and a claim's status stand at the start of what they describe. A card's state stands in its block, in the line of facts.
 
 ## Components
 
-The prototype draws its own few controls from the tokens, because the standard ones bring rounded shapes, fills and shadows with them.
+The prototype draws its own few controls from the tokens, because the standard ones bring rounded shapes and shadows with them.
 
 | Need | Phone | Tablet on its side |
 |---|---|---|
@@ -183,12 +191,12 @@ The prototype draws its own few controls from the tokens, because the standard o
 | Actions on selected text | A bar of words at the selection | The same |
 | Results of such an action | Sheet from the bottom | Beside the text |
 | Help | One level at a time in a sheet; in the reader, a numbered list | A dialog; in the reader, beside the text |
-| A choice of a few | Words, the chosen one on a green line; many answers fold into one word that opens them | Words, the chosen one on a green line |
+| A choice of a few | Blocks with a word, the chosen one in ink; many answers fold into one that opens them | Blocks with a word, the chosen one in ink |
 | Reading settings | Sheet | Beside the text |
 
 A tablet held upright has the first line of the tablet and the sheets of the phone.
 
-**Emphasis.** One filled button on a page: Start review on Today, Submit on a card, Run claim check in a draft. A second action is a bold underlined word, a quiet one an underlined word.
+**Emphasis.** One button in ink on a page: Start review on Today, Submit on a card, Run claim check in a draft. Any other action is a block of paper with a word, the second one in bold.
 
 **On Android** these have to be built in Compose or set on standard components without their shapes and colours. The first plan's promise that the build needs no custom widgets no longer holds.
 
@@ -201,7 +209,7 @@ Four motions, and nothing else moves:
 1. **Answer.** A control changes the moment it is pressed, and takes a little time to let go.
 2. **Unfold.** What is opened comes out of the control that was used, and goes back the same way.
 3. **Shift.** An item that changes place travels along its column, and back on Undo.
-4. **Stroke.** A green line is drawn under what has just changed.
+4. **Stroke.** A line of ink is drawn under what has just changed.
 
 - Opening a source goes to the passage and draws the line under it.
 - The next card, a tab, a choice and anything done from the keyboard appear without motion.
@@ -233,5 +241,6 @@ The comparison of two variants is dropped: the owner has chosen the direction. T
 - [x] Put the chosen look into the web prototype.
 - [ ] Confirm the language pair, which fixes the reading font list.
 - [ ] Recruit students and run the test.
+- [x] Replace it with the colour e-ink shelf, from the owner's brief (22 December 2026).
 - [ ] Bring the look to the Android app.
 - [ ] Choose the colours of the app icon, which are still those of the earlier look.

@@ -14,7 +14,7 @@
  * local() simulates accounts on this device. Their key is their own, apart from the learning data, so
  * a reset or a student test never removes one. A password is never kept, only the PBKDF2 hash that
  * checks it; without WebCrypto (a page over plain http) there are no accounts, only the guest. Learning
- * data is not handled here: Store keeps it by the user's id, and App.enter opens it.
+ * data is not handled here: Store keeps it by the user's id, and page-me.js opens it.
  * No DOM access: the storage and the crypto are passed in.
  */
 (function () {

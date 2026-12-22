@@ -1,9 +1,8 @@
 /*
- * The checks of the app's logic: rules that can be proved without a page. One definition, two places:
- *   node prototype/js/test.js   runs them, then walks through the app in a browser (tools/walk.js)
- *   the Checks tab of the test panel (test.js) runs them on the page that is open
+ * The checks of the app's logic: rules that can be proved without a page. node prototype/js/test.js runs them, then
+ * goes through the pages in a browser (tools/pages.js).
  *
- * To add one, put Checks.add(group, name, fn) below or in a new file loaded before screens.js. fn
+ * To add one, put Checks.add(group, name, fn) below or in a new file that tools/check.js loads. fn
  * throws when the rule is broken; same(), ok() and none() do that with a useful message. It gets
  * { read, files }: read(path) gives a project file's text, path from prototype/, and files are the
  * app's scripts. fn may be async. A check leaves the app's own data as it was.
@@ -25,7 +24,7 @@
 
   // Runs the checks whose "group: name" contains only, in their order. each(result) follows along.
   async function run(read, { only = '', each = () => {} } = {}) {
-    const files = [...(await read('index.html')).matchAll(/<script src="(js\/[^"?]+)/g)].map((m) => m[1]);
+    const files = [...(await read('app.html')).matchAll(/<script src="(js\/[^"?]+)/g)].map((m) => m[1]);
     const out = [], lang = I18n.lang;
     for (const { group, name, fn } of list.filter((c) => `${c.group}: ${c.name}`.includes(only))) {
       const r = { group, name, state: 'ok', msg: '' };
@@ -35,7 +34,7 @@
     }
     return out;
   }
-  window.Checks = { add, run, same, ok, none, skip };
+  window.Checks = { pageWords, add, run, same, ok, none, skip };
 
   // ---------- learning rules (domain.js) ----------
   const D0 = '2026-12-17', later = (n) => Domain.addDays(D0, n);
@@ -532,19 +531,23 @@
   // ---------- words (i18n.js, MICROCOPY.md, content-zh.js) ----------
   // Keys the code puts together at run time, by their start. A new t('some.' + x) needs a row here.
   const MADE = {
-    'state.': () => STATES, 'flag.': () => ['checkDue', 'sourceChanged', 'setByYou'],
-    'help.': () => Domain.LADDER.flatMap((l) => [l.id, l.id + '.desc']), 'role.': () => Domain.LADDER.map((l) => l.id),
-    // One sentence for each role label a result can carry (taskText in screens.js)
-    'task.': () => Object.keys(I18n.rows).filter((k) => k.startsWith('role.') && k !== 'role.details').map((k) => k.slice(5)),
+    'add.err': () => ['Type', 'Image', 'Old', 'Locked', 'Broken', 'Big', 'Long', 'Empty', 'Scan', 'Offline', 'Browser'], 'state.': () => STATES, 'nav.': () => ['today', 'library', 'projects', 'focus', 'chat'],
+    'help.': () => Domain.LADDER.map((l) => l.id), 'role.': () => Domain.LADDER.map((l) => l.id),
     'why.': () => ['markConfused', 'markConfusedAt', 'markConfusedPaused', 'attempt', 'tbAssisted', 'tbPass', 'tbFailStill', 'tbFailMoved', 'checkAssisted', 'checkSameDay', 'checkPassed', 'checkFailed', 'checkFailedAny', 'retained', 'retainedAgain', 'override', 'saved', 'tbPassSelf', 'tbFailSelf', 'checkFailedSelf'],
     'due.': () => ['check', 'checkLate', 'marked', 'markedToday', 'confused', 'failed', 'practice', 'new', 'exam', 'examToday'],
-    'caution.': () => ['image', 'low', 'none'], 'rs.': () => ['auto', 'light', 'sepia', 'green', 'dark', 'narrow', 'medium', 'wide'],
-    'claim.': () => ['supported', 'partly', 'none', 'own', 'attached'], 'board.': () => ['open', 'checking', 'resolved'],
-    'set.': () => ['fast', 'strong', 'fastSub', 'strongSub'], 'test.': () => ['v1', 'v2', 'v3', 'v4'],
-    'art.': () => ['press', 'academic', 'news'],
-    'acc.': () => ['forgot', 'verify'].flatMap((k) => [k, k + 'Text']).concat(['step', 'show'].flatMap((k) => [1, 2, 3, 4].map((i) => k + i))),
-    'work.': () => ['submit', 'resubmit', ...Tasks.STATES.map((s) => 'state.' + s), ...['create', ...Object.keys(Tasks.RULES)].map((e) => 'ev.' + e), ...['draft', 'card', 'source'].map((x) => 'type.' + x), ...['submit', 'review', 'card'].map((x) => 'did.' + x)],
+    'work.': () => [...Tasks.STATES.map((s) => 'state.' + s), ...['create', ...Object.keys(Tasks.RULES)].map((e) => 'ev.' + e), ...['draft', 'card', 'source'].map((x) => 'type.' + x), ...['submit', 'review', 'card'].map((x) => 'did.' + x)],
   };
+  // The words of the pages stand at the top of their files, as W in model.js and Object.assign(W, {…}) in the others.
+  async function pageWords(read, files) {
+    const W = {}, twice = []; let rest = await read('index.html');
+    for (const f of files) {
+      const s = await read(f), at = s.search(/const W = \{|Object\.assign\(W, \{/); if (at < 0) { rest += s; continue; }
+      let i = s.indexOf('{', at), depth = 0, quote = ''; const from = i;
+      for (; i < s.length; i++) { const c = s[i]; if (quote) { if (c === '\\') i++; else if (c === quote) quote = ''; } else if (c === "'" || c === '"' || c === '`') quote = c; else if (c === '/' && s[i + 1] === '/') i = s.indexOf('\n', i); else if (c === '{') depth++; else if (c === '}' && !--depth) break; }
+      const own = Function('return ' + s.slice(from, i + 1))(); Object.keys(own).forEach((k) => { if (W[k]) twice.push(`${k} in ${W[k].file} and ${f}`); W[k] = { file: f, row: own[k] }; }); rest += s.slice(0, from) + s.slice(i + 1);
+    }
+    return { W, twice, rest };
+  }
   const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(' ');
   add('words', 'Every string has English and Chinese, with the same placeholders', () => {
     const bad = [];
@@ -555,14 +558,27 @@
     });
     none(bad, 'incomplete strings');
   });
+  add('words', 'The words of the pages: both languages, the same placeholders, each used and none missing', async ({ read, files }) => {
+    const { W, twice, rest } = await pageWords(read, files), bad = twice.map((x) => 'twice: ' + x);
+    Object.entries(W).forEach(([k, { row }]) => { const all = row.flat(); if (row.length !== 2 || !all.every((x) => typeof x === 'string' && x.trim())) bad.push(k + ': a text is missing'); else if (new Set(row.map((x) => holes([].concat(x)[1] || [].concat(x)[0]))).size > 1) bad.push(k + ': other placeholders'); });
+    const start = [...rest.matchAll(/\bw\((?:'([\w-]+)' \+|`([\w-]+)\$\{)/g)].map((m) => m[1] || m[2]);
+    Object.keys(W).forEach((k) => { if (!new RegExp(`['"\`]${k}['"\`]`).test(rest) && !start.some((x) => k.startsWith(x))) bad.push('not used: ' + k); });
+    [...rest.matchAll(/\bw\('([\w-]+)'(?=[,)])/g)].forEach((m) => { if (!W[m[1]]) bad.push('no words ' + m[1]); });
+    none(bad, 'problems');
+  });
+  add('words', 'MICROCOPY.md has the words of the pages as they are', async ({ read, files }) => {
+    const { W } = await pageWords(read, files), doc = await read('../docs/MICROCOPY.md'), cell = (x) => [].concat(x).join(' / ').replace(/\|/g, '\\|');
+    none(Object.entries(W).filter(([k, { row }]) => !doc.includes(`| \`${k}\` | ${cell(row[0])} | ${cell(row[1])} |`)).map(([k]) => k), 'rows that differ (node prototype/tools/words.js writes them)');
+  });
   add('words', 'Every key the code uses exists, and every key is used', async ({ read, files }) => {
     const { rows } = I18n, used = new Set(), bad = [];
     const areas = [...new Set(Object.keys(rows).map((k) => k.split('.')[0]))].join('|');
-    const whole = new RegExp(`(['"\`])((?:${areas})(?:\\.\\w+)+)\\1`, 'g'), start = new RegExp(`['\`]((?:${areas})\\.)(?:' *\\+|\\$\\{)`, 'g');
-    for (const f of files.filter((x) => !/\/(i18n|checks)\.js$/.test(x))) {
+    const whole = new RegExp(`(['"\`])((?:${areas})(?:\\.\\w+)+)\\1(?! \\+)`, 'g'), start = new RegExp(`['\`]((?:${areas})\\.)(?:' *\\+|\\$\\{)`, 'g');
+    // The three first samples use the app's words too.
+    for (const f of [...files.filter((x) => !/\/i18n\.js$/.test(x)), 'directions/shared/core.js', ...['a-broadsheet', 'b-index', 'c-lecture'].map((x) => `directions/${x}/view.js`)]) {
       const code = await read(f);
-      [...code.matchAll(whole)].forEach((m) => { used.add(m[2]); if (!(m[2] in rows)) bad.push(`${f}: no string ${m[2]}`); });
-      [...code.matchAll(start)].forEach((m) => { if (!(m[1] in MADE)) bad.push(`${f}: keys that start with ${m[1]} are put together; list them in checks.js (MADE)`); });
+      [...code.matchAll(whole)].forEach((m) => { used.add(m[2]); if (!(m[2] in rows) && !f.startsWith('directions/')) bad.push(`${f}: no string ${m[2]}`); });
+      [...code.matchAll(start)].forEach((m) => { if (!(m[1] in MADE) && !f.startsWith('directions/')) bad.push(`${f}: keys that start with ${m[1]} are put together; list them in checks.js (MADE)`); });
     }
     Object.entries(MADE).forEach(([area, names]) => names().forEach((n) => { used.add(area + n); if (!(area + n in rows)) bad.push('no string ' + area + n); }));
     bad.push(...Object.keys(rows).filter((k) => !used.has(k)).map((k) => 'not used: ' + k));
@@ -576,7 +592,7 @@
       .map(([sec, k, note]) => `${sec} | ${k} | ${tick(rows[k][0])} | ${tick(rows[k][1])} | ${note}`.trim());
     const tables = lines(doc.slice(doc.indexOf('# Strings by area')), /^## (.*)$/, /^\| `([\w.]+)` \| (.*?) \|$/).map((r) => r.map((x) => x.replace(/\\\|/g, '|')));
     // The document marks a count in its note; in the code the pair of texts shows it.
-    const inDoc = tables.filter(([sec]) => !['Android app only', 'US English'].includes(sec)).map((r) => r.join(' | ').replace('| Count: n = 1 / other.', '|').replace(/\|  /, '| ').trim());
+    const inDoc = tables.filter(([sec]) => !['Android app only', 'US English', 'Words of the pages'].includes(sec)).map((r) => r.join(' | ').replace('| Count: n = 1 / other.', '|').replace(/\|  /, '| ').trim());
     same(inCode.length, Object.keys(rows).length, 'rows of i18n.js that could be read');
     const at = inCode.findIndex((r, i) => r !== inDoc[i]);
     ok(at < 0 && inDoc.length === inCode.length, `different from row ${at < 0 ? inCode.length : at} on\ni18n.js       ${inCode[at]}\nMICROCOPY.md  ${inDoc[at < 0 ? inCode.length : at]}`);
@@ -764,19 +780,77 @@
     ok(Date.now() - t0 < 700, 'it took ' + (Date.now() - t0) + ' ms');
   });
 
-  // ---------- the files ----------
-  add('files', 'Text has one ink: no grey, and no colour outside the palette, in the CSS of the app', async ({ read }) => {
-    const bad = [], ink = /^(inherit|var\(--(on-surface|rs-ink|primary|on-primary|error|caution|surface|h-\w+)\))$/;
-    for (const [, f] of (await read('index.html')).matchAll(/href="(css\/[^"?]+)/g)) {
-      (await read(f)).replace(/\/\*[\s\S]*?\*\//g, '').split('}').forEach((rule) => {
-        if (/(status|gesture)bar/.test(rule)) return; // Android's own, black or white
-        [...rule.matchAll(/(?:^|[\s;{])color:\s*([^;]+)/g)].filter((m) => !ink.test(m[1].trim())).forEach((m) => bad.push(`${f}: ${rule.split('{')[0].trim()} has ${m[1].trim()}`));
-      });
-    }
-    none(bad, 'colours of text that are not ink or a colour with a meaning (docs/SIGNATURE_SHEET.md)');
+  // ---------- focus, the conversation, what was reviewed ----------
+  add('focus', 'A clock is told by times: it goes on while the page is closed, stands while it pauses and ends once', () => {
+    const r = Focus.begin(0, '09:00', { len: 25, courseId: 'econ' }), m = 60000;
+    same([Focus.left(r, 0) / m, Focus.left(r, 10 * m) / m, Focus.left(r, 99 * m)], [25, 15, 0], 'left'); Focus.pause(r, 10 * m); same(Focus.left(r, 50 * m) / m, 15, 'paused'); Focus.go(r, 60 * m); same(Focus.left(r, 65 * m) / m, 10, 'gone on');
+    same([Focus.clock(25 * m), Focus.clock(1), Focus.clock(0), Focus.clock(120 * m)], [['25', '00'], ['00', '01'], ['00', '00'], ['120', '00']], 'as text');
   });
-  add('files', 'index.html asks for one version of every file, and every file is there', async ({ read }) => {
-    const refs = [...(await read('index.html')).matchAll(/(?:src|href)="((?:js|css)\/[^"?]+)(?:\?v=(\d+))?"/g)];
+  add('focus', 'A session is kept with its minutes; a rest and less than a minute are not', () => {
+    const m = 60000, r = (o) => Focus.begin(0, '09:00', o);
+    same([Focus.record(r({ len: 25 }), 25 * m, 'd').whole, Focus.record(r({ len: 25 }), 12.5 * m, 'd').minutes, Focus.record(r({ len: 25 }), 12 * m, 'd').whole, Focus.record(r({ len: 25 }), 59000, 'd'), Focus.record(r({ mode: 'rest', len: 5 }), 5 * m, 'd')], [true, 12, false, null, null]);
+  });
+  add('focus', 'Work is followed by a rest, the last round by a long one, and then it begins again', () => {
+    const s = { work: 25, rest: 5, long: 15, rounds: 2 }, out = []; let x = { mode: 'work', round: 1 }; for (let i = 0; i < 4; i++) { x = Focus.next(x, s); out.push([x.mode, x.len, x.round]); }
+    same(out, [['rest', 5, 1], ['work', 25, 2], ['rest', 15, 2], ['work', 25, 1]]);
+  });
+  add('focus', 'The day and the week count what was kept, and a session past midnight ends at midnight', () => {
+    const l = [{ date: '2026-12-17', at: '23:50', minutes: 30, courseId: '', mode: 'work' }, { date: '2026-12-12', at: '08:00', minutes: 10, courseId: '', mode: 'work' }];
+    same([Focus.spans(l, '2026-12-17')[0].to, Focus.week(l, '2026-12-17').map((x) => x.n)], [1440, [0, 10, 0, 0, 0, 0, 30]]);
+  });
+  add('talk', 'A sentence about the app is told from a question about the material', () => {
+    same(['专注 30 分钟', '离考试还有几天', '今天复习什么', '哪些还没看懂', '打开图谱', 'start a 25 min focus', 'when is my exam'].map((q) => Talk.intent(q).kind), ['focus', 'exam', 'today', 'stuck', 'graph', 'focus', 'exam']); same(Talk.intent('专注 30 分钟').minutes, 30, 'minutes'); same(Talk.intent('专注 900 分钟').minutes, 60, 'at most an hour');
+    APP_DATA.ai.asks.forEach((a) => [a.q, Content.ZH[a.q]].forEach((q) => ok(!q || !Talk.intent(q), 'taken for a request: ' + q)));
+  });
+  add('talk', 'What is worth doing is counted from the data; with nothing there it says nothing', () => {
+    const d = Store.fresh(APP_DATA), l = Talk.notices(d, '2026-12-17'); same(l.map((x) => x.key), ['due', 'unread', 'lost']); same(l[0].p.n, Plan.today(d, '2026-12-17').length, 'due'); same(Talk.notices(Store.empty(APP_DATA), '2026-12-17'), [], 'empty');
+  });
+  add('focus', 'A card counts as reviewed after an answer, not after a state was set by hand or marked', () => {
+    const d = Store.fresh(APP_DATA), c = (h) => ({ id: 'x', history: h, reviews: [] }), on = (event) => Plan.reviewed(d, c([{ event }]));
+    same([on('check'), on('teachback'), on('attempt'), on('override'), on('mark-confused'), Plan.reviewed(d, c([]))], [true, true, true, false, false, false]); d.sessions.push({ card: 'x', event: 'self-assess' }); ok(Plan.reviewed(d, c([])), 'an answer without key points');
+    d.sessions = [{ card: 'x', event: 'help' }]; ok(!Plan.reviewed(d, c([])), 'help alone');
+  });
+
+  // ---------- the files ----------
+  add('files', 'The colour of a text is a token, except on the drawn paper of the camera and in print', async ({ read }) => {
+    const bad = [];
+    for (const f of ['css/app.css', 'css/pages.css', 'css/focus.css']) (await read(f)).replace(/\/\*[\s\S]*?\*\//g, '').split('}').forEach((rule) => {
+      if (/\.paper|#paper/.test(rule)) return;
+      [...rule.matchAll(/(?:^|[\s;{])color:\s*([^;]+)/g)].filter((m) => !/^(inherit|transparent|currentColor|(var|color-mix)\(.*)$/i.test(m[1].trim())).forEach((m) => bad.push(`${f}: ${rule.split('{')[0].trim()} has ${m[1].trim()}`));
+    });
+    none(bad, 'raw colours of text (css/tokens.css has them)');
+  });
+  // The colours are measured here from the tokens; tools/pages.js measures them again as they are painted.
+  add('files', 'Words have 4.5:1 or more on every ground, on the colour of every course and on every reading paper', async ({ read }) => {
+    const css = (await read('css/tokens.css')).replace(/\/\*[\s\S]*?\*\//g, ''), bad = [];
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), Object.fromEntries([...m[2].matchAll(/--([\w-]+):\s*(#\w{6})/g)].map((x) => [x[1], x[2]]))]);
+    const of = (sel) => Object.assign({}, ...rules.filter(([s]) => s === sel).map((r) => r[1])), light = of(':root'), dark = { ...light, ...of(':root.dark') };
+    const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const pair = (what, x, y) => { if (!x || !y) return bad.push(what + ': a colour is missing'); const [p, q] = [lum(x), lum(y)].sort((m, n) => n - m), k = (p + 0.05) / (q + 0.05); if (!(k >= 4.5)) bad.push(`${what}: ${k.toFixed(2)}`); };
+    for (const [name, c] of [['light', light], ['dark', dark]]) {
+      for (const set of ['tiles', 'signal', 'garden', 'mineral']) { const p = of((name === 'dark' ? '.dark.p-' + set + ', .dark .p-' : '.p-') + set); for (let i = 1; i <= 8; i++) pair(`${name}, ${set} ${i}`, i === 2 ? '#FFFFFF' : '#0B0B0C', p['c' + i]); }
+      ['page', 'tile', 'well'].forEach((g) => ['ink', 'sub'].forEach((i) => pair(`${name}, ${i} on ${g}`, c[i], c[g]))); pair(name + ', on ink', c['on-ink'], c.ink); pair(name + ', red', c.red, c.tile);
+      for (let i = 1; i <= 8; i++) pair(`${name}, course ${i}`, i === 2 ? '#FFFFFF' : '#0B0B0C', c['c' + i]);
+    }
+    ['.paper-plain', '.dark .paper-plain', '.paper-warm', '.paper-green', '.paper-night'].forEach((p) => { const c = of(p); pair(p, c.pink, c.paper); pair(p + ', second ink', c.psub, c.paper); });
+    none(bad, 'pairs that are hard to read');
+  });
+  add('files', 'Every font is in the app: no page and no style asks another host for anything', async ({ read }) => {
+    const css = await read('css/fonts.css'), bad = [...css.matchAll(/url\(([^)]*)\)/g)].map((m) => m[1]).filter((u) => !/^['"]?\.\.\/fonts\/[\w-]+\/[\w.-]+\.woff2['"]?$/.test(u));
+    for (const f of ['index.html', 'app.html']) bad.push(...[...(await read(f)).matchAll(/<(?:link|script|img)[^>]*(?:href|src)="(?:https?:)?\/\/[^"]*"/g)].map((m) => `${f}: ${m[0]}`));
+    none(bad, 'things from outside');
+    const own = new Set([...css.matchAll(/font-family:\s*['"]?([^;'"]+)/g)].map((m) => m[1].trim()));
+    ['Inter Tight', 'Source Serif 4', 'Noto Sans SC', 'Noto Serif SC'].forEach((f) => ok(own.has(f), f + ' is not there'));
+  });
+  add('files', 'A course keeps its colour: each new one takes the first that is free, and data without colours gets them in order', () => {
+    const { nextHue } = Domain;
+    same([nextHue([]), nextHue([{ hue: 1 }, { hue: 2 }]), nextHue([{ hue: 1 }, { hue: 3 }]), nextHue([1, 2, 3, 4, 5, 6].map((hue) => ({ hue })))], [1, 3, 2, 1], 'the next colour');
+    const d = Store.fresh(APP_DATA); same(d.courses.map((c) => c.hue), [1, 2, 3], 'the sample');
+    d.courses.splice(1, 1); d.courses.push({ id: 'mine', name: 'Mine' }); d.version = 4;
+    same(Store.migrate(d, APP_DATA).courses.map((c) => c.hue), [1, 3, 2], 'after a deletion and an update');
+  });
+  add('files', 'The pages ask for one version of every file, and every file is there', async ({ read }) => {
+    const refs = [...((await read('app.html')) + (await read('index.html'))).matchAll(/(?:src|href)="((?:js|css)\/[^"?]+)(?:\?v=(\d+))?"/g)];
     same(new Set(refs.map((m) => m[2])).size, 1, 'number of versions');
     for (const [, f] of refs) ok((await read(f)).length, f + ' is empty');
   });
@@ -934,7 +1008,7 @@
     covers.forEach((c) => { if (!SITES[c.licence] || !String(c.credit).trim() || !(c.width > 0 && c.height > 0)) bad.push(`${c.file}: ${c.licence}, ${c.credit}`); });
     none(bad, 'covers without an open licence, a credit or a size');
     for (const c of covers) ok((await read('img/articles/' + c.file)).length > 1000, c.file + ' is missing or empty');
-    const page = await read('js/reading-list.js');
+    const page = await read('js/views.js');
     none(Object.keys(SITES).filter((l) => covers.some((c) => c.licence === l) && !page.includes(`'${l}'`)), 'licences without a link on the page');
   });
   add('daily reading', 'Words are matched whole: no “elastic” in “inelastic”, but plurals, hyphens and Chinese', () => {
@@ -1004,7 +1078,7 @@
     ok(!('self' in go(card('practicing'), { type: 'teachback', pass: true }).card.history[0]), 'a graded answer is not marked');
   });
 
-  // ---------- stage 4: back to the source after a miss (domain.js, return-source.js) ----------
+  // ---------- stage 4: back to the source after a miss (domain.js) ----------
   add('back to the source', 'The same question answered again: after a failed check it is always practice; an explanation can still pass', () => {
     const kinds = ['check', 'teach', 'free'];
     same(kinds.map((live) => Domain.countsAs(undefined, live)), kinds, 'a first answer');
@@ -1051,8 +1125,5 @@
   add('links', 'A note of a course that was deleted belongs to no course, so the list of notes shows it', () => {
     const data = { courses: [{ id: 'a' }], sources: [], passages: [], cards: [], glossary: [], notes: [{ id: 'n', courseId: 'gone' }, { id: 'm', courseId: 'a' }] };
     same(['n', 'm'].map((id) => Links.courseOf(data, { type: 'note', id })), [null, 'a'], 'the courses');
-  });
-  add('words', 'Quotation marks inside a quotation are single', () => {
-    same(UI.quote('没看懂的段落：“影响因素”'), '“没看懂的段落：‘影响因素’”', 'a card named after a passage');
   });
 })();

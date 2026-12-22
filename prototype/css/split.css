@@ -1,7 +1,0 @@
-/* Two columns of fixed shares, for a tablet held either way. --split is the width of the first one. */
-.split { flex: 1; display: grid; grid-template-columns: minmax(0, var(--split, 1fr)) minmax(0, 1fr); min-height: 0; padding-left: var(--m); }
-.split > * { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.split > * > .scroll { flex: 1; min-height: 0; }
-.split > :first-child > .scroll { margin-left: -20px; padding-left: 20px; padding-right: var(--s4); }   /* 20 px: room for the green line and the focus ring */
-.split > :last-child { border-left: var(--part-line); }
-.split > :last-child > .scroll { padding-left: var(--pane-pad); padding-right: var(--m); }

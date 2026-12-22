@@ -1,6 +1,6 @@
 /*
  * Reading what the student brings: pasted text, .txt, .md, .docx, .pptx and .pdf. Everything happens on
- * this device, and nothing here draws or saves: js/add.js shows the result and puts it into the library.
+ * this device, and nothing here draws or saves: js/page-make.js shows the result and puts it into the library.
  *
  *   Import.read(input, { step, live })   input: { text } from the paste field, or a File
  *     step(n, pages)   told after every page of a PDF, which can take a while
@@ -9,7 +9,7 @@
  *     kind   pdf, docx, pptx, md, text or paste       type   pdf, slides or text (a source's type)
  *     cut    true when the file has no pages of its own and the app divided a long text
  *   or throws an error with a code: type, image, old, locked, broken, big, long, empty, scan, offline,
- *   browser, gone. add.js has a sentence for each.
+ *   browser, gone. i18n.js has a sentence for each.
  *
  * A file can be anything, so every size is counted while it is read, and no pattern here may take longer
  * than in proportion to the text.
