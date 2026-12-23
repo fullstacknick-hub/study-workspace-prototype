@@ -53,9 +53,11 @@
   .time { font-size: min(10rem, 16vw); } .clock { min-height: calc(4 * var(--cell) + 3 * var(--gap)); } .after .time { font-size: min(17rem, 29vw); } .ringd { width: min(100%, 380px); } .wheels { --in: 34px; } .wheel span { font-size: 6rem; } .wheels { --R: 280px; height: 340px; } .leaf.face1, .runfoot, .run .bar { padding-left: 40px; padding-right: 40px; } .voice.big { font: var(--d56); } .runfoot { padding-bottom: 40px; }
 }
 @media (min-width: 1000px) {
-  .fboard { grid-template-columns: calc(7 * var(--cell) + 6 * var(--gap)) 1fr; align-items: stretch; } .fside { align-content: start; } .fside:has(.take) { grid-template-rows: 1fr; align-content: stretch; } .clock { min-height: calc(5 * var(--cell) + 4 * var(--gap)); } .face1.rest { flex-direction: row; align-items: center; } .face1.rest .ringd, .face1.rest .say1 { margin: 0; } .face1.rest .say1 { text-align: start; } .face1 .ringd { width: min(100%, 66vh); } .after { grid-template-columns: 1fr 1fr; gap: 40px; } .hello { grid-template-columns: auto 1fr; align-items: center; gap: 40px; }
+  .fboard { grid-template-columns: calc(7 * var(--cell) + 6 * var(--gap)) 1fr; align-items: stretch; } .fside { align-content: start; } .fside:has(.take) { grid-template-rows: 1fr; align-content: stretch; } .clock { min-height: min(5 * var(--cell) + 4 * var(--gap), max(440px, 100vh - 230px)); } .face1.rest { flex-direction: row; align-items: center; } .face1.rest .ringd, .face1.rest .say1 { margin: 0; } .face1.rest .say1 { text-align: start; } .face1 .ringd { width: min(100%, 66vh); } .after { grid-template-columns: 1fr 1fr; gap: 40px; } .hello { grid-template-columns: auto 1fr; align-items: center; gap: 40px; }
   .leaf.face1, .runfoot, .run .bar { padding-left: var(--m); padding-right: var(--m); }
 }
+@media (max-width: 599px) and (max-height: 760px) { .wheels { height: 210px; } .clock { min-height: 0; } }
+@media (min-width: 1000px) and (max-height: 760px) { .wheels { height: 230px; } .clock { min-height: 0; } } /* A low window: the button that starts stays in it. */
 @media (hover: hover) and (pointer: fine) {
   .tile.take .pill:hover { background: color-mix(in srgb, var(--c), var(--ct) 24%); } .tools2 .bare.bare:hover { background: color-mix(in srgb, transparent, var(--ink) 9%); }
   .tile.clock .what.what.what:hover { background: color-mix(in srgb, var(--c), var(--ct) 26%); }

@@ -72,7 +72,7 @@ button.tile:not(.item):active { background: color-mix(in srgb, var(--c, var(--ti
 
 /* ---------- today ---------- */
 .board, .side { display: grid; gap: var(--gap); align-items: start; }
-.hero { height: calc(5 * var(--cell) + 4 * var(--gap)); }
+.hero { height: min(5 * var(--cell) + 4 * var(--gap), max(320px, 100vh - 210px)); }
 .hero .top { display: flex; align-items: center; gap: 12px; min-height: 48px; } .hero .badge.on { width: 48px; height: 48px; font: var(--t20); }
 .hero .q { flex: 1; margin: 8px 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; font: var(--d28); }
 .hero.low { height: calc(3 * var(--cell) + 2 * var(--gap)); }
@@ -127,6 +127,7 @@ button.tile:not(.item):active { background: color-mix(in srgb, var(--c, var(--ti
 .item { height: calc(2 * var(--cell) + var(--gap)); touch-action: pan-y; } .item .tx { font: var(--t20); max-height: 5rem; margin-bottom: 4px; }
 .item .ex { overflow: hidden; margin-top: 8px; flex: 1; } .item.off { color: var(--sub); } .item .n { padding-bottom: 4px; }
 .items.sources .item { height: calc(1.5 * var(--cell) + .5 * var(--gap)); } .item .foot .r { font: var(--t16); color: var(--sub); font-variant-numeric: tabular-nums; }
+.items.sources .foot > :first-child { white-space: nowrap; }
 .items .empty { grid-column: 1 / -1; }
 .empty { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 16px; min-height: 128px; font: var(--t20); } .empty .grille { width: 96px; height: 96px; } .empty { margin-top: 8px; } .items .empty { margin: 0; }
 .slot { visibility: hidden; } .slotline { border: 2px dashed var(--sub); border-radius: var(--r); position: absolute; pointer-events: none; }
@@ -243,11 +244,12 @@ html:lang(en) .five { grid-template-columns: repeat(3, 1fr); }
   .leaf { padding-left: 40px; padding-right: 40px; } .leaf:not(.art) { max-width: 840px; } .question { min-height: 8rem; } .cols { gap: 32px; }
   .article .tx { height: 4.9rem; }
 }
+@media (min-width: 600px) and (max-width: 799px) { .items { grid-template-columns: 1fr 1fr; } } /* Four would be too narrow for their words. */
 @media (min-width: 1000px) {
-  .board { grid-template-columns: calc(7 * var(--cell) + 6 * var(--gap)) 1fr; } .board .hero.hero { height: calc(6 * var(--cell) + 5 * var(--gap)); }
+  .board { grid-template-columns: calc(7 * var(--cell) + 6 * var(--gap)) 1fr; } .board .hero.hero { height: min(6 * var(--cell) + 5 * var(--gap), max(360px, 100vh - 190px)); } /* The black control stays in a low window. */
   .items.cards, .items.glossary { grid-template-columns: repeat(6, 1fr); } .items.sources:not(:has(> :nth-child(4))), .items.notes { grid-template-columns: repeat(4, 1fr); }
   .leaf:not(.art) { max-width: 1240px; } .cols { grid-template-columns: 1fr 1fr; gap: 40px; } .leaf.art { grid-template-columns: 1fr 1fr; gap: 40px; } .art .pic { height: min(70vh, 560px); }
-  .nav { left: 20px; right: auto; top: 20px; bottom: auto; width: var(--cell); height: min(540px, calc(100% - 40px)); grid-template-columns: 1fr; grid-template-rows: repeat(5, 1fr); }
+  .nav { left: var(--m); right: auto; top: 20px; bottom: auto; width: min(var(--cell), 88px); height: min(540px, calc(100% - 40px)); grid-template-columns: 1fr; grid-template-rows: repeat(5, 1fr); }
   .nav .knob { left: var(--p); right: var(--p); top: calc(var(--p) + var(--i) * (100% - 2 * var(--p)) / var(--n)); bottom: calc(var(--p) + (var(--n) - 1 - var(--i)) * (100% - 2 * var(--p)) / var(--n)); transition-property: top, bottom; } .nav .orb { width: 64px; height: 64px; } .nav .i { width: 26px; height: 26px; }
   #base { padding-bottom: 40px; }
 }
@@ -269,6 +271,7 @@ html:lang(en) .five { grid-template-columns: repeat(3, 1fr); }
 /* What takes focus stops clear of the bars that float over it */
 .scroll { scroll-padding: 90px 0 156px; } #base { scroll-padding: 64px 0 108px; }
 .article .pic { grid-template-rows: minmax(0, 1fr); } .article .pic .grille { padding-top: 6px; }
+@media (max-width: 479px) { .bar:has(.stbtn) .nm { clip-path: inset(50%); } } /* No room for the name of the course: its letter stands before it. */
 @media (min-width: 600px) and (max-width: 999px) { .answer textarea { min-height: 20rem; } .follow textarea { min-height: 5rem; } }
 .stbtn { transition: background-color var(--fast), scale var(--spring); } .stbtn:active, .five button:active { scale: .94; background: var(--well-over); } .five [aria-pressed=true]:active { background: var(--ink); }
 @media (hover: hover) and (pointer: fine) { .nav [aria-current]:hover, .seg [aria-pressed=true]:hover { background: color-mix(in srgb, var(--ink), var(--on-ink) 20%); } }

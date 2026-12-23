@@ -32,8 +32,8 @@ The app follows the system language, and on Android 13 and later the per-app lan
 
 ## The prototype online
 
-- https://fullstacknick-hub.github.io/study-workspace-prototype/app.html: the app alone, for a phone or a tablet.
-- https://fullstacknick-hub.github.io/study-workspace-prototype/: the frame with the switches and the list of all functions, for a computer.
+- https://fullstacknick-hub.github.io/study-workspace-prototype/: for everyone. On a phone the app fills the window; the bar above it switches the device and opens every function.
+- https://fullstacknick-hub.github.io/study-workspace-prototype/app.html: the app alone, without switches. It takes the layout that fits the window.
 
 GitHub Pages serves the branch `gh-pages`. It holds only the content of `prototype/` from one commit and is never edited by hand. A push of another branch does not change the site. To put the last commit online, in Git Bash:
 
@@ -52,7 +52,7 @@ jwebserver -b 127.0.0.1 -p 5173 -d prototype
 
 (`jwebserver` ships with JDK 18+, including Android Studio's bundled JBR. If it is not found, start it from Android Studio's folder, on Windows `& "C:\Program Files\Android\Android Studio\jbr\bin\jwebserver.exe" -b 127.0.0.1 -p 5173 -d prototype` in PowerShell.) Then open http://127.0.0.1:5173/.
 
-The list at the left opens every function. The bar at the top switches the device (phone, tablet upright, tablet on its side), the language, light or dark, the motion, the connection, and the colors of the strips on Today. "到明天" moves the course on by a day, so that checks come due.
+The bar at the top switches the device: "铺满" (the app fills the window, the first choice in a narrow one), phone, tablet upright, tablet on its side. Words are shown in their real size where the window has room, and a line above the device says how large it is shown; "看整台" makes the whole device fit. "功能和设置" opens a list of every function, and the language, light or dark, the motion, the connection, and the colors of the strips on Today. "到明天" moves the course on by a day, so that checks come due.
 
 The app begins with a sample course. In its settings it can be put back, or begun with nothing but your own material: a Word, PowerPoint, text or Markdown file, or pasted text. Files are read on the device and only their text is kept. Everything you do stays in this browser. Accounts are simulated: they exist only in this browser, and need `localhost`, `127.0.0.1` or https.
 
@@ -66,7 +66,7 @@ The app begins with a sample course. In its settings it can be put back, or begu
 node prototype/js/test.js
 ```
 
-It needs Node 18 or later and Chrome or Edge, and no packages. Visual Studio 2022 brings a Node of its own, in its folder under `MSBuild\Microsoft\VisualStudio\NodeJs`. It checks the learning rules, the sample course, saved data, accounts, the rules of group work, daily reading, links, the graph, the wording and the colors of text. Then it opens every page in a browser at three sizes, in both languages, light and dark, and looks for small text, low contrast, overflow, small targets, missing words and errors; goes through whole tasks with real clicks, from adding a lecture to the check of the next day, asking without a connection, group work, an account and an empty start; compares pictures of every control at rest, pointed at and pressed; and opens pages with the fonts held back, where every word must end in the same place. It prints a line for each logic check and for each fault of a page, and ends with exit code 1 if one fails. `--one` uses one browser, for a computer with little memory, `--logic` leaves the browser out, `--only <text>` runs the logic checks whose name contains the text. `node prototype/tools/pages.js look|more|use|loop|feel|late` runs one part of the pages.
+It needs Node 18 or later and Chrome or Edge, and no packages. Visual Studio 2022 brings a Node of its own, in its folder under `MSBuild\Microsoft\VisualStudio\NodeJs`. It checks the learning rules, the sample course, saved data, accounts, the rules of group work, daily reading, links, the graph, the wording and the colors of text. Then it opens every page in a browser at three sizes, in both languages, light and dark, and looks for small text, low contrast, overflow, small targets, missing words and errors; goes through whole tasks with real clicks, from adding a lecture to the check of the next day, asking without a connection, group work, an account and an empty start; compares pictures of every control at rest, pointed at and pressed; and opens pages with the fonts held back, where every word must end in the same place; and opens pages in ordinary windows, narrow, low and wide, and every device in the frame. It prints a line for each logic check and for each fault of a page, and ends with exit code 1 if one fails. `--one` uses one browser, for a computer with little memory, `--logic` leaves the browser out, `--only <text>` runs the logic checks whose name contains the text. `node prototype/tools/pages.js look|more|use|loop|feel|late|fit` runs one part of the pages.
 
 `node prototype/tools/check-articles.js` is not part of these checks. It opens every article of the daily reading on its own site and compares the title and the date. It needs the network and is run by hand, when the list is changed.
 

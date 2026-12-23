@@ -49,7 +49,7 @@ A card's state never changes without a reason the student can read.
 
 From the owner's brief of 22 December 2026, chosen the same day over the colour e-ink shelf, which it replaced. It is inspired by the work of Slava Kornilov: his ideas, never his pictures, icons, texts or the composition of a screen. He is the first source for every page. The owner's Lumina prototype is only the model for how the block of the navigation slides, how the conversation behaves and how colours change; where the two differ, he wins. All values are in `docs/SIGNATURE_SHEET.md` and `css/tokens.css`; use the tokens, never raw values.
 
-- **The grid.** 4, 8 or 12 columns (from 600 and 1000 px), 8 px between tiles, 12 or 20 px at the edge, corners of 14. A tile is the smallest thing on a page: a ground and no line, shadow or gradient around it.
+- **The grid.** 4, 8 or 12 columns (from 600 and 1000 px), 8 px between tiles, 12 or 20 px at the edge, corners of 14. From 1508 px the edges grow and the tiles do not. A tile is the smallest thing on a page: a ground and no line, shadow or gradient around it.
 - **Paper is cool.** Grey-white by day, black and grey by night, never cream or brown. Only a reading paper that the student picks is warm.
 - **A colour means a course and nothing else does** (`.k1` to `.k8`, from `hue` of the course). The name or letter of the course is near. The student chooses one of four sets in Settings (`.p-…` in `tokens.css`); a new set must pass the check for contrast. Red is for errors and what is lost for good, never for a learning state.
 - **Black is for the one main action, what is chosen, and round badges.** A control is a word in a pill or a thick arrow in a circle. Glass is only on what floats over the page: the navigation, the ruler, sheets, the bar of a form.
@@ -110,7 +110,7 @@ Classic scripts that share globals, in the order of `app.html`. Those before `sp
 **To add a page:** `V.name = (route) => html` in a `page-*.js`, its actions in `App.act` (`data-act`), a sheet in `V.sheets`, a side pane in `V.panes`. It opens with `data-act="go" data-to="name" data-id="…"`. A field has `data-f` and stands in `route.v`; `App.typed.name` runs while the student types, `App.mounted.name` after the page was drawn. Then add it to `PAGES` in `tools/pages.js` and to the list in `index.html`.
 
 - An action name is used once in all files: the last one would win.
-- Every page works on a phone (412 × 915), a tablet held upright (800 × 1280) and a tablet on its side (1280 × 800), in both languages, light and dark, with full and reduced motion.
+- Every page works on a phone (412 × 915), a tablet held upright (800 × 1280) and a tablet on its side (1280 × 800), in both languages, light and dark, with full and reduced motion. The windows people really have are in between: narrower (360), 630, low (1366 × 650) and wide (1920). There too nothing lies on anything else, no word stands upright, and the black control is in sight. `tools/pages.js fit` checks it.
 - Put everything a student or a file wrote through `esc()` or `en()`.
 - Code style: compact plain JavaScript, HTML as strings. Comments say why, briefly. No dead code, no new dependencies, LF line endings.
 - When a file changed, raise every `?v=` in `app.html` and `index.html` together, or browsers keep the old one.
@@ -151,7 +151,7 @@ jwebserver -b 127.0.0.1 -p 5173 -d "<full path>/prototype"
 node prototype/js/test.js
 ```
 
-Any static server does. The checks need Node 18 or later and Chrome or Edge, and take about five minutes with the two browsers they start (`--one` for one, `--logic` for none). `node prototype/tools/pages.js look|more|use|loop|feel|late` runs one part of the pages, a minute or less each. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
+Any static server does. The checks need Node 18 or later and Chrome or Edge, and take about five minutes with the two browsers they start (`--one` for one, `--logic` for none). `node prototype/tools/pages.js look|more|use|loop|feel|late|fit` runs one part of the pages, a minute or less each. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
 
 Before every commit:
 

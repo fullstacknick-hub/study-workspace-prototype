@@ -21,7 +21,7 @@ Nothing of his is in this repository: no picture, icon, text or composition of a
 |---|---|---|---|
 | From | | 600 | 1000 |
 | Columns | 4 | 8 | 12 |
-| Margin | 12 | 20 | 20, and 108 for the navigation at the left |
+| Margin | 12 | 20 | 20, and 108 for the navigation at the left; from 1508 px wide `(100vw - 1508px) / 2`, so the tiles stop growing |
 
 Gap 8, corners of a tile 14, inside a tile 16. A tile is a multiple of one square cell (`--cell`). Its edge is only its ground: no line, shadow or gradient. A very faint grid of the page stands behind the tiles.
 
