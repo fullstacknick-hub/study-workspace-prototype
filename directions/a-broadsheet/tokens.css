@@ -1,0 +1,50 @@
+/*
+ * Broadsheet: colour, type and space. Structure is made of rules and white space, so the palette is
+ * paper, ink, two rule weights and one green. The green marks three things only: the current
+ * section, the main action, and marks of progress or state.
+ */
+:root {
+  /* Size. The jump from --t-item to --t-lead is the idea: one lead story, the rest under it. */
+  --t-name: 64px; --t-lead: 38px; --t-detail: 32px; --t-entry: 52px;
+  --t-sec: 20px; --t-item: 20px; --t-title: 18px; --t-body: 17px; --t-ui: 16px; --t-fact: 15px;
+  --t-cover: 24px; --t-cover-long: 22px; --t-cover-big: 44px; --t-cover-big-long: 34px;
+  --w-name: 900; --w-head: 700; --w-strong: 700; --w-text: 400;
+
+  /* Space: a 4 px step. --edge-x is the page margin, --gutter the space each side of a column rule. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --edge-x: 32px; --gutter: 16px; --touch: 48px;
+  --lead-w: calc((100vw - 2 * var(--edge-x)) * .39);
+
+  --heavy: 4px; --mark: 3px; --hairline: 1px;
+
+  --sans-zh: "Noto Sans SC", "Source Sans 3", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --serif-zh: "Noto Serif SC", "Source Serif 4", "Songti SC", "SimSun", serif;
+  /* A Latin fallback before the Chinese font: its ’ is a full character wide. */
+  --sans-en: "Source Sans 3", "Segoe UI", "Noto Sans SC", sans-serif;
+  --serif-en: "Source Serif 4", Georgia, "Noto Serif SC", serif;
+}
+:root { --lh-head-zh: 1.3; --lh-head-en: 1.18; }
+html[lang="zh-CN"] { --sans: var(--sans-zh); --serif: var(--serif-zh); --lh: 1.65; --lh-head: var(--lh-head-zh); --lh-fact: 1.6; }
+html[lang="en"] { --sans: var(--sans-en); --serif: var(--serif-en); --lh: 1.5; --lh-head: var(--lh-head-en); --lh-fact: 1.45; }
+
+.w-medium { --t-row: 22px; --t-name: 60px; --t-lead: 36px; }
+.w-compact { --t-name: 46px; --t-lead: 29px; --t-detail: 27px; --t-entry: 38px; --edge-x: 20px; --t-cover: 22px; --t-cover-long: 19px; --t-cover-big: 40px; --t-cover-big-long: 30px; }
+
+:root.light {
+  color-scheme: light;
+  --paper: #ffffff; --ink: #151716;
+  --hair: #bfc4c0;      /* between columns and items */
+  --line: #6a716c;      /* edge of a control, 4.9:1 */
+  --green: #0b5239; --green-press: #083d2a; --on-green: #ffffff;
+}
+:root.dark {
+  color-scheme: dark;
+  --paper: #121413; --ink: #e4e7e3;
+  --hair: #424844;
+  --line: #8b938d;
+  --green: #86c9a6; --green-press: #a3d8bc; --on-green: #0d1c14;
+}
+:root { --page: var(--paper); --page-ink: var(--ink); --page-sub: var(--ink); }
+.font-sans { --read-latin: var(--sans-en); --read-cjk: var(--sans-zh); }
+.font-serif { --read-latin: var(--serif-en); --read-cjk: var(--serif-zh); }
+.font-kai { --read-latin: var(--serif-en); --read-cjk: "KaiTi", "STKaiti", serif; }

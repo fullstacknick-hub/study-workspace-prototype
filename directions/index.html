@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三个外观方向</title>
+<style>
+  :root { color-scheme: light; --ink: #16181a; --line: #16181a; --ground: #f1f1ef; --on: #16181a; --on-ink: #fff; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.6 "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+  header { padding: 20px 24px 16px; }
+  h1 { font-size: 26px; line-height: 1.3; margin: 0 0 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  legend { float: left; margin-right: 4px; font-weight: 600; }
+  .set { display: flex; border: 1px solid var(--line); background: #fff; }
+  .set button { font: inherit; min-height: 44px; padding: 0 14px; border: 0; background: none; color: inherit; cursor: pointer; }
+  .set button + button { border-left: 1px solid var(--line); }
+  .set button[aria-pressed=true] { background: var(--on); color: var(--on-ink); }
+  button:focus-visible, a:focus-visible { outline: 3px solid #0a66c2; outline-offset: 2px; }
+  main { display: flex; align-items: flex-start; gap: 28px; padding: 8px 24px 40px; overflow-x: auto; }
+  section { flex: none; }
+  section[hidden] { display: none; }
+  h2 { font-size: 20px; line-height: 1.4; margin: 0 0 8px; }
+  h2 a { font-size: 16px; font-weight: 400; margin-left: 10px; color: inherit; }
+  .view { overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  iframe { border: 0; display: block; transform-origin: 0 0; }
+  dl { margin: 14px 0 0; max-width: 620px; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; }
+  dt { font-weight: 600; } dd { margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>三个外观方向</h1>
+  <div class="bar" id="bar"></div>
+</header>
+<main id="main"></main>
+<script>
+{
+  const DIRS = [
+    { id: 'a-broadsheet', name: '一、版面', note: [
+      ['字体', '标题用思源宋体配 Source Serif，正文和界面用思源黑体配 Source Sans。'],
+      ['配色', '白纸黑字，只有一个深绿；深色模式是同一张报纸的夜间版。'],
+      ['网格', '报刊分栏：粗细线分区，没有卡片、圆角和阴影；第一张待复习卡片就是头条。'],
+      ['动效', '条目沿栏移动；详情从原位展开、折回；状态变化时画出一条线。'],
+      ['取舍', '适合长时间阅读和长标题；气质偏严肃，图谱和热力图要另配颜色。'],
+    ] },
+    { id: 'b-index', name: '二、索引柜', note: [
+      ['字体', '思源黑体配 IBM Plex Sans，数字等宽对齐。'],
+      ['配色', '钢灰柜体、浅色卡片；彩色只表示课程，并始终带课程名。'],
+      ['网格', '抽屉、导卡和对齐的表格列，一屏能看到的内容最多。'],
+      ['动效', '卡片直线归位；记录从原处抽出、放回并留出空位；状态标签翻面。'],
+      ['取舍', '适合资料多、常查找，也最容易扩展到任务和图谱；偏冷、偏工具，课程超过五门颜色不够用。'],
+    ] },
+    { id: 'c-lecture', name: '三、大字讲义', note: [
+      ['字体', '特粗思源黑体配 Archivo，标题和数字非常大。'],
+      ['配色', '每个主页面一种底色：今天是黄，资料库是钴蓝；长文字放在白底上。'],
+      ['网格', '整块色面铺到屏幕边缘，不用线、边框和阴影。'],
+      ['动效', '色块滑动换位；新色面从所点之处推开；状态变化时颜色从左到右填满。'],
+      ['取舍', '最醒目，一眼知道做什么；每天长时间看容易累，占地方，密集页面要另做安静版本。'],
+    ] },
+  ];
+  const SETS = [
+    ['show', '方向', [['all', '并排'], ...DIRS.map((d) => [d.id, d.name])]],
+    ['size', '设备', [['412x915', '手机'], ['800x1280', '平板竖屏'], ['1280x800', '平板横屏']]],
+    ['screen', '页面', [['today', '今天'], ['library', '资料库']]],
+    ['lang', '语言', [['zh', '中文'], ['en', 'English']]],
+    ['theme', '明暗', [['light', '浅色'], ['dark', '深色']]],
+    ['motion', '动效', [['full', '完整'], ['reduced', '减弱'], ['system', '跟随系统']]],
+  ];
+  const S = { show: 'all', size: '412x915', screen: 'today', lang: 'zh', theme: 'light', motion: 'full' };
+  const $ = (id) => document.getElementById(id);
+  $('bar').innerHTML = SETS.map(([k, label, opts]) => `<fieldset><legend>${label}</legend><span class="set">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}">${l}</button>`).join('')}</span></fieldset>`).join('');
+  $('main').innerHTML = DIRS.map((d) => `<section id="${d.id}"><h2>${d.name}<a href="${d.id}/index.html" target="_blank">单独打开</a></h2><div class="view"><iframe title="${d.name}"></iframe></div>${d.note.length ? `<dl>${d.note.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''}</section>`).join('');
+  const frames = DIRS.map((d) => ({ d, el: $(d.id), f: $(d.id).querySelector('iframe'), v: $(d.id).querySelector('.view') }));
+  const query = () => `screen=${S.screen}&lang=${S.lang}&theme=${S.theme}&motion=${S.motion}`;
+  // Side by side, each sample gets a third of the window; alone, it gets all of it. Never enlarged.
+  function layout() {
+    const [w, h] = S.size.split('x').map(Number), all = S.show === 'all';
+    const roomW = all ? Math.max(300, (innerWidth - 48 - 56) / 3) : innerWidth - 50;
+    const roomH = Math.max(480, innerHeight - $('main').offsetTop - (all ? 70 : 60));
+    const k = Math.min(1, roomW / w, all && w < 600 ? 1 : roomH / h);
+    frames.forEach(({ d, el, f, v }) => {
+      el.hidden = !all && S.show !== d.id; el.style.width = Math.max(300, w * k) + 'px';
+      f.width = w; f.height = h; f.style.transform = `scale(${k})`; v.style.width = w * k + 2 + 'px'; v.style.height = h * k + 2 + 'px';
+    });
+  }
+  const press = () => document.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-pressed', String(S[b.dataset.k] === b.dataset.v)));
+  const send = () => frames.forEach(({ f }) => f.contentWindow.postMessage({ type: 'controls', screen: S.screen, lang: S.lang, theme: S.theme, motion: S.motion }, location.origin));
+  $('bar').addEventListener('click', (ev) => { const b = ev.target.closest('[data-k]'); if (!b) return; S[b.dataset.k] = b.dataset.v; press(); layout(); send(); });
+  addEventListener('resize', layout);
+  press(); layout();
+  frames.forEach(({ d, f }) => { f.src = `${d.id}/index.html?${query()}`; });
+}
+</script>
+</body>
+</html>

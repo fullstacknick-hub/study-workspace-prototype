@@ -1,0 +1,64 @@
+/*
+ * 大字讲义 / Big-type handout: colour, type and space.
+ * One ground per destination. Each ground has the same set of neighbours:
+ *   ground   the title field          a, b   rows, in turn          deep   chosen, reviewed, unread
+ *   ink      type on all of them      act    the one main action    tint   quiet blocks on the white field
+ * Red (--error) is kept for errors and is not used in these screens.
+ */
+/* Until Archivo arrives, or offline: Arial has no condensed cut, so it is scaled to the same width
+   and the giant titles do not run into each other. */
+@font-face { font-family: "Archivo stand-in"; src: local("Arial Black"), local("Arial Bold"); size-adjust: 72%; ascent-override: 120%; descent-override: 30%; }
+
+:root.light {
+  color-scheme: light;
+  --today-ground: #ffd400; --today-a: #ffe04a; --today-b: #ffe976; --today-deep: #f0bf00; --today-deep-b: #f8ca00; --today-ink: #111111;
+  --today-act: #111111; --today-act-ink: #ffd400; --today-tint: #fff3b8; --today-field-ink: #111111;
+  --lib-ground: #0a3cd6; --lib-a: #1c4ce4; --lib-b: #2f5cea; --lib-deep: #06258c; --lib-ink: #ffffff;
+  --lib-act: #0a3cd6; --lib-act-ink: #ffffff; --lib-tint: #dde6ff; --lib-field-ink: #0a2fb0;
+  --proj-ground: #00a85a; --proj-ink: #111111;
+  --today-field: #ffffff; --lib-field: #ffffff; --ink: #111111; --error: #b3001b;
+  --poster-0: #111111; --poster-0-ink: #ffd400;
+  --poster-1: #ffffff; --poster-1-ink: #111111;
+  --poster-2: #e9b600; --poster-2-ink: #111111;
+}
+/* The same posters at night: the fields go deep, the type keeps their colour. */
+:root.dark {
+  color-scheme: dark;
+  --today-ground: #3d3200; --today-a: #4a3e06; --today-b: #564912; --today-deep: #2a2200; --today-deep-b: #322900; --today-ink: #ffe98f;
+  --today-act: #f2d250; --today-act-ink: #221b00; --today-tint: #2d2810; --today-field-ink: #ffe98f;
+  --lib-ground: #0d1f5c; --lib-a: #152a70; --lib-b: #1e3580; --lib-deep: #07123a; --lib-ink: #dfe7ff;
+  --lib-act: #b9caff; --lib-act-ink: #0a184a; --lib-tint: #1a2342; --lib-field-ink: #c6d4ff;
+  --proj-ground: #0a4a2c; --proj-ink: #c4f2d8;
+  --today-field: #15140f; --lib-field: #0f121d; --ink: #eeece2; --error: #ff9c9c;
+  --poster-0: #100e05; --poster-0-ink: #f2d250;
+  --poster-1: #b5ab84; --poster-1-ink: #15120a;
+  --poster-2: #7a6200; --poster-2-ink: #fff3bf;
+}
+
+:root {
+  /* Type. Chinese leads in the Chinese interface; Latin titles and figures are Archivo, a little condensed. */
+  --latin: "Archivo", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --cjk: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Archivo", sans-serif;
+  --latin-big: "Archivo", "Archivo stand-in", "Noto Sans SC", sans-serif;
+  --body: 17px; --lead: 20px; --row: 21px; --sub: 28px; --article: 19px; --tab: clamp(20px, 5.8vw, 24px); --tab-latin: clamp(18px, 5.3vw, 22px); --definition: 28px; --write: 20px; --nav: clamp(16px, 4.4vw, 18px); --nav-on: 30px;
+  --lh: 1.6; --lh-row: 1.35; --lh-big: 1.2;
+  --medium: 500; --bold: 700; --black: 900;
+  --condensed: 80%; --tight: 70%;
+  /* Space: multiples of 4. --pad is the one left edge everything stands on. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --pad: 20px; --bar: 72px; --band: 10px; --measure: 612px;
+  /* Display type follows the window, so the words fill the edge from 360 to 839 px and never run over it. */
+  --title: 30vw; --title-3: 29.6vw; --ask: 30px; --about: 26px; --poster: 58px; --poster-open: 27vw; --term: 13.6vw; --term-zh: 30vw;
+  --page: var(--today-field); --page-ink: var(--ink); --page-sub: var(--ink);
+}
+:root.w-medium { --pad: 32px; --bar: 80px; --title: 30.7vw; --title-3: 30.7vw; --row: 22px; --ask: 56px; --write: 26px; --about: 36px; --poster: 11.5vw; --poster-open: 23.7vw; --definition: 36px; --term: 16.5vw; --term-zh: 32vw; }
+:root.w-wide { --side: clamp(376px, 37.5vw, 480px); --pad: 32px; --title: calc(var(--side) * .2875); --title-3: var(--title); --row: 20px; --ask: 42px; --write: 24px; --about: 32px; --poster: 88px; --poster-open: 160px; --term: 92px; --term-zh: 240px; --course: 108px; }
+/* Latin words are longer: the same field with smaller type. */
+:root[lang="en"] { --title: 27vw; --title-3: 31.5vw; }
+:root[lang="en"].w-medium { --title: 29.5vw; --title-3: 32.7vw; }
+:root[lang="en"].w-wide { --title: calc(var(--side) * .2875); --title-3: calc(var(--side) * .316); --course: 92px; }
+@media (max-width: 1099px) { :root.w-wide, :root[lang="en"].w-wide { --pad: 24px; --nav: 16px; --tab: 20px; --tab-latin: 19px; --course: 52px; --ask: 32px; --about: 24px; --poster-open: 104px; --term: 60px; } }
+
+:root.font-sans { --read-latin: "Archivo", sans-serif; --read-cjk: "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+:root.font-serif { --read-latin: "Literata", Georgia, serif; --read-cjk: "Noto Serif SC", "SimSun", serif; }
+:root.font-kai { --read-latin: "Literata", Georgia, serif; --read-cjk: "KaiTi", "STKaiti", serif; }

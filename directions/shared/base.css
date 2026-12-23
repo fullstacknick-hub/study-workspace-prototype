@@ -1,0 +1,26 @@
+/*
+ * What the three directions share: resets, accessibility helpers and the reading surface. No look
+ * lives here. Colours, type and sizes come from each direction's tokens.css, durations and curves
+ * from its motion.css.
+ */
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; }
+body { overflow: hidden; -webkit-text-size-adjust: 100%; }
+#root { height: 100%; position: relative; overflow: hidden; }
+button, select, textarea, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-scroll] { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; }
+.mg { width: 1.25em; height: 1.25em; flex: none; display: inline-block; vertical-align: -.25em; }
+/* Elements moved by core.js while a level opens or closes. */
+.ghost { pointer-events: none; }
+
+/* Reading surface. Same rules in every direction: Chinese justified with a two-character indent,
+   Latin left-aligned, the font is the student's choice. --page, --page-ink, --page-sub come from
+   the direction, so the page sits in its palette. */
+.reading { color: var(--page-ink); background: var(--page); }
+.reading .en { font-family: var(--read-latin); font-size: 17px; line-height: 1.55; text-align: start; max-width: 66ch; margin: 0 0 .6em; }
+.reading .zh { font-family: var(--read-cjk); font-size: 17px; line-height: 1.85; text-align: justify; text-justify: inter-ideograph; text-indent: 2em; max-width: 36em; margin: 0 0 1.2em; }

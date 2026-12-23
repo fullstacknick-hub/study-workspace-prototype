@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- Layout check for the direction samples. Opens ?dir=<folder> at three sizes, both screens, every detail,
+     both languages and themes, and lists problems: script errors, sideways overflow, interface text under
+     14px, clipped text, low contrast, small touch targets. Plain text output in #out. -->
+<html lang="en"><head><meta charset="utf-8"><title>Direction check</title><style>iframe{border:0;display:block}body{font:14px/1.5 sans-serif}</style></head>
+<body><pre id="out">running</pre><script>
+const dirs = (new URLSearchParams(location.search).get('dir') || 'a-broadsheet,b-index,c-lecture').split(',');
+const sizes = [[412, 915], [800, 1280], [1280, 800]];
+const states = ['screen=today', 'screen=today&open=card:c2', 'screen=today&open=article:r2', 'screen=library', 'screen=library&tab=cards', 'screen=library&tab=glossary', 'screen=library&open=source:s-ch5', 'screen=library&open=source:s-n1', 'screen=library&tab=glossary&open=term:g4', 'screen=library&tab=cards&open=card:c6'];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+const rgb = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+function inspect(win) {
+  const doc = win.document, out = new Set(), W = win.innerWidth;
+  const name = (el) => el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '') + ' "' + (el.textContent || '').trim().slice(0, 24) + '"';
+  doc.querySelectorAll('#root *').forEach((el) => {
+    if (el.closest('svg, .vh, option')) return;
+    const r = el.getBoundingClientRect(), cs = win.getComputedStyle(el);
+    if (!r.width || !r.height || cs.visibility === 'hidden') return;
+    if (r.right > W + 1 && !el.closest('[data-hscroll]')) out.add('overflow right ' + Math.round(r.right - W) + 'px: ' + name(el));
+    if (r.left < -1 && !el.closest('[data-hscroll]')) out.add('overflow left: ' + name(el));
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+    if (own) {
+      if (parseFloat(cs.fontSize) < 14) out.add('font ' + cs.fontSize + ': ' + name(el));
+      if (cs.overflow === 'hidden' && el.scrollWidth > el.clientWidth + 1) out.add('clipped text: ' + name(el));
+      let bg = null; for (let e = el; e; e = e.parentElement) { const c = rgb(win.getComputedStyle(e).backgroundColor); if (c[3] > .99) { bg = c; break; } }
+      if (bg) { const a = lum(rgb(cs.color)), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); const big = parseFloat(cs.fontSize) >= 24; if (k < (big ? 3 : 4.5)) out.add('contrast ' + k.toFixed(2) + ': ' + name(el)); }
+    }
+    if (el.matches('button, a[href], select') && (r.height < 44 || r.width < 32)) out.add('target ' + Math.round(r.width) + 'x' + Math.round(r.height) + ': ' + name(el));
+  });
+  if (doc.documentElement.scrollWidth > W) out.add('page scrolls sideways');
+  return [...out];
+}
+(async () => {
+  let text = '', n = 0, bad = 0;
+  for (const dir of dirs) for (const [w, h] of sizes) for (const st of states) for (const [lang, theme] of [['zh', 'light'], ['en', 'dark']]) {
+    const f = document.createElement('iframe'); f.width = w; f.height = h; document.body.append(f);
+    const errs = [];
+    await new Promise((r) => { f.onload = r; f.src = `${dir}/index.html?${st}&lang=${lang}&theme=${theme}&motion=reduced`; });
+    f.contentWindow.addEventListener('error', (e) => errs.push(e.message));
+    if (!f.contentWindow.Core) errs.push('script error: Core did not start');
+    await Promise.race([f.contentDocument.fonts.ready, wait(3000)]); await wait(60);
+    const list = errs.concat(f.contentWindow.Core ? inspect(f.contentWindow) : []); n += 1;
+    if (list.length) { bad += 1; text += `\n## ${dir} ${w}x${h} ${st} ${lang} ${theme}\n` + list.slice(0, 14).map((x) => '- ' + x).join('\n'); }
+    f.remove();
+  }
+  document.getElementById('out').textContent = `DONE ${n} views, ${bad} with problems` + text;
+})();
+</script></body></html>

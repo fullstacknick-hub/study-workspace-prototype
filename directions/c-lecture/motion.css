@@ -1,0 +1,41 @@
+/*
+ * Three motions, and the only durations and curves in this direction.
+ *
+ * 1. Position. A block that changes place slides there in a straight line and stops dead, like a
+ *    sheet pushed across a table. Played by shared/core.js with --position-d and --position-e.
+ * 2. Level. Going in: a new field opens at the lower edge of the block you pressed and pushes out
+ *    until it covers the area. Going back: it drops to that edge again, a little faster.
+ * 3. State. The block fills with its new colour from left to right.
+ *
+ * Nothing else moves. Press and hover only change colour, at once.
+ */
+:root {
+  --position-d: 320ms; --position-e: cubic-bezier(.6, 0, .1, 1);
+  --level-in-d: 340ms; --level-in-e: cubic-bezier(.5, 0, .1, 1);
+  --level-out-d: 240ms; --level-out-e: cubic-bezier(.5, 0, .2, 1);
+  --state-d: 280ms; --state-e: cubic-bezier(.4, 0, .2, 1);
+}
+/* --edge: the opener's lower edge, kept inside the field (a row may be scrolled half out of view). */
+.enter, .leave { --edge: clamp(0px, calc(var(--oy, 0px) + var(--oh, 100%)), 100%); }
+@keyframes level-in { from { clip-path: inset(var(--edge) 0 calc(100% - var(--edge)) 0); } to { clip-path: inset(0); } }
+@keyframes level-out { from { clip-path: inset(0); } to { clip-path: inset(var(--edge) 0 calc(100% - var(--edge)) 0); } }
+@keyframes state { from { transform: scaleX(0); } to { transform: none; } }
+/* The words change when the fill reaches them; with --state-e that is a third of the way through. */
+@keyframes state-ink { 0%, 30% { color: var(--was-ink); } 31%, 100% { color: var(--now-ink); } }
+/* The same for words at the far end of a wide block, which the fill reaches later. */
+@keyframes state-ink-late { 0%, 55% { color: var(--was-ink); } 56%, 100% { color: var(--now-ink); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+.enter { animation: level-in var(--level-in-d) var(--level-in-e) both; }
+.leave { animation: level-out var(--level-out-d) var(--level-out-e) both; }
+.fill.changed { animation: state-ink var(--state-d) linear; }
+.course.changed .facts { animation: state-ink-late var(--state-d) linear; }
+.fill.changed::before { animation: state var(--state-d) var(--state-e); }
+
+/* Reduced motion: a short fade for levels and states; nothing travels. */
+html.rm { --position-d: 1ms; --level-in-d: 120ms; --level-out-d: 120ms; --state-d: 120ms; }
+html.rm .enter { animation: fade var(--level-in-d) linear; }
+html.rm .leave { animation: fade-out var(--level-out-d) linear both; }
+html.rm :is(.fill.changed, .course.changed .facts) { animation: none; }
+html.rm .fill.changed::before { animation: fade var(--state-d) linear; }
