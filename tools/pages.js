@@ -1,11 +1,12 @@
 /*
- * node prototype/tools/pages.js [look|more|use|loop|feel|late]
+ * node prototype/tools/pages.js [look|more|use|loop|feel|late|fit]
  * look: every page at three sizes, in both languages, light and dark: text under 16 px, low contrast, overflow, small targets.
  * more: the same for every page behind the first four, and that no word is missing.
  * loop: adding, asking, linking, practising, tomorrow, the group's work, and that all of it is still there after a reload.
  * use:  the whole way through: help, answering, the reason of a change, all cards of the day, dragging, keyboard, turning a motion round.
  * feel: every control answers when it is pointed at, pressed and reached by keyboard: pictures of it are compared.
  * late: when the fonts come late, as from a server far away, every word still ends in the same place and the same size.
+ * fit:  ordinary windows, also narrow, low and very wide ones: nothing lies on anything else, no word stands upright; and the frame shows each device.
  * Without a word all run, two browsers at a time at most. Each part takes a minute or less.
  */
 const B = require('./browser');
@@ -202,10 +203,39 @@ async function late(url, sizes, pages) {
   }
   slow.close(); await ch.close();
 }
+const TIGHT = () => {
+  const out = new Set(), W = innerWidth, page = [...document.querySelectorAll('.page')].pop(), s = page || document.getElementById('root'), box = (q) => { const e = document.querySelector(q); return e && e.checkVisibility() && e.getBoundingClientRect(); };
+  if (!page) { const nav = box('.nav'), h = box('#base h1'), go = box('.hero .go1, .clock .round.big'), low = W < 1000 ? nav.top : innerHeight; if (W >= 1000 && nav.right > h.left) out.add('the navigation lies on the title'); if (go && go.bottom > low) out.add('the main control is out of sight'); }
+  s.querySelectorAll('*').forEach((e) => {
+    if (e.closest('svg, .vh, .roll, .lid, .dial, #say, [data-rail], .tabs, .gkeys') || !e.checkVisibility()) return; const r = e.getBoundingClientRect(), c = getComputedStyle(e), t = e.textContent.trim(); if (!r.width) return;
+    if (r.right > W + 1 || r.left < -1) out.add('overflow ' + t.slice(0, 14));
+    if (/[\u4e00-\u9fff]{2}/.test(t) && [...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim()) && r.width < 1.9 * parseFloat(c.fontSize) && r.height > 1.8 * parseFloat(c.lineHeight)) out.add('upright ' + t.slice(0, 14));
+  });
+  return [...out].slice(0, 6);
+};
+async function fit(url, sizes) {
+  const ch = await B.launch();
+  for (const [width, height] of sizes) { const p = await ch.page({ width, height, reducedMotion: true }); for (const v of ['view=today', 'view=library', 'view=projects', 'view=focus', 'open=add:', 'open=card:c2', 'open=graph:econ']) { await p.goto(`${url}&lang=zh&${v}`); await p.wait(250); const l = await p.eval(TIGHT); ok(!l.length, `fits ${width}x${height} ${v}`, l.join(' | ')); } await p.close(); }
+  await ch.close();
+}
+// The frame: a device has its own width inside, words in their real size where the window has room, and each looks different.
+async function frame(url) {
+  const ch = await B.launch(), top = url.replace(/app\.html.*/, '');
+  for (const [width, height] of [[390, 760], [1280, 720], [1707, 820]]) {
+    const p = await ch.page({ width, height }), seen = []; await p.goto(top); await p.wait(500);
+    for (const [v, w] of [['fill', width], ['412x915', 412], ['800x1280', 800], ['1280x800', 1280]]) {
+      await p.click(`[data-v="${v}"]`); await p.wait(150); const r = await p.eval("(() => { const f = document.getElementById('f'), b = f.getBoundingClientRect(); return { in: f.contentWindow.innerWidth, w: b.width, h: b.height, k: b.width / f.width, over: document.documentElement.scrollWidth > innerWidth, on: document.querySelector('[data-k=size][aria-pressed=true]').dataset.v, says: document.getElementById('size').textContent }; })()");
+      ok(r.in === w && r.on === v && !r.over && (v === 'fill' || r.says.includes(w + ' × ')), `frame ${width}: ${v}`, JSON.stringify(r)); ok(r.k > 0.95 || width < w + 44, `frame ${width}: ${v} in its real size`, r.k); seen.push([r.w, r.h]);
+    }
+    const [, a, b, c] = seen; ok(a[0] < a[1] && b[0] < b[1] && c[0] > c[1] && (width < 800 || b[0] > 1.5 * a[0]), `frame ${width}: the devices look different`, JSON.stringify(seen)); await p.close();
+  }
+  await ch.close();
+}
 const PARTS = {
   look: (u, two) => two(() => look(u, [[412, 915], [800, 1280]]), () => look(u, [[1280, 800]])),
   more: (u, two) => two(() => more(u, [[412, 915, 'zh', 'light'], [800, 1280, 'en', 'light'], [1280, 800, 'zh', 'dark']]), () => more(u, [[412, 915, 'en', 'dark'], [800, 1280, 'zh', 'dark'], [1280, 800, 'en', 'light']])),
   loop, use,
+  fit: (u, two) => two(async () => { await fit(u, [[360, 740], [630, 888], [1366, 650]]); await frame(u); }, () => fit(u, [[390, 664], [768, 900], [1024, 700], [1707, 820], [1920, 950]])),
   late: (u, two) => { const P = ['view=today&lang=zh', 'view=today&lang=en', 'open=card:c2&lang=zh', 'open=quiz:q-mid&lang=en']; return two(() => late(u, [[375, 812], [412, 915]], P), () => late(u, [[800, 1280], [1280, 800]], P)); },
   feel: (u, two) => two(() => feel(u, ['view=today', 'view=library', 'view=focus', 'open=card:c2', 'view=library&open=source:s-ch5', 'open=item:s:s-l6', 'open=me:']), () => feel(u, ['open=chat:', 'open=graph:econ', 'open=project:pr1', 'open=task:pr1/k5', 'open=quiz:q-mid', 'open=add:', 'open=course:econ', 'open=compare:'])),
 };
@@ -213,7 +243,7 @@ const PARTS = {
 async function run(names = [], { one = false } = {}) {
   const site = await B.serve(), url = site.url + 'app.html?keep=off', two = async (a, b) => { if (one) { await a(); await b(); } else await Promise.all([a(), b()]); };
   const go = (k) => PARTS[k](url, two).catch((e) => ok(false, k + ' stopped', e.message));
-  if (names.length) for (const k of names) await go(k); else { await go('look'); await two(() => go('use'), () => go('loop')); await go('more'); await go('feel'); await go('late'); }
+  if (names.length) for (const k of names) await go(k); else { await go('look'); await two(() => go('use'), () => go('loop')); await go('more'); await go('feel'); await go('late'); await go('fit'); }
   site.close(); return { n, bad };
 }
 module.exports = { run, PARTS, PAGES, late };

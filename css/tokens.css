@@ -34,7 +34,7 @@
   --hl-y: #5E5320; --hl-g: #2F4A2A; --hl-b: #2C4260; --hl-p: #5A3049;
 }
 @media (min-width: 600px) { :root { --cols: 8; --m: 20px; } }
-@media (min-width: 1000px) { :root { --cols: 12; --side: 108px; } }
+@media (min-width: 1000px) { :root { --cols: 12; --side: 108px; --m: max(20px, (100vw - 1508px) / 2); } } /* A wide window gets wider edges, not larger tiles. */
 :root { --cell: calc((100vw - var(--side) - 2 * var(--m) - (var(--cols) - 1) * var(--gap)) / var(--cols)); }
 
 /* A course sets the ground and the words on it. --cb is the round button on it. */
