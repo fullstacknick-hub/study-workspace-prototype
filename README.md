@@ -30,6 +30,18 @@ Kotlin 2.5, AGP 9.5, Compose BOM 2026.12.00 (material3 1.5.0), compileSdk 37.2, 
 
 The app follows the system language, and on Android 13 and later the per-app language setting (English or 简体中文).
 
+## The prototype online
+
+- https://fullstacknick-hub.github.io/study-workspace-prototype/app.html: the app alone, for a phone or a tablet.
+- https://fullstacknick-hub.github.io/study-workspace-prototype/: the frame with the switches and the list of all functions, for a computer.
+
+GitHub Pages serves the branch `gh-pages`. It holds only the content of `prototype/` from one commit and is never edited by hand. A push of another branch does not change the site. To put the last commit online, in Git Bash:
+
+```
+git fetch origin gh-pages
+git push origin "$(git commit-tree HEAD:prototype -p origin/gh-pages -m "Prototype from $(git rev-parse --short HEAD)")":refs/heads/gh-pages
+```
+
 ## Running the prototype
 
 The prototype is static, but browsers block local scripts on `file://`, so serve the folder over HTTP. Any static server works, for example:

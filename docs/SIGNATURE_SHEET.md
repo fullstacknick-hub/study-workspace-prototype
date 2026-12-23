@@ -1,6 +1,6 @@
 # Signature sheet
 
-Date: 22 December 2026. The look is the **Swiss tile grid** (瑞士拼格), from the owner's brief of that day and inspired by the work of Slava Kornilov. It replaced the colour e-ink shelf on the same day. The whole prototype has it; pictures are in `docs/stages/stage-9/` and, for the navigation, focus, conversation, graph and serif titles of stage 10, in `docs/stages/stage-10/`.
+Date: 22 December 2026. The look is the **Swiss tile grid** (瑞士拼格), from the owner's brief of that day and inspired by the work of Slava Kornilov. It replaced the colour e-ink shelf on the same day. The whole prototype has it; pictures are in `docs/stages/stage-9/` and, for the navigation, focus, conversation, graph and serif titles of stage 10, in `docs/stages/stage-10/`; the box of the conversation, the graph and the clocks changed once more in stage 11, `docs/stages/stage-11/`. What is large and what is small on Today and in the Library is from stage 12, `docs/stages/stage-12/`.
 
 The values are in `prototype/css/tokens.css` and the spring in `prototype/js/spring.js`. If this sheet and those files disagree, one of them is wrong: correct it. **The Android code still has an earlier look** (Material 3). "Android" at the end says how to bring this one there.
 
@@ -10,6 +10,8 @@ The values are in `prototype/css/tokens.css` and the spring in `prototype/js/spr
 ## The idea
 
 > **A sheet of tiles on a strict grid. The biggest tile is the next thing to do. Open one, and it grows into its page.**
+
+**One main thing on a page (since stage 12).** The app is for reading material and remembering it. On every page the one thing that serves this is the largest text and has the one black control. What only helps is a row or a small key, always with its name, never a tile with a bare number. The name of the page is small.
 
 Nothing of his is in this repository: no picture, icon, text or composition of a screen. What was learnt from which work is in `docs/stages/stage-9.md` and `stage-10.md`.
 
@@ -62,9 +64,9 @@ Two voices. **What is read slowly is in a serif:** titles, questions, the answer
 
 | Token | Size / line | For |
 |---|---|---|
-| `--d56` | 56 / 1.08, 600, serif | The title of Today, Library, Projects, Focus |
-| `--d40` | 40 / 1.18, 600, serif | The title of a page, a question |
-| `--d28` | 28 / 1.28, 600, serif | A longer question, a big heading, the name of a course |
+| `--d56` | 56 / 1.08, 600, serif | The question on Today, on wide windows; the title of a page there |
+| `--d40` | 40 / 1.18, 600, serif | The title of a page, a question; on tablets the names of Today, Library, Projects, Focus |
+| `--d28` | 28 / 1.28, 600, serif | A longer question, a big heading, the name of a course; on phones the names of the four places |
 | `--say` | 21 / 1.6, 500, serif | An answer of the conversation, a sentence of the clock |
 | `--t40`, `--t28` | 40 / 1.14, 28 / 1.2, 700, sans | Dates and facts in a large size |
 | `--t20` | 20 / 1.3, 700 | The name of a part |
@@ -78,7 +80,9 @@ A question takes the first of 56, 40 and 28 that fits; what is longer fades out 
 | Piece | What it is |
 |---|---|
 | Two-line title | Black, then grey: the page and its fact |
-| Big tile | The first card of today, with a round button of 88 |
+| Big tile | The first card of today. At its foot a black bar, 56 high, says what happens in words and numbers: "Start: 6 cards, about 26 min". A phone gives it 5 cells, or as few as 4 when the question is long and set in 28; without a question it has 3 |
+| Rows of Today | Read on, group tasks, progress: a sign, a name in 20, the fact in 16, an arrow. White, so that colour stays with the cards |
+| Keys of the Library | Four small tiles with a sign and a word: Ask, Graph, Compare, Problem. A source has its title, its kind and "2 of 24 pages", 1.5 cells high |
 | Navigation | A bar with the corners of a tile (14), never a capsule: Today, Library, the conversation, Projects, Focus (专注). The black block stands under the chosen one. The middle one is a field of dots without a word on screen; it is no place, so it never has the block |
 | Choice of two to five | The same block in a small bar (`seg`): brightness, language, tabs of the library, courses of the graph |
 | Strip | A row in a stack: round number or sign, text, thick arrow. In the colour of its course on Today |
@@ -86,7 +90,12 @@ A question takes the first of 56, 40 and 28 that fits; what is longer fades out 
 | Pill | 48 high. Black when chosen or the main action |
 | Ruler | At the bottom of a card and the reader: a tick for each card or page, grey blocks for what is done or has text, a large number |
 | Field of dots | One dot for each part of a course: **large is reviewed, small is not yet**, the same in the graph, where a card is a large or a small point. On the head of a course it is a button of its own that opens the graph of that course; the rest of the head folds it. Also the minutes of an article without a picture |
-| Clock | Minutes heavy, seconds light, over a field of thin lines: thick and high for the time that is gone, one long line for now. While it runs it has the whole page in the colour of its course; phone down is black |
+| Wheel | Numbers on the rim of a wheel, the chosen one in the middle and largest (74, wide 96), 15° apart on a radius of 260 (wide 280). Turned with a finger, it runs on and stops on a number; a touch on a number or an arrow key does the same. The minutes of study are bold, those of rest light |
+| Dial of the clock | A tick for each minute of the session, thick when it is gone, and round them an arc of the time that is gone. Minutes heavy, seconds light, in the middle. It has the whole page in the colour of its course |
+| Level of time | Phone down, on black: what is left stands as water in a tank, with two to five round numbers beside it. The wheel fills it, the clock lets it fall, and each time the phone is picked up leaves a line at that height. What stands over it is drawn as the difference, light on the ground and dark on the water. A number that the surface would cut is left out. The surface is flat; the wheel and a pick-up stir it once and it rests after about two seconds (stiffness 110, damping 0.17, the one spring that swings) |
+| What the time is for | Beside the clock of Focus: the cards of the course and the text to read on, as two rows that start the clock and open the thing. With the phone down it is one question in the colour of its course, to think about without the screen |
+| Box of the conversation | One block with corners of 22 and no line, not even while it is written in: then its ground is one step darker (in the dark lighter). In it the empty text, below that add, what may be read, and send |
+| Graph | Lines of 1.1, a link of the student 2.2, at 42 %. A source is filled and has the letter of its course, a card is filled, a term is a ring, a note a ring with a point. Sources, terms and notes grow with what leads to them; a card has two sizes only. By night the points of the second colour are mixed with 28 % white, or they would be lost in the dark. What is not connected to the chosen point steps back to 16 % |
 | Orb | The dots of the conversation. Still when nothing happens but a slow wave, faster while it looks for passages |
 | Dial | The days to the exam: half a circle of ticks, turned with a finger |
 | Black knob | A number of the calculation, its value in the middle |
@@ -110,7 +119,7 @@ One spring for everything, so it can be caught by a finger, turned round and let
 | Picking up and putting down a source | 0.8 | 380 | What is moved, and where it can go |
 | The block of the navigation or a choice | `--spring`, its far edge 70 ms earlier than the near one | From what to what; the page comes from the same side |
 
-Another brightness or another set of colours spreads as a circle from the point that was touched. The points of a graph fly out from the middle once. The words of an answer arrive one by one.
+Another brightness or another set of colours spreads as a circle from the point that was touched. The points of a graph fly out from the middle once. A point that is pulled takes its neighbours along and stays where it is put; the rest comes to rest in about two seconds. The words of an answer arrive one by one.
 
 A card turns over to its result: the same card. A course folds: these belong to it. An arrow slides out of its button: pressed, and where to. Tiles take their places once, when the app starts. Nothing moves while the student reads. **Reduced motion:** a fade of 150 ms instead of all of it.
 
@@ -132,7 +141,7 @@ Shadows, outlines, gradients, lines round a tile; brown or cream grounds; a colo
 | Calculation, figure, chart, working, own words | `calc`, `figure`, `chart`, `steps`, `express`, each with a passage |
 | Details, form | `item/{type}/{id}`, `edit/{type}/{id}` |
 | Add, camera | `add`, `camera` |
-| Ask, compare, problem, graph, daily reading | `ask`, `compare`, `problem`, `graph` or `graph/{course}`, `daily` |
+| Compare, problem, graph, daily reading | `compare`, `problem`, `graph` or `graph/{course}`, `daily` |
 | Project, task, discussion, merge | `project/{id}`, `task/{project}/{task}`, `talk/{id}`, `merge/{id}` |
 | Progress, course, settings, account, provider | `progress`, `course/{id}`, `me`, `account`, `provider` |
 

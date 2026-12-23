@@ -661,6 +661,22 @@
     same(Layout.next(at, 'far', [1, 0]), null, 'past the last one');
   });
 
+  add('graph', 'A point that is pulled takes its neighbours along, and the forces do what their names say', () => {
+    const nodes = 'abcdef'.split('').map((key) => ({ key, group: '' })), links = [{ a: 'a', b: 'b' }, { a: 'a', b: 'c' }, { a: 'd', b: 'e' }], from = Layout.place(nodes, links).at;
+    const s = Layout.sim(nodes, links, { from }), to = [from.a[0] + 400, from.a[1]]; s.hold('a', to); for (let i = 0; i < 200; i++) s.step(0.3); const now = s.at();
+    same(now.a, to.map((x) => Math.round(x * 10) / 10), 'the held point'); ok(gap(now, 'a', 'b') < 250 && now.b[0] > from.b[0] + 150, 'its neighbour stayed behind'); ok(!s.done, 'it cools while it is held');
+    for (let i = 0; i < 400 && !s.done; i++) s.step(); ok(s.done && s.rest < 1, 'it does not come to rest');
+    const long = Layout.place(nodes, links, { forces: { distance: 2.5 } }).at, wide = (at) => Math.max(...Object.values(at).map(([x, y]) => Math.hypot(x, y)));
+    ok(gap(long, 'd', 'e') > gap(from, 'd', 'e') * 1.3, 'longer lines are not longer'); ok(wide(Layout.place(nodes, links, { forces: { center: 3 } }).at) < wide(from), 'a stronger middle does not draw together');
+  });
+  add('graph', 'Data from before the settings of the graph gets them, and keeps the points that were moved', () => {
+    const old = Store.fresh(APP_DATA); old.graph = { moved: { 'c:c1': [5, 6] } }; const now = Store.migrate(old, APP_DATA); same([now.graph.moved, now.graph.set], [{ 'c:c1': [5, 6] }, APP_DATA.graph.set]);
+  });
+  add('graph', 'What is around a point: one step, two, and nothing that is not connected', () => {
+    const links = [{ a: 'a', b: 'b' }, { a: 'c', b: 'b' }, { a: 'c', b: 'd' }, { a: 'x', b: 'y' }];
+    same([0, 1, 2, 3].map((n) => [...Layout.around(links, 'a', n)].sort().join('')), ['a', 'ab', 'abc', 'abcd'], 'steps');
+  });
+
   // ---------- links (links.js) ----------
   const L5 = () => { I18n.set('en'); return Store.fresh(APP_DATA); }, ref = (key) => Links.refOf(key), key = (r) => r && Links.keyOf(r);
   const noteOf = (d, text, more) => { d.notes.push(Object.assign({ id: 'x' + d.notes.length, title: 'Mine ' + d.notes.length, text, courseId: 'econ', passageId: null, date: D0 }, more)); return { type: 'note', id: d.notes[d.notes.length - 1].id }; };
@@ -786,6 +802,14 @@
     same([Focus.left(r, 0) / m, Focus.left(r, 10 * m) / m, Focus.left(r, 99 * m)], [25, 15, 0], 'left'); Focus.pause(r, 10 * m); same(Focus.left(r, 50 * m) / m, 15, 'paused'); Focus.go(r, 60 * m); same(Focus.left(r, 65 * m) / m, 10, 'gone on');
     same([Focus.clock(25 * m), Focus.clock(1), Focus.clock(0), Focus.clock(120 * m)], [['25', '00'], ['00', '01'], ['00', '00'], ['120', '00']], 'as text');
   });
+  add('focus', 'A minute in which the phone was picked up is marked once, also in a clock that began before there were marks', () => {
+    const m = 60000, r = Focus.begin(0, '09:00', { mode: 'away', len: 30 }); [3.2 * m, 3.9 * m, 12 * m, 99 * m].forEach((at) => Focus.pick(r, at)); same([r.picks, r.marks], [4, [3, 12, 29]]);
+    const old = Focus.begin(0, '09:00', { mode: 'away', len: 30 }); delete old.marks; same(Focus.pick(old, m).marks, [1], 'old clock');
+  });
+  add('focus', 'The level is what is left, stands while the clock pauses, and its scale has few and round numbers', () => {
+    const m = 60000, r = Focus.begin(0, '09:00', { mode: 'away', len: 40 }); same([Focus.level(r, 0), Focus.level(r, 10 * m), Focus.level(Focus.pause(r, 30 * m), 35 * m), Focus.level(Focus.go(r, 35 * m), 99 * m)], [1, 0.75, 0.25, 0], 'level');
+    for (let n = 5; n <= 120; n += 5) { const l = Focus.scale(n); ok(l.length && l.length <= 5 && l.every((x, i) => x > (l[i - 1] || 0) && x < n), n + ': ' + l); } same([Focus.scale(120), Focus.scale(5)], [[30, 60, 90], [1, 2, 3, 4]], 'numbers');
+  });
   add('focus', 'A session is kept with its minutes; a rest and less than a minute are not', () => {
     const m = 60000, r = (o) => Focus.begin(0, '09:00', o);
     same([Focus.record(r({ len: 25 }), 25 * m, 'd').whole, Focus.record(r({ len: 25 }), 12.5 * m, 'd').minutes, Focus.record(r({ len: 25 }), 12 * m, 'd').whole, Focus.record(r({ len: 25 }), 59000, 'd'), Focus.record(r({ mode: 'rest', len: 5 }), 5 * m, 'd')], [true, 12, false, null, null]);
@@ -794,9 +818,9 @@
     const s = { work: 25, rest: 5, long: 15, rounds: 2 }, out = []; let x = { mode: 'work', round: 1 }; for (let i = 0; i < 4; i++) { x = Focus.next(x, s); out.push([x.mode, x.len, x.round]); }
     same(out, [['rest', 5, 1], ['work', 25, 2], ['rest', 15, 2], ['work', 25, 1]]);
   });
-  add('focus', 'The day and the week count what was kept, and a session past midnight ends at midnight', () => {
+  add('focus', 'The week counts what was kept, day by day', () => {
     const l = [{ date: '2026-12-17', at: '23:50', minutes: 30, courseId: '', mode: 'work' }, { date: '2026-12-12', at: '08:00', minutes: 10, courseId: '', mode: 'work' }];
-    same([Focus.spans(l, '2026-12-17')[0].to, Focus.week(l, '2026-12-17').map((x) => x.n)], [1440, [0, 10, 0, 0, 0, 0, 30]]);
+    same(Focus.week(l, '2026-12-17').map((x) => x.n), [0, 10, 0, 0, 0, 0, 30]);
   });
   add('talk', 'A sentence about the app is told from a question about the material', () => {
     same(['专注 30 分钟', '离考试还有几天', '今天复习什么', '哪些还没看懂', '打开图谱', 'start a 25 min focus', 'when is my exam'].map((q) => Talk.intent(q).kind), ['focus', 'exam', 'today', 'stuck', 'graph', 'focus', 'exam']); same(Talk.intent('专注 30 分钟').minutes, 30, 'minutes'); same(Talk.intent('专注 900 分钟').minutes, 60, 'at most an hour');

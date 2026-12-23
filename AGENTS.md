@@ -28,6 +28,12 @@ A study app for university students, in English and Chinese.
 
 A card's state never changes without a reason the student can read.
 
+**One main line: read material, understand it, remember it** (the owner's decision of 22 December 2026). Add → read → card → own words → asked again after days. Everything else (graph, compare, problem, focus, projects, daily reading, progress) helps it. So on each page:
+
+- One thing is large and has the one black control. On Today that is the first question; what helps is a row with its name under it.
+- An entrance says in words where it leads. No tile with only a number, no second page for the same thing: there is one place to ask, the conversation.
+- The line never breaks: new material offers something to do at once, also without a model (`offer` in `page-make.js`), reading goes on where it stopped (`D.reading`), the end of a source leads to its cards.
+
 ## Type
 
 - **App text is 16 px or more,** facts and dates too. The owner's firm rule.
@@ -35,7 +41,7 @@ A card's state never changes without a reason the student can read.
 - **Titles, questions and answers are in the serif (`--d56`, `--d40`, `--d28`, `--say`); labels, controls, facts and every number in the sans.** Nothing else decides which one.
 - One title of two lines on a page, black and grey (`top2`). No label is in capitals.
 - **Every font is in `prototype/fonts/`** with its licence, named in `css/fonts.css`. Nothing on a page comes from another host; a check looks.
-- An empty field has a label, not example text.
+- An empty field has a label, not example text. The one exception is the box of the conversation (the owner's wish of 22 December 2026): its label stands in the empty box and goes when something is written, and it has no line round it.
 - The size of the reading text is the student's choice. Chinese reading text is justified, and a paragraph starts with a 2-character indent. Latin text is never justified. Chinese is never slanted.
 
 ## The look: the Swiss tile grid (瑞士拼格)
@@ -49,7 +55,7 @@ From the owner's brief of 22 December 2026, chosen the same day over the colour 
 - **A form ends in one bar:** ✕, its name, ✓ (`foot`). What is not ready says why in words.
 - **The navigation is a bar with the corners of a tile,** not a capsule or a circle: Today, Library, the conversation in the middle, Projects, Focus. One black block slides to what is chosen, there and in every `seg`.
 - **A large dot is reviewed, a small one is not yet** (`Plan.reviewed`: an answer was given at least once; a state set by hand does not count). On the head of a course the dots open its graph, everything around them folds the course.
-- **What is counted is drawn from the data:** the ruler, the dots, the strip of days, the dial. No decoration, no mascots, no sparkle or robot icons.
+- **What is counted is drawn from the data:** the ruler, the dots, the strip of days, the dials, the level of the time that is left. No decoration, no mascots, no sparkle or robot icons.
 - **Every control has its states:** pointed at (only inside `@media (hover: hover) and (pointer: fine)`), pressed, focus, not possible now, working. A touch area is 48 px high or more. `tools/pages.js feel` compares pictures of them.
 - **Motion says where a thing came from.** One spring for all (`spring.js`, stiffness 300 to 380, damping 0.8 to 0.9). A tile grows into its page and shrinks back the same way; a seam runs between two cards; a card turns over to its result; a group folds; a thing is picked up and put down. Every one can be turned round on the way. Nothing moves while the student reads. With reduced motion there is only a fade of 150 ms.
 - **The device's back** closes the last thing that was opened: the menu of a selection, a sheet, a side pane, a page (`back` in `app.js`).
@@ -91,7 +97,8 @@ Classic scripts that share globals, in the order of `app.html`. Those before `sp
 | `model.js`, `views.js` | State, saving and what happens after an answer; Today, Library, card, reader, article, and the pieces that all pages are made of (`V.kit`) |
 | `page-read.js` | A marked text, quiz, calculation, figure, chart, working, own words, speaking, camera |
 | `page-make.js` | Adding material; the pages of a source, card, term and note, their forms, a new version of a source |
-| `page-find.js` | Ask, compare, a problem, graph, daily reading |
+| `page-find.js` | What the conversation answers from (`App.lib`), compare, a problem, daily reading |
+| `page-graph.js` | The graph: filters, settings, the moving picture. Its look and forces are in `D.graph.set`, moved points in `D.graph.moved` |
 | `page-chat.js` | The conversation with the AI |
 | `page-focus.js` | Focus: setting the clock, the running clock, today's sessions |
 | `page-team.js` | Projects: tasks, draft, board, activity, members, merging, export |
@@ -117,7 +124,7 @@ What a student has is never lost or overwritten.
 - Two tabs do not follow each other yet: the last one to save wins.
 - `Store.migrate` runs at every load. It fills in from `data.js` a new collection, a new field of a record that has an `id`, and a new sample record. What the student deleted stays deleted. A change that a default cannot express is a new function at the end of `STEPS` in `store.js`. Old steps stay. To clear a field, set it to `null`.
 - Accounts are behind the interface of `auth.js`, so a server can replace it. A password is in its input field and nowhere else; only a salted PBKDF2 hash is stored. Such a field has `data-secret`. Without WebCrypto there are no accounts. The key of a model provider is never stored or exported.
-- `D.focus` has the finished sessions and `D.focusSet` the lengths. The clock that runs is `M.S.run`: only times, so it goes on when the page is closed. Less than a minute and a rest are not kept. No streaks, no praise, no loss for ending early.
+- `D.focus` has the finished sessions and `D.focusSet` the lengths. The clock that runs is `M.S.run`: only times, so it goes on when the page is closed. Its `marks` are the minutes in which the phone was picked up. Less than a minute and a rest are not kept. No streaks, no praise, no loss for ending early.
 - `D.chat` has the questions and the student's corrections (`mine`), never the answers: those are made from the material each time. A card that is asked today is not answered in the conversation. Which courses it may read is `neverSend` of the course, the same switch as in Settings.
 - Members of a project are named by id. `D.actingAs` is who acts in Projects, for a demonstration, and not the account. All rules of a task are in `Tasks.refusal` and `Tasks.step`: never decide them in a page. No ranks and no scores of members.
 - `M.S.rec[cardId]` is the page of a card for one day: its question, words, opened help and result. Words that were not submitted move on to the next day; a submitted answer is also a record in `D.sessions`.
@@ -125,6 +132,7 @@ What a student has is never lost or overwritten.
 - A link in a note is stored by id (`[[c:c2]]`), never by name: use `Links.toEdit` and `Links.toStored`. Change the words of a record with `Links.write`, and show them with `Content.of(record, field)`.
 - A passage can be deleted, so an anchor may lead nowhere: `M.anchor` says so.
 - Forms that are not saved yet are in `D.typed`.
+- A new card is made with `M.fresh`, which gives its day (`Plan.firstDay`) and puts it into today's row. Say `M.told(id)`, never a fixed promise, and take it back with `M.drop(id)`.
 - A record the student makes gets its id from `Store.newId()`. Today is `M.TODAY`, never the computer's clock: the sample course begins on 17 December 2026 and moves on with the real days that pass and with "To tomorrow".
 - `D.own` is true when the student began with their own material: the data then holds nothing of the sample.
 - `hue` of a course is the number of its colour. A new course gets it from `Domain.nextHue`. It never changes when another course is deleted.

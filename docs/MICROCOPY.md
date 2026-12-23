@@ -338,7 +338,7 @@ The tabs Tasks and Activity of a project, the page of a task and its sheets. Tit
 | `why.checkSameDay` | You already passed a check on this card today. Two on one day count as one. | 这张卡片今天已经通过一次自测，同一天只算一次。 | The state and the next date stay as they are. |
 | `why.checkPassed` | `{n}` of `{total}` checks passed. Next check on `{next}`. | 已通过 `{n}`/`{total}` 次自测。下次自测在 `{next}`。 |  |
 | `why.checkFailed` | Back to practising: you missed `{missed}`. A short re-teach of that point can make it explained again. | 回到“练习中”：你漏掉了“`{missed}`”。把这一点重新讲一遍，就能回到“能讲清”。 |  |
-| `why.checkFailedAny` | Back to practising: you missed a key point. A short re-teach of that point can make it explained again. | 回到“练习中”：你漏掉了一个要点。把这一点重新讲一遍，就能回到“能讲清”。 |  |
+| `why.checkFailedAny` | Back to practising: some key points were missing. A short re-teach of them can make it explained again. | 回到“练习中”：要点没有讲全。把漏掉的重新讲一遍，就能回到“能讲清”。 |  |
 | `why.override` | Set by you: `{from}` → `{to}`. The change is logged; scheduled checks stay as they are. | 你已手动设定：`{from}` → `{to}`。更改已记录，已安排的自测不变。 |  |
 | `why.saved` | Saved by you from a result, with its sources. | 你从结果中存下的卡片，附有出处。 |  |
 
@@ -354,14 +354,20 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `exam` | Exam in | 离考试 |
 | `days` | day / days | 天 |
 | `noExam` | No exam | 没有考试 |
-| `time` | About | 大约 |
 | `min` | min | 分钟 |
 | `more` | {n} more / {n} more | 还有 {n} 张 |
 | `less` | Show fewer | 收起 |
 | `next` | Up next | 接下来 |
 | `done` | Reviewed today | 今天复习了 |
 | `allDone` | All {n} done | {n} 张都复习完了 |
-| `allDoneSub` | Read on from where you stopped | 接着读上次看到的地方 |
+| `startAll` | Start: {c} card, about {m} min / Start: {c} cards, about {m} min | 开始，{c} 张约 {m} 分钟 |
+| `goOnAll` | Go on: {c} card, about {m} min / Go on: {c} cards, about {m} min | 继续，还有 {c} 张约 {m} 分钟 |
+| `readOn` | Read on | 接着读 |
+| `readAt` | Read on, page {n} | 接着读，第 {n} 页 |
+| `groupN` | {n} group task / {n} group tasks | 小组任务 {n} 件 |
+| `groupDue` | The next is due {d} | 最近一件{d}截止 |
+| `examIn` | {n} day until the exam: {c} / {n} days until the exam: {c} | {c}，离考试 {n} 天 |
+| `withLib` | What you can do with your material | 用资料能做的事 |
 | `daily` | Daily reading | 每日阅读 |
 | `until` | As of {d} | 截至 {d} |
 | `toSite` | Read on the original site | 去原站阅读 |
@@ -382,7 +388,7 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `slides` | Slide | 幻灯 |
 | `image` | Photo | 照片 |
 | `note` | Note | 笔记 |
-| `ofPages` | / {n} | / {n} 页 |
+| `readTo` | {p} of {n} pages | 读到 {p} / {n} 页 |
 | `movedTo` | Moved to {c} | 已移到{c} |
 | `sameCourse` | It is already in this course. | 它本来就在这门课里。 |
 | `undo` | Undo | 撤销 |
@@ -425,7 +431,9 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `confused` | Don’t get it | 没看懂 |
 | `make` | Make card | 做成卡片 |
 | `mark` | Mark | 标记 |
-| `made` | Card made. It comes up tomorrow. | 已做成卡片，明天来问你。 |
+| `made` | Card made. It is asked today. | 已做成卡片，今天会问你。 |
+| `madeNext` | Card made. It comes up tomorrow. | 已做成卡片，明天来问你。 |
+| `madeLater` | Card made. At most {n} new cards come up in a day, so it waits its turn. | 已做成卡片。每天最多 {n} 张新卡片，这张往后排。 |
 | `explained` | explained the passage you selected | 解释了你选中的这一段 |
 | `loading` | Reading your passage | 正在读这一段 |
 | `offline` | No connection | 没有网络 |
@@ -462,6 +470,11 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `selfNo` | Not clear yet | 还没讲清 |
 | `byYou` | Judged by you | 你自己判断 |
 | `nothing` | The passage is gone, so there is nothing to compare with. | 原文已经删除，没有可对照的内容。 |
+| `readTip` | Tap a paragraph, or select a few words, to ask about it or make a card. | 点一段，或选中几个字，就能提问或做成卡片。 |
+| `tellIt` | Explain in your own words: “{s}” | 用自己的话讲讲：“{s}” |
+| `endCards` | {n} card comes from this source. / {n} cards come from this source. | 这份资料做成了 {n} 张卡片。 |
+| `endDue` | Review the {n} due today / Review the {n} due today | 复习今天要问的 {n} 张 |
+| `endNone` | Tap a passage you want to remember and make it a card. It is asked again after some days. | 想记住哪一段，就点它做成卡片，过几天会再来问你。 |
 | `fromHere` | {n} card from this passage / {n} cards from this passage | 这一段做成了 {n} 张卡片 |
 
 ### Progress, course, settings, account (`js/page-me.js`)
@@ -599,11 +612,11 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `same` | A source with this title is there already. | 已经有同名的资料。 |
 | `added` | Added | 已添加 |
 | `cardsProp` | proposed cards from your new source | 根据新资料建议的卡片 |
-| `keep` | Keep | 留下 |
-| `kept` | Kept. It is asked from tomorrow on. | 已留下，明天开始问你。 |
 | `keptS` | Kept | 已留下 |
 | `readNow` | Start reading | 开始读 |
-| `noProps` | Select a passage while reading to make a card from it. | 阅读时选中一段，就能做成卡片。 |
+| `pickP` | Which of these do you want to remember? | 想记住哪几段？ |
+| `pickN` | A passage you choose becomes a card. You explain it in your own words and compare it with the text. | 选中的段落会变成卡片：先用自己的话讲一遍，再和原文对照。 |
+| `reviewN` | Review {n} card / Review {n} cards | 去复习这 {n} 张 |
 | `aboutCard` | About this card | 这张卡片的详情 |
 | `aboutSource` | About this source | 这份资料的详情 |
 | `source1` | Source | 资料 |
@@ -718,7 +731,6 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `unit` | unit elastic | 单位弹性 |
 | `samePrice` | The two prices are the same, so there is nothing to divide by. | 两个价格相同，没有可以除的变动。 |
 | `saveCard` | Save as a card | 存成卡片 |
-| `cardSaved` | Saved as a card | 已存成卡片 |
 | `eachStep` | Step by step | 每一步 |
 | `figT` | Demand | 需求 |
 | `figS` | along a straight line | 沿一条直线 |
@@ -792,34 +804,22 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `delPara` | Delete paragraph | 删除这一段 |
 | `paraDel` | Paragraph deleted, with the translation you wrote for it | 已删除这一段和你写的译文 |
 
-### Ask, compare, problem, graph, daily reading (`js/page-find.js`)
+### Ask, compare, problem, daily reading (`js/page-find.js`)
 
 | key | English | 中文 |
 |---|---|---|
-| `askAll` | Ask | 提问 |
-| `askT` | Ask | 问问 |
-| `askS` | your sources | 你的资料 |
-| `askQ` | Your question | 你的问题 |
-| `everywhere` | All courses | 全部课程 |
-| `tryIt` | Questions with a prepared answer | 有现成回答的问题 |
-| `askedB` | Asked before | 问过的 |
 | `thinking` | Looking through your sources | 正在翻你的资料 |
-| `stopIt` | Stop | 停止 |
 | `answered` | answered from | 根据这些段落回答 |
 | `noAns` | The demo has no prepared answer. These passages have the words of your question. | 演示没有为这个问题准备回答。下面几段和你的问题用词相近。 |
 | `neverA` | This course is never sent to a model, so there is no AI answer. | 这门课设为不发送给模型，所以没有 AI 回答。 |
 | `offA` | You are offline. Your question waits here and is answered when you are connected. | 现在没有网络。问题先记着，连上后再回答。 |
 | `noHit` | Nothing in your sources has these words. | 你的资料里没有讲到这个。 |
-| `waiting` | Waiting for a connection | 等待联网 |
 | `passagesH` | In your sources | 资料里的段落 |
 | `cardsH` | Your cards | 你的卡片 |
 | `termsH` | Terms in it | 里面的术语 |
 | `toCard` | Make it a card | 做成卡片 |
 | `toNote` | Keep as a note | 存成笔记 |
-| `cardMade` | Card made. It is asked today. | 已做成卡片，今天会问你。 |
 | `isCard` | You have a card with this question | 你已经有一张这样的卡片 |
-| `another` | Ask something else | 换个问题 |
-| `forget` | Clear the list | 清空记录 |
 | `compare` | Compare | 对比 |
 | `problem` | Problem | 难题 |
 | `cmpT` | Compare | 对比 |
@@ -842,28 +842,6 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `shoot` | Take a photo of it | 拍下题目 |
 | `work1` | Work it out step by step | 一步一步写出来 |
 | `calcIt` | Calculate | 算一算 |
-| `probCard` | The card asks it again from today on. | 卡片从今天起会再问你这道题。 |
-| `graph` | Graph | 图谱 |
-| `graphS` | how it connects | 看看怎么连着 |
-| `asList` | List | 列表 |
-| `asMap` | Picture | 图 |
-| `fitAll` | Show all | 全部显示 |
-| `zin` | Zoom in | 放大 |
-| `zout` | Zoom out | 缩小 |
-| `tidy` | Undo moves | 还原位置 |
-| `openT` | Open | 打开 |
-| `nCon` | {n} connection / {n} connections | {n} 处相连 |
-| `gHint` | Touch a point to see what it is connected to. | 点一个点，看它和什么相连。 |
-| `gMost` | Most connected | 连得最多的 |
-| `gName` | Graph. Arrow keys go from point to point, Enter opens one. The list has the same content. | 图谱。方向键移动，回车打开。列表里是同样的内容。 |
-| `kindsG` | Kinds to show | 显示哪些内容 |
-| `gAll` | All | 全部 |
-| `gCourse` | Course to show | 显示哪门课 |
-| `gWas` | {n} reviewed / {n} reviewed | 复习过 {n} 张 |
-| `gTodo` | {n} not yet / {n} not yet | 还没复习 {n} 张 |
-| `was1` | Reviewed | 复习过 |
-| `todo1` | Not reviewed yet | 还没复习 |
-| `gTodoH` | Not reviewed yet | 还没复习的 |
 | `dailyT` | Daily reading | 每日阅读 |
 | `dailyS` | {n} articles | {n} 篇文章 |
 | `secAll` | All | 全部 |
@@ -882,6 +860,51 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `forCourse` | For which course? | 放进哪门课？ |
 | `addWhatA` | Title, our summary and the link are added. The article itself is not copied; paste the paragraphs you need. | 会加入标题、我们写的摘要和链接，不复制文章本身。需要的段落可以自己粘贴。 |
 | `artAdded` | Added to {c} | 已加入{c} |
+
+### Graph (`js/page-graph.js`)
+
+| key | English | 中文 |
+|---|---|---|
+| `graph` | Graph | 图谱 |
+| `graphS` | how it connects | 看看怎么连着 |
+| `asList` | As a list | 看列表 |
+| `asMap` | As a picture | 看图 |
+| `fitAll` | Show all | 全部显示 |
+| `zin` | Zoom in | 放大 |
+| `zout` | Zoom out | 缩小 |
+| `tidy` | Undo moves | 还原位置 |
+| `openT` | Open | 打开 |
+| `nCon` | {n} connection / {n} connections | {n} 处相连 |
+| `gHint` | Touch a point to see what it is connected to. Pull one, and the others follow. | 点一个点，看它和什么相连。拖动一个点，相连的会跟着走。 |
+| `gMost` | Most connected | 连得最多的 |
+| `gName` | Graph. Arrow keys go from point to point, Enter chooses one, plus and minus zoom. The list has the same content. | 图谱。方向键移动，回车选中，加减号缩放。列表里是同样的内容。 |
+| `gAll` | All | 全部 |
+| `gCourse` | Course to show | 显示哪门课 |
+| `gWas` | {n} reviewed / {n} reviewed | 复习过 {n} 张 |
+| `gTodo` | {n} not yet / {n} not yet | 还没复习 {n} 张 |
+| `was1` | Reviewed | 复习过 |
+| `todo1` | Not reviewed yet | 还没复习 |
+| `gTodoH` | Not reviewed yet | 还没复习的 |
+| `gSet` | Settings of the graph | 图谱设置 |
+| `gShow` | What is shown | 显示什么 |
+| `gFind` | Name contains | 名字里有 |
+| `kindsG` | Kinds to show | 显示哪些内容 |
+| `gAlone` | Unconnected points | 没有连线的点 |
+| `gLook` | How it looks | 看起来 |
+| `gArrows` | Arrows | 箭头 |
+| `gNames` | Names | 名字多少 |
+| `gSize` | Size of points | 点的大小 |
+| `gLine` | Thickness of lines | 线的粗细 |
+| `gForce` | Forces | 力 |
+| `gCenter` | Towards the middle | 向中间靠 |
+| `gRepel` | Away from each other | 互相推开 |
+| `gPull` | Pull of a line | 连线的拉力 |
+| `gDist` | Length of a line | 连线的长度 |
+| `gPlay` | Play how it grew | 播放生长过程 |
+| `gReset` | Set back | 恢复默认 |
+| `gDepth` | How far around it | 看多远 |
+| `gNear` | {n} step / {n} steps | {n} 步 |
+| `gNothing` | Nothing matches these filters. | 没有符合条件的内容。 |
 
 ### Projects (`js/page-team.js`)
 
@@ -1009,7 +1032,6 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `fNone` | Not started today | 今天还没开始 |
 | `fFree` | Any course | 不限课程 |
 | `fWhich` | What is it for? | 学哪门课？ |
-| `fLen` | Minutes | 分钟数 |
 | `fRound` | Round {n} of {m} | 第 {n} 轮，共 {m} 轮 |
 | `fStart` | Start | 开始 |
 | `fPause` | Pause | 暂停 |
@@ -1017,13 +1039,21 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `fEnd` | End | 结束 |
 | `fOpen` | Open the clock | 打开时钟 |
 | `fPaused` | Paused | 已暂停 |
-| `fLess` | Shorter | 短一点 |
-| `fMore` | Longer | 长一点 |
-| `fPlan` | For today’s cards | 复习完今天 |
-| `fPlanSet` | Clock set to {n} minutes | 时钟定为 {n} 分钟 |
+| `wWork` | Minutes of study | 学几分钟 |
+| `wRest` | Minutes of rest | 休息几分钟 |
+| `wAway` | Minutes without the phone | 放下几分钟 |
+| `fSayWork` | Study {n} min, rest {m} min | 学 {n} 分钟，歇 {m} 分钟 |
+| `fSayAway` | Phone down for {n} min | 放下 {n} 分钟 |
+| `fMinute` | Minute {n} of {m} | 第 {n} 分钟，共 {m} 分钟 |
+| `fDo` | Study with the clock on | 边计时，边学 |
+| `fDoCards` | Review {n} card / Review {n} cards | 复习 {n} 张卡片 |
+| `fDoRead` | Read on | 接着读 |
+| `fTimed` | {n} min on the clock | 计时 {n} 分钟 |
+| `fPick` | Choose something to read | 去资料库选一份资料 |
+| `fTake` | Take one question with you | 放下手机前，带走一个问题 |
+| `fTakeText` | Think it through without the screen. Afterwards, write it down here. | 不看屏幕，想想怎么讲。时间到了，再回来写。 |
+| `fOther` | Another one | 换一个 |
 | `fWeek` | Seven days | 这七天 |
-| `fDay` | Today | 今天 |
-| `fDayText` | {n} sessions today, {m} minutes | 今天 {n} 段，共 {m} 分钟 |
 | `fList` | Today’s sessions | 今天的记录 |
 | `fWhole` | Finished | 完成 |
 | `fPart` | Ended early | 提前结束 |
@@ -1032,11 +1062,11 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `fDeleted` | Session deleted | 记录已删除 |
 | `fRest` | Rest | 休息 |
 | `fRestText` | Get up and look at something far away. | 起来走走，看看远处。 |
-| `fAwayText` | Put the phone face down. Each touch counts as picking it up. | 把手机扣在桌上。碰一下屏幕，就算拿起一次。 |
+| `fAwayText` | Put the phone face down. The level falls as time passes; each time you pick it up leaves a line. | 把手机扣在桌上。时间过去，水位就降；每拿起一次，就留下一道线。 |
 | `fShort` | Under a minute, so nothing was recorded | 不到一分钟，没有记下来 |
 | `fDone` | {n} min | {n} 分钟 |
 | `fRestDone` | Rest is over | 休息结束 |
-| `fNextRest` | Rest {n} minutes | 休息 {n} 分钟 |
+| `fNextRest` | Rest {n} minute / Rest {n} minutes | 休息 {n} 分钟 |
 | `fNextWork` | Start round {n} | 开始第 {n} 轮 |
 | `fCards` | Cards waiting | 等着复习的卡片 |
 | `fSaved` | Kept in today’s sessions | 已记进今天的记录 |
@@ -1059,7 +1089,8 @@ Written by `node prototype/tools/words.js` from the files that use them. Change 
 | `chHello` | What would you like to understand? | 想弄懂什么？ |
 | `chNow` | Worth doing now | 现在值得做的 |
 | `chTry` | Ask your sources | 问问资料 |
-| `chSay` | Write a question | 写下问题 |
+| `chSay` | What would you like to know? | 想问什么？ |
+| `chScope` | {n} course / {n} courses | {n} 门课 |
 | `chSend` | Send | 发送 |
 | `chNew` | Start over | 重新开始 |
 | `chNewDone` | Conversation cleared | 对话已清空 |
@@ -1128,6 +1159,6 @@ Used instead of the English above when the language is English and the region is
 | `why.tbFailStill` | Not passed yet: some key points were missing. Still practising; see what to add. | Not passed yet: some key points were missing. Still practicing; see what to add. |
 | `why.tbFailMoved` | Not passed yet: some key points were missing. Moved to practising; see what to add. | Not passed yet: some key points were missing. Moved to practicing; see what to add. |
 | `why.checkFailed` | Back to practising: you missed `{missed}`. A short re-teach of that point can make it explained again. | Back to practicing: you missed `{missed}`. A short re-teach of that point can make it explained again. |
-| `why.checkFailedAny` | Back to practising: you missed a key point. A short re-teach of that point can make it explained again. | Back to practicing: you missed a key point. A short re-teach of that point can make it explained again. |
+| `why.checkFailedAny` | Back to practising: some key points were missing. A short re-teach of them can make it explained again. | Back to practicing: some key points were missing. A short re-teach of them can make it explained again. |
 | `why.tbFailSelf` | Practising: you judged your explanation not clear yet. | Practicing: you judged your explanation not clear yet. |
 | `why.checkFailedSelf` | Back to practising: you judged that you could not explain it yet. | Back to practicing: you judged that you could not explain it yet. |

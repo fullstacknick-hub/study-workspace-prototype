@@ -26,7 +26,7 @@
       for (const s of sizes) {
         q.classList.remove('f56', 'f40', 'f28', 'long-fade'); q.classList.add('f' + s);
         const cs = getComputedStyle(q), r = document.createRange(); r.selectNodeContents(q); const h = r.getBoundingClientRect().height;
-        if (h <= 5.2 * parseFloat(cs.lineHeight) && (!tile || h <= q.clientHeight + 2)) return;
+        if (h <= (tile ? 7.2 : 5.2) * parseFloat(cs.lineHeight) && (!tile || h <= q.clientHeight + 2)) return;
       }
       if (tile && q.scrollHeight > q.clientHeight + 2) q.classList.add('long-fade');
     });
@@ -126,7 +126,7 @@
   function open(route, from) {
     hidePick(); const el = document.createElement('section'); el.className = 'page'; el.innerHTML = '<div class="tint"></div><div class="in"></div>'; pages.append(el);
     const tile = from && from.closest('[data-tile]'), l = { route, el, in: el.lastElementChild, tint: el.firstElementChild, key: tile && tile.dataset.tile, sig: sig(from), p: 0 };
-    S.stack.push(l); drawLayer(l); if (route.kind === 'reader' && route.pid) show(l, route.pid);
+    S.stack.push(l); drawLayer(l); if (route.kind === 'reader') { if (route.pid) show(l, route.pid); else if (route.at) resume(l, route.at); }
     l.spring = new Spring(0, (p) => place(l, p)); const target = () => { const h = l.in.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } tell(); };
     if (calm()) { l.around = []; el.animate([{ opacity: 0 }, { opacity: 1 }], 150); settle(l); l.spring.x = 1; return target(); }
     ready(l); place(l, 0); l.spring.to(1).then((ok) => { if (ok) { settle(l); target(); } });
@@ -225,6 +225,8 @@
   const pageOf = (l) => { const s = l.in.querySelector('.scroll'), line = s.clientHeight * 0.4, ps = all(s, '.para'), y = s.getBoundingClientRect().top; if (s.scrollTop + s.clientHeight >= s.scrollHeight - 2) return +ps[ps.length - 1].dataset.page; return +(ps.filter((p) => p.getBoundingClientRect().top - y < line).pop() || ps[0]).dataset.page; };
   function follow(l) { const s = Src(l.route.sid); if (!l.in.querySelector('.ruler') && !l.in.querySelector('.para')) return; const n = pageOf(l); if (S.stack.includes(l) && !l.route.panel) { D.reading[s.id] = { page: n, date: M.TODAY }; s.lastOpened = M.TODAY; s.progress = Math.max(s.progress || 0, Math.min(1, (n - s.firstPage + 1) / s.pages)); } l.page = n; mark(l, n - s.firstPage, n, w('pageOf', { i: n })); }
   function show(l, pid) { const p = l.in.querySelector(`.para[data-pid="${pid}"]`), s = l.in.querySelector('.scroll'); all(s, '.here').forEach((x) => x.classList.remove('here')); if (p) { p.classList.add('here'); s.scrollTop = p.offsetTop - 96; } l.y = s.scrollTop; edges(s); follow(l); }
+  // A source goes on at the page where it was left. No passage is lit: nobody asked for one.
+  function resume(l, page) { const p = l.in.querySelector(`.para[data-page="${page}"]`), s = l.in.querySelector('.scroll'); if (p && p.previousElementSibling) { l.y = s.scrollTop = p.offsetTop - 96; edges(s); } follow(l); }
   function turnTo(l, kind, j, dir) {
     if (kind === 'card') { const id = S.order[j]; if (id && id !== l.route.id) seam(l, dir, () => { l.route = { kind: 'card', id }; l.key = 'card-' + id; drawLayer(l); l.in.querySelector('.scroll').scrollTop = 0; }); return; }
     const s = Src(l.route.sid), n = s.firstPage + j, have = M.pagesOf(s.id); if (!have.includes(n)) { say(w('noPage', { n })); return follow(l); } if (n === l.page) return follow(l);
@@ -251,13 +253,22 @@
     const at = () => { const h = el.querySelector('h2'); if (h) h.focus({ preventScroll: true }); }; if (calm()) { S.sheetS.set(0); el.animate([{ opacity: 0 }, { opacity: 1 }], 150); at(); } else { S.sheetS.set(1); S.sheetS.to(0); at(); }
   }
   function shutSheet() { if (!S.sheet) return; S.sheet = null; const parts = [...over.children].filter((x) => x.id !== 'pick'), end = () => { parts.forEach((x) => x.remove()); all(root, '.ruler, .nav').forEach((r) => { r.style.visibility = ''; }); }; const f = S.from && (top() ? top().in : root).querySelector(S.from); if (f) f.focus({ preventScroll: true }); if (calm()) return end(); parts[1].inert = true; parts[0].style.pointerEvents = 'none'; S.sheetS.to(1).then((ok) => { if (ok) end(); }); }
-  let pick = null; const hidePick = () => { const p = $('pick'); if (p) p.remove(); };
-  let selT = 0; document.addEventListener('selectionchange', () => { clearTimeout(selT); selT = setTimeout(() => {
-    const l = top(), s = getSelection(); if (!l || l.route.kind !== 'reader' || S.sheet) return; if (!s.rangeCount || s.isCollapsed) return hidePick();
-    const a = s.anchorNode.parentElement.closest('.para p'), quote = s.toString().replace(/\s+/g, ' ').trim(); if (!a || !l.in.contains(a) || quote.length < 2) return hidePick();
-    pick = { pid: a.closest('.para').dataset.pid, quote }; hidePick(); const el = document.createElement('div'); el.id = 'pick'; el.className = 'glass'; el.innerHTML = ['ask', 'confused', 'make', 'mark', 'more'].map((k) => `<button data-act="sel" data-do="${k}">${w(k === 'more' ? 'moreActs' : k)}</button>`).join(''); over.append(el);
-    const r = s.getRangeAt(0).getBoundingClientRect(), o = root.getBoundingClientRect(), W = el.offsetWidth, y = r.top - o.top - 70; el.style.left = clamp(r.left - o.left + r.width / 2 - W / 2, 8, root.clientWidth - W - 8) + 'px'; el.style.top = (y > 12 ? y : r.bottom - o.top + 14) + 'px';
+  let pick = null; const hidePick = () => { const p = $('pick'); if (p) { p.remove(); if (pick.whole) all(pages, '.here').forEach((x) => x.classList.remove('here')); } };
+  function menu(x, r) {
+    pick = x; hidePick(); const el = document.createElement('div'); el.id = 'pick'; el.className = 'glass'; el.innerHTML = ['ask', 'confused', 'make', 'mark', 'more'].map((k) => `<button data-act="sel" data-do="${k}">${w(k === 'more' ? 'moreActs' : k)}</button>`).join(''); over.append(el);
+    const o = root.getBoundingClientRect(), W = el.offsetWidth, y = r.top - o.top - 70; el.style.left = clamp(r.left - o.left + r.width / 2 - W / 2, 8, root.clientWidth - W - 8) + 'px'; el.style.top = (y > 12 ? y : Math.min(r.bottom - o.top + 14, root.clientHeight - 160)) + 'px';
     if (!calm()) el.animate([{ transform: 'scale(.9) translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], soft);
+  }
+  // Selecting is hard to find on a phone, so a touch on a paragraph takes all of it. A second touch puts it down.
+  pages.addEventListener('click', (ev) => {
+    const l = top(), p = ev.target.closest('.para > p'); if (!l || l.route.kind !== 'reader' || S.sheet || !p || ev.target.closest('button, a') || !getSelection().isCollapsed) return;
+    const at = p.parentElement, on = pick && pick.whole && $('pick') && pick.pid === at.dataset.pid; hidePick(); if (on) return; const x = P(at.dataset.pid), y = p.getBoundingClientRect();
+    at.classList.add('here'); menu({ pid: x.id, quote: p.matches('.zh') && x.lang !== 'zh' ? x.zh : x.text, whole: true }, { left: y.left, width: y.width, top: y.top, bottom: ev.clientY });
+  });
+  let selT = 0; document.addEventListener('selectionchange', () => { clearTimeout(selT); selT = setTimeout(() => {
+    const l = top(), s = getSelection(); if (!l || l.route.kind !== 'reader' || S.sheet) return; if (!s.rangeCount || s.isCollapsed) { if (!pick || !pick.whole) hidePick(); return; }
+    const a = s.anchorNode.parentElement.closest('.para p'), quote = s.toString().replace(/\s+/g, ' ').trim(); if (!a || !l.in.contains(a) || quote.length < 2) return hidePick();
+    menu({ pid: a.closest('.para').dataset.pid, quote }, s.getRangeAt(0).getBoundingClientRect());
   }, 140); });
   over.addEventListener('pointerdown', (ev) => { if (ev.target.closest('#pick')) ev.preventDefault(); });
   function panel(x) { const l = top(); l.route.panel = x; if (!x) { shutSheet(); drawLayer(l); return; } if (V.wide()) { const had = l.in.querySelector('.pane'); drawLayer(l); const p = l.in.querySelector('.pane'); if (!had && !calm()) p.animate([{ transform: 'translateX(110%)' }, { transform: 'none' }], soft); } else sheet({ sheet: 'pane', panel: x }); }
@@ -274,7 +285,7 @@
     // Every other page: data-to is its name, data-id what it is about.
     go(el) { const { to, id, ...more } = el.dataset; shutSheet(); open({ kind: to, id, ...(more.v && { v: { from: more.v } }) }, el); },
     judge(el) { flip(top(), () => M.judge(el.dataset.id, !!el.dataset.clear)); },
-    'open-card'(el) { shutSheet(); open(card(el), el); }, 'open-source'(el) { open({ kind: 'reader', sid: el.dataset.id }, el); }, 'open-article'(el) { open({ kind: 'article', id: el.dataset.id }, el); },
+    'open-card'(el) { shutSheet(); open(card(el), el); }, 'open-source'(el) { open({ kind: 'reader', sid: el.dataset.id, at: (D.reading[el.dataset.id] || {}).page }, el); }, 'open-article'(el) { open({ kind: 'article', id: el.dataset.id }, el); },
     source(el) { const pid = el.dataset.pid, id = el.dataset.card, l = top(); if (id && M.rec(id).page !== 'result') M.rec(id).saw = true; if (l && l.route.kind === 'reader' && l.route.sid === P(pid).sourceId) { shutSheet(); show(l, pid); return; } shutSheet(); open({ kind: 'reader', sid: P(pid).sourceId, pid }, el); },
     close: () => close(), more() { S.more = !S.more; drawBase(true); }, tab(el) { S.tab = el.dataset.v; drawBase(); arrive(); }, fold(el) { if (!S.find) fold(el.dataset.id); },
     find() { S.find = ''; drawBase(true); $('find').focus(); }, 'find-close'() { S.find = null; drawBase(true); },
@@ -291,8 +302,8 @@
       if (go === 'ask') return ask({ kind: 'ask', pid: x.pid, quote: x.quote });
       if (go === 'mark') return sheet({ sheet: 'marks', pid: x.pid, quote: x.quote });
       if (go === 'more') return sheet({ sheet: 'more', pid: x.pid, quote: x.quote });
-      if (go === 'make') { const id = M.fresh(cid, x.pid, x.quote, 'new'); if (l.route.panel && !V.wide()) panel(null); redraw(); say(w('made'), () => { D.cards = D.cards.filter((k) => k.id !== id); redraw(); }); return; }
-      const c = D.cards.find((k) => k.anchors.includes(x.pid)), id = c ? c.id : M.fresh(cid, x.pid, x.quote, 'new'), y = M.apply(id, { type: 'mark-confused' }); delete S.rec[id]; S.done = S.done.filter((k) => k !== id); if (!S.order.includes(id)) S.order.push(id); S.reason[id] = { key: 'markedToday', p: {} }; if (l.route.kind === 'reader') redraw(); say(M.why(y));
+      const q = x.whole ? M.question(x.pid) : x.quote; if (go === 'make') { const id = M.fresh(cid, x.pid, q, 'new'); if (l.route.panel && !V.wide()) panel(null); redraw(); say(M.told(id), () => { M.drop(id); redraw(); }); return; }
+      const c = D.cards.find((k) => k.anchors.includes(x.pid)), id = c ? c.id : M.fresh(cid, x.pid, q, 'new'), y = M.apply(id, { type: 'mark-confused' }); delete S.rec[id]; S.done = S.done.filter((k) => k !== id); if (!S.order.includes(id)) S.order.push(id); S.reason[id] = { key: 'markedToday', p: {} }; if (l.route.kind === 'reader') redraw(); say(M.why(y));
     },
     undo() { const u = hooks.undo; hooks.undo = null; $('say').classList.remove('on'); if (u) u(); },
   };
@@ -341,7 +352,7 @@
   // For the demonstration: tomorrow. Checks come due, words that were not submitted stay.
   function nextDay() { home(); D.dayOffset += 1; M.startDay(); S.view = 'today'; base.scrollTop = 0; draw(); arrive(); M.save(); say(w('dayIs', { d: I18n.dateLong(M.TODAY) })); tell(); }
   // Questions asked without a connection are answered as soon as there is one.
-  function ready1() { const n = S.queue.length; if (!n || !S.online) return; S.queue.forEach((q) => { q.done = true; S.asked.unshift({ ...q, at: M.TODAY }); }); S.queue = []; draw(); say(w('queued', { n })); keep(); }
+  function ready1() { const n = S.queue.length; if (!n || !S.online) return; S.queue = []; draw(); say(w('queued', { n })); keep(); }
   let W0 = innerWidth; addEventListener('resize', () => { if (innerWidth !== W0) { W0 = innerWidth; draw(); } }); [mq, night].forEach((m) => m.addEventListener('change', () => { dress(); draw(); }));
   // Called when every page is registered.
   // One step back: the last thing that was opened goes. False when nothing is open.

@@ -84,7 +84,7 @@ The student imports everything they study from, and the app makes it searchable,
 | ID | Feature | Behavior |
 |---|---|---|
 | F1.1 | Library views | Browse by course, by topic (clusters of cards), by project, or by recent use. |
-| F1.2 | Ask my materials | A question returns an answer built only from retrieved passages, each cited. If nothing relevant exists, the app says so. A labelled switch allows general knowledge. |
+| F1.2 | Ask my materials | A question returns an answer built only from retrieved passages, each cited. If nothing relevant exists, the app says so. A labelled switch allows general knowledge. *[Amended 22 December 2026]* There is one place to ask, the conversation. |
 | F1.3 | Related from earlier | While reading, a list shows related passages from other sources and courses. |
 | F1.4 | Compare | Two sources or passages on one concept produce three lists: where they agree, where they differ, and what only one covers. |
 | F1.5 | Version tracking | A new version of a file joins its version group after the student confirms. Changed pages are listed, and cards anchored to changed text are flagged for checking. |
@@ -142,7 +142,7 @@ The student reads foreign-language material with the original always in view, bu
 | ID | Feature | Behavior |
 |---|---|---|
 | F3.1 | Bilingual reader | Original and translation are aligned paragraph by paragraph. Translation runs per page on demand, not for the whole file. Selecting a paragraph highlights its counterpart. |
-| F3.2 | Selection actions | On any selected text: Translate, Explain in context, Add term to glossary, Break down sentence, Ask a question. |
+| F3.2 | Selection actions | On any selected text, or on a paragraph that is touched: Translate, Explain in context, Add term to glossary, Break down sentence, Ask a question. |
 | F3.3 | Glossary | Each entry holds the term, the chosen translation, a definition, an example from the source, and anchors. Locked entries are applied to every later translation. |
 | F3.4 | Figure and table reading | The student selects a region. The app explains the axes and legend, states the main finding, and extracts the data into a table. |
 | F3.5 | Calculations | The student selects a formula or numbers. The model writes the expression and variable values; the app computes the result and shows each step. |

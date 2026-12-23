@@ -127,7 +127,7 @@
           c.step = 0; c.checksPassed = 0;
           c.due = addDays(today, 1);
           log(1);
-          reason = `Back to practising: you missed ${ev.missed || 'a key point'}. A short re-teach of that point can make it explained again.`;
+          reason = `Back to practising: ${ev.missed ? `you missed ${ev.missed}. A short re-teach of that point` : 'some key points were missing. A short re-teach of them'} can make it explained again.`;
           why = ev.missed ? { key: 'checkFailed', p: { missed: ev.missed } } : { key: 'checkFailedAny', p: {} };
           if (ev.self) { reason = 'Back to practising: you judged that you could not explain it yet.'; why = { key: 'checkFailedSelf', p: {} }; }
         }

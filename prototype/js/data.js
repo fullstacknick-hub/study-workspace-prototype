@@ -516,7 +516,8 @@
     reading: { 's-ch5': { page: 113, date: '2026-12-16' } },
     // The same position in the older shape, kept for code that still reads it.
     deviceState: { tablet: { sourceId: 's-ch5', page: 113, date: '2026-12-16' } },
-    graph: { moved: {} }, // places of the points the student moved on the graph page, by key
+    // moved: places of the points the student moved on the graph page, by key. set: how it looks and what moves it, 1 is as designed.
+    graph: { moved: {}, set: { center: 1, repel: 1, link: 1, distance: 1, size: 1, line: 1, names: 1, arrows: false, alone: true } },
     // Notes: the student's own texts, with links (links.js). passageId: the passage it was written on, or null.
     notes: [
       { id: 'n-slope', courseId: 'econ', passageId: 'p4', title: 'Slope and elasticity are not the same', date: '2026-12-15', text: 'Slope counts units, elasticity compares percentages. I still mix them up in [[c:c1]].\nThe [[g:g4]] helps: it gives the same answer in both directions.' },

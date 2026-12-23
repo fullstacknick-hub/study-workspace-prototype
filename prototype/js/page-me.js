@@ -65,7 +65,7 @@
     'exam-step'(el) { turn(App.clamp(+App.top().route.v.days + +el.dataset.by, 0, MAX)); }, 'course-never'() { const v = App.top().route.v; v.never = !v.never; App.redraw(); },
     'course-save'(el) {
       const v = App.top().route.v, name = v.name.trim(); if (!name) return App.say(w('cNeed')); let c = D.courses.find((x) => x.id === el.dataset.id);
-      if (!c) { c = { id: Store.newId('k'), hue: Domain.nextHue(D.courses), language: S.lang, term: '', aiRule: null }; D.courses.push(c); } const now = M.course(c.id);
+      if (!c) { c = { id: Store.newId('k'), name, renamed: true, hue: Domain.nextHue(D.courses), language: S.lang, term: '', aiRule: null }; D.courses.push(c); } const now = M.course(c.id);
       if (now.name !== name || now.badge !== v.short) Object.assign(c, { name, short: v.short.trim() || [...name][0], renamed: true }); Object.assign(c, { code: v.code.trim(), exam: +v.days ? Domain.addDays(M.TODAY, +v.days) : null, neverSend: v.never });
       const back = App.top().route.done; App.close(); App.say(w('cSaved')); if (back) back(c.id);
     },

@@ -207,7 +207,7 @@
     'why.checkSameDay': ['You already passed a check on this card today. Two on one day count as one.', '这张卡片今天已经通过一次自测，同一天只算一次。'], // The state and the next date stay as they are.
     'why.checkPassed': ['{n} of {total} checks passed. Next check on {next}.', '已通过 {n}/{total} 次自测。下次自测在 {next}。'],
     'why.checkFailed': ['Back to practising: you missed {missed}. A short re-teach of that point can make it explained again.', '回到“练习中”：你漏掉了“{missed}”。把这一点重新讲一遍，就能回到“能讲清”。'],
-    'why.checkFailedAny': ['Back to practising: you missed a key point. A short re-teach of that point can make it explained again.', '回到“练习中”：你漏掉了一个要点。把这一点重新讲一遍，就能回到“能讲清”。'],
+    'why.checkFailedAny': ['Back to practising: some key points were missing. A short re-teach of them can make it explained again.', '回到“练习中”：要点没有讲全。把漏掉的重新讲一遍，就能回到“能讲清”。'],
     'why.override': ['Set by you: {from} → {to}. The change is logged; scheduled checks stay as they are.', '你已手动设定：{from} → {to}。更改已记录，已安排的自测不变。'],
     'why.saved': ['Saved by you from a result, with its sources.', '你从结果中存下的卡片，附有出处。'],
 
@@ -223,7 +223,7 @@
     'why.tbFailStill': 'Not passed yet: some key points were missing. Still practicing; see what to add.',
     'why.tbFailMoved': 'Not passed yet: some key points were missing. Moved to practicing; see what to add.',
     'why.checkFailed': 'Back to practicing: you missed {missed}. A short re-teach of that point can make it explained again.',
-    'why.checkFailedAny': 'Back to practicing: you missed a key point. A short re-teach of that point can make it explained again.',
+    'why.checkFailedAny': 'Back to practicing: some key points were missing. A short re-teach of them can make it explained again.',
     'why.tbFailSelf': 'Practicing: you judged your explanation not clear yet.',
     'why.checkFailedSelf': 'Back to practicing: you judged that you could not explain it yet.',
   };
