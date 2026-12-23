@@ -1,10 +1,11 @@
 /*
- * node prototype/tools/pages.js [look|more|use|loop|feel]
+ * node prototype/tools/pages.js [look|more|use|loop|feel|late]
  * look: every page at three sizes, in both languages, light and dark: text under 16 px, low contrast, overflow, small targets.
  * more: the same for every page behind the first four, and that no word is missing.
  * loop: adding, asking, linking, practising, tomorrow, the group's work, and that all of it is still there after a reload.
  * use:  the whole way through: help, answering, the reason of a change, all cards of the day, dragging, keyboard, turning a motion round.
  * feel: every control answers when it is pointed at, pressed and reached by keyboard: pictures of it are compared.
+ * late: when the fonts come late, as from a server far away, every word still ends in the same place and the same size.
  * Without a word all run, two browsers at a time at most. Each part takes a minute or less.
  */
 const B = require('./browser');
@@ -191,18 +192,29 @@ async function feel(url, pages) {
   }
   await ch.close();
 }
+// Where every word stands and how large it is, when the fonts are there and nothing moves.
+const WORDS = `(() => { const s = document.querySelector('.sheet') || [...document.querySelectorAll('.page')].pop() || document.getElementById('root'); return [...s.querySelectorAll('*')].filter((e) => !e.closest('svg, .vh, .roll, #say') && [...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim()) && e.checkVisibility()).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim().slice(0, 16), getComputedStyle(e).fontSize, ...[r.x, r.y, r.width, r.height].map(Math.round)].join(' '); }); })()`;
+async function late(url, sizes, pages) {
+  const ch = await B.launch(), slow = await B.serve(B.ROOT, { fonts: 900 });
+  for (const [width, height] of sizes) for (const v of pages) {
+    const got = []; for (const base of [url, slow.url + 'app.html?keep=off']) { const p = await ch.page({ width, height }); await p.goto(`${base}&${v}`); await p.wait(900); await p.until("document.fonts.status === 'loaded'", 15000); await p.wait(350); got.push(await p.eval(WORDS)); await p.close(); }
+    const off = got[1].filter((x, i) => x !== got[0][i]); ok(got[0].length && got[0].length === got[1].length && !off.length, `late fonts: ${width} ${v}`, off.slice(0, 3).join(' | '));
+  }
+  slow.close(); await ch.close();
+}
 const PARTS = {
   look: (u, two) => two(() => look(u, [[412, 915], [800, 1280]]), () => look(u, [[1280, 800]])),
   more: (u, two) => two(() => more(u, [[412, 915, 'zh', 'light'], [800, 1280, 'en', 'light'], [1280, 800, 'zh', 'dark']]), () => more(u, [[412, 915, 'en', 'dark'], [800, 1280, 'zh', 'dark'], [1280, 800, 'en', 'light']])),
   loop, use,
+  late: (u, two) => { const P = ['view=today&lang=zh', 'view=today&lang=en', 'open=card:c2&lang=zh', 'open=quiz:q-mid&lang=en']; return two(() => late(u, [[375, 812], [412, 915]], P), () => late(u, [[800, 1280], [1280, 800]], P)); },
   feel: (u, two) => two(() => feel(u, ['view=today', 'view=library', 'view=focus', 'open=card:c2', 'view=library&open=source:s-ch5', 'open=item:s:s-l6', 'open=me:']), () => feel(u, ['open=chat:', 'open=graph:econ', 'open=project:pr1', 'open=task:pr1/k5', 'open=quiz:q-mid', 'open=add:', 'open=course:econ', 'open=compare:'])),
 };
 // names: the parts to run, none for all. one: a single browser at a time. Gives back how many checks ran and failed.
 async function run(names = [], { one = false } = {}) {
   const site = await B.serve(), url = site.url + 'app.html?keep=off', two = async (a, b) => { if (one) { await a(); await b(); } else await Promise.all([a(), b()]); };
   const go = (k) => PARTS[k](url, two).catch((e) => ok(false, k + ' stopped', e.message));
-  if (names.length) for (const k of names) await go(k); else { await go('look'); await two(() => go('use'), () => go('loop')); await go('more'); await go('feel'); }
+  if (names.length) for (const k of names) await go(k); else { await go('look'); await two(() => go('use'), () => go('loop')); await go('more'); await go('feel'); await go('late'); }
   site.close(); return { n, bad };
 }
-module.exports = { run, PARTS };
+module.exports = { run, PARTS, PAGES, late };
 if (require.main === module) run(process.argv.slice(2).filter((x) => PARTS[x]), { one: process.argv.includes('--one') }).then((r) => { console.log(`${r.n} checked, ${r.bad} failed`); process.exit(r.bad ? 1 : 0); });

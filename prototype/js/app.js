@@ -19,14 +19,16 @@
     [...el.children].forEach((d, i) => { d.firstElementChild.style.setProperty('--n', to[i]); d.dataset.d = to[i]; }); el.dataset.n = to; el.nextElementSibling.textContent = to;
   }
   // Long questions step down the ladder of sizes; what still does not fit scrolls inside the tile and fades out.
+  // Lines are counted, not the height of the letters: that differs from font to font, and shrinks while a tile is still growing in.
   function fit(el) {
     all(el, '.item .tx, .item .ex, .article .tx').forEach((x) => x.classList.toggle('long-fade', x.scrollHeight > x.clientHeight + 3));
     all(el, '[data-fit]').forEach((q) => {
       const sizes = q.dataset.fit.split(','), tile = q.classList.contains('q');
       for (const s of sizes) {
         q.classList.remove('f56', 'f40', 'f28', 'long-fade'); q.classList.add('f' + s);
-        const cs = getComputedStyle(q), r = document.createRange(); r.selectNodeContents(q); const h = r.getBoundingClientRect().height;
-        if (h <= (tile ? 7.2 : 5.2) * parseFloat(cs.lineHeight) && (!tile || h <= q.clientHeight + 2)) return;
+        const line = parseFloat(getComputedStyle(q).lineHeight), r = document.createRange(); r.selectNodeContents(q);
+        const n = Math.round(r.getBoundingClientRect().height / (q.getBoundingClientRect().width / q.offsetWidth || 1) / line);
+        if (n <= (tile ? 7 : 5) && (!tile || n * line <= q.clientHeight + 2)) return;
       }
       if (tile && q.scrollHeight > q.clientHeight + 2) q.classList.add('long-fade');
     });
@@ -360,6 +362,6 @@
   // The device's own back does the same. One entry of the history is kept ahead for it, and only while something is open.
   let ahead = false; const hold = () => { if (!ahead && (S.sheet || S.stack.some((l) => !l.closing))) { ahead = true; history.pushState(0, ''); } };
   addEventListener('popstate', () => { ahead = false; if (back()) hold(); else history.back(); });
-  function start() { document.addEventListener('click', () => setTimeout(hold)); M.startDay(); dress(); draw(); arrive(); document.fonts.ready.then(() => { fit(root); }); const q = new URLSearchParams(location.search).get('open'); if (q) goto(q); }
+  function start() { document.addEventListener('click', () => setTimeout(hold)); M.startDay(); dress(); draw(); arrive(); document.fonts.addEventListener('loadingdone', () => fit(root)); const q = new URLSearchParams(location.search).get('open'); if (q) goto(q); }
   window.App = { start, open, close, step, top, say, sheet, shutSheet, panel, draw, redraw, drawBase, drawLayer, undoable, nextDay, dress, reveal, drawNav, back, home, goto, keep, calm, flip, act: ACT, mounted, typed, Spring, soft, clamp, box, root, show };
 })();

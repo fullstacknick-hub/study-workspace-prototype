@@ -41,6 +41,7 @@ A card's state never changes without a reason the student can read.
 - **Titles, questions and answers are in the serif (`--d56`, `--d40`, `--d28`, `--say`); labels, controls, facts and every number in the sans.** Nothing else decides which one.
 - One title of two lines on a page, black and grey (`top2`). No label is in capitals.
 - **Every font is in `prototype/fonts/`** with its licence, named in `css/fonts.css`. Nothing on a page comes from another host; a check looks.
+- **Fonts may come late,** half a minute from a server far away. A size is never chosen by the height of letters, only by counting lines (`fit` in `app.js`), and what is measured is measured again when fonts arrive (`loadingdone`). `tools/pages.js late` compares both cases word by word.
 - An empty field has a label, not example text. The one exception is the box of the conversation (the owner's wish of 22 December 2026): its label stands in the empty box and goes when something is written, and it has no line round it.
 - The size of the reading text is the student's choice. Chinese reading text is justified, and a paragraph starts with a 2-character indent. Latin text is never justified. Chinese is never slanted.
 
@@ -150,7 +151,7 @@ jwebserver -b 127.0.0.1 -p 5173 -d "<full path>/prototype"
 node prototype/js/test.js
 ```
 
-Any static server does. The checks need Node 18 or later and Chrome or Edge, and take about three minutes with the two browsers they start (`--one` for one, `--logic` for none). `node prototype/tools/pages.js look|more|use|loop|feel` runs one part of the pages, a minute or less each. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
+Any static server does. The checks need Node 18 or later and Chrome or Edge, and take about five minutes with the two browsers they start (`--one` for one, `--logic` for none). `node prototype/tools/pages.js look|more|use|loop|feel|late` runs one part of the pages, a minute or less each. If a command is not found, it may still be on the computer: `jwebserver` is in Android Studio's folder under `jbr/bin`, and `node` in Visual Studio 2022's folder under `MSBuild/Microsoft/VisualStudio/NodeJs`.
 
 Before every commit:
 
