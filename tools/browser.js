@@ -23,7 +23,8 @@ const ROOT = path.resolve(__dirname, '..');
 const TYPES = { '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function serve(root = ROOT) {
+// fonts: how many ms every font is held back, as on a slow connection.
+function serve(root = ROOT, { fonts = 0 } = {}) {
   const server = http.createServer((req, res) => {
     const name = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = path.join(root, name);
@@ -31,7 +32,7 @@ function serve(root = ROOT) {
     if (name.endsWith('/')) file = path.join(file, 'index.html');
     fs.readFile(file, (err, body) => {
       if (err) { res.writeHead(404).end('Not found'); return; }
-      res.writeHead(200, { 'Content-Type': (TYPES[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': 'no-store' }).end(body);
+      setTimeout(() => res.writeHead(200, { 'Content-Type': (TYPES[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': 'no-store' }).end(body), file.endsWith('.woff2') ? fonts : 0);
     });
   });
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() })));

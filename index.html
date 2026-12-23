@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>学习应用 · 网页原型</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/fonts.css?v=29">
-<link rel="stylesheet" href="css/tokens.css?v=29">
+<link rel="stylesheet" href="css/fonts.css?v=30">
+<link rel="stylesheet" href="css/tokens.css?v=30">
 <style>
   /* The frame round the app: its switches, and a way to every function. Its own look does not matter; the app is app.html. */
   * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; background: #D5D8DC; color: #0B0B0C; font: 500 16px/1.4 var(--sans); }
@@ -43,7 +43,7 @@
   document.addEventListener('click', (ev) => { if (ev.target.closest('[data-day]')) return send({ nextDay: true }); if (ev.target.closest('[data-skip]')) return send({ skip: 5 }); const b = ev.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; S[k] = b.dataset.v; press(); layout(); if (k !== 'size') send(k === 'go' && { go: S.go }); });
   // The app says which page is in front and what was set in its own settings, so the buttons follow it.
   addEventListener('message', (ev) => { const d = ev.data; if (ev.origin !== location.origin || !d) return; if (d.type === 'app-set') S[d.key] = d.v === 'system' ? '' : d.v; else if (d.type === 'app-page') { const p = d.page; if (!p) S.go = d.view; else if (S.go.split(':')[0] !== p) S.go = ['card', 'reader'].includes(p) ? p : p + ':'; } else return; press(); });
-  addEventListener('resize', layout); press(); layout(); f.src = 'app.html?motion=full';
+  addEventListener('resize', layout); document.fonts.addEventListener('loadingdone', layout); press(); layout(); f.src = 'app.html?motion=full';
 </script>
 </body>
 </html>
