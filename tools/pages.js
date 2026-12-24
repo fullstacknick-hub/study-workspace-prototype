@@ -6,7 +6,7 @@
  * use:  the whole way through: help, answering, the reason of a change, all cards of the day, dragging, keyboard, turning a motion round.
  * feel: every control answers when it is pointed at, pressed and reached by keyboard: pictures of it are compared.
  * late: when the fonts come late, as from a server far away, every word still ends in the same place and the same size, and stands there before the Chinese ones are there.
- * fit:  ordinary windows, also narrow, low and very wide ones: nothing lies on anything else, no word stands upright; and the frame shows each device.
+ * fit:  ordinary windows, also narrow, low and very wide ones: nothing lies on anything else, no word stands upright; the frame shows each device in its own size, and the browser's zoom only makes it larger or smaller.
  * phone: a phone upright and on its side, with a keyboard open (as Android and as iOS do it), and the address of the site with its list of functions.
  * Without a word all run, two browsers at a time at most. Each part takes a minute or less.
  */
@@ -227,11 +227,22 @@ async function frame(url) {
     const p = await ch.page({ width, height }), seen = []; await p.goto(top); await p.wait(500);
     for (const [v, w] of [['fill', width - (width >= 1320 ? 320 : 0)], ['412x915', 412], ['800x1280', 800], ['1280x800', 1280]]) {
       await p.click(`[data-v="${v}"]`); await p.wait(150); const r = await p.eval("(() => { const f = document.getElementById('f'), b = f.getBoundingClientRect(); return { in: f.contentWindow.innerWidth, w: b.width, h: b.height, k: b.width / f.width, over: document.documentElement.scrollWidth > innerWidth, on: document.querySelector('[data-k=size][aria-pressed=true]').dataset.v, says: document.getElementById('size').textContent }; })()");
-      ok(r.in === w && r.on === v && !r.over && (v === 'fill' || r.says.includes(w + ' × ')), `frame ${width}: ${v}`, JSON.stringify(r)); ok(r.k > 0.95 || width < w + 44, `frame ${width}: ${v} in its real size`, r.k); seen.push([r.w, r.h]);
+      ok(r.in === w && r.on === v && !r.over && (v === 'fill' || r.says.includes(w + ' × ')), `frame ${width}: ${v}`, JSON.stringify(r)); ok(r.k === 1 && (v === 'fill' || (r.w === w && r.h === +v.split('x')[1])), `frame ${width}: ${v} in its own size, whatever the window`, JSON.stringify(r)); seen.push([r.w, r.h]);
     }
     const [, a, b, c] = seen; ok(a[0] < a[1] && b[0] < b[1] && c[0] > c[1] && (width < 800 || b[0] > 1.5 * a[0]), `frame ${width}: the devices look different`, JSON.stringify(seen)); await p.close();
   }
   await ch.close();
+}
+// The browser's zoom: the window has fewer or more pixels of its own, and each view keeps its size and its layout.
+async function zoomed(url) {
+  const ch = await B.launch(), top = url.replace(/app\.html.*/, '') + '?keep=off', p = await ch.page(), W = 1700, H = 848, zoom = (z) => p.cmd('Emulation.setDeviceMetricsOverride', { width: Math.round(W / z), height: Math.round(H / z), deviceScaleFactor: 1.5 * z, mobile: false });
+  const see = () => p.eval("(() => { const f = document.getElementById('f'), d = f.contentDocument, w = f.contentWindow, q = d.querySelector('.hero .q').getBoundingClientRect(), s = document.getElementById('stage'), e = document.documentElement; return { size: [f.offsetWidth, f.offsetHeight, w.innerWidth, w.innerHeight].join(), place: [q.x, q.y, q.width, q.height].map(Math.round).join() + ' ' + w.getComputedStyle(d.querySelector('.hero .q')).fontSize, scale: f.getBoundingClientRect().width / f.offsetWidth, reach: s.scrollWidth >= document.getElementById('view').offsetWidth && s.getBoundingClientRect().right <= innerWidth + 1 && s.getBoundingClientRect().bottom <= innerHeight + 1, over: e.scrollWidth > innerWidth || e.scrollHeight > innerHeight }; })()");
+  await zoom(1); await p.goto(top); await p.until("!!document.getElementById('f').contentDocument.querySelector('.hero .q')"); await p.eval("document.getElementById('f').contentDocument.fonts.ready.then(() => 0)"); await p.wait(1200);
+  for (const v of ['fill', '412x915', '800x1280', '1280x800']) {
+    await zoom(1); await p.wait(150); await p.click(`[data-v="${v}"]`); await p.wait(500); const a = await see();
+    for (const z of [0.5, 0.8, 1.1, 1.25, 1.5, 2, 1]) { await zoom(z); await p.wait(200); const b = await see(); ok(b.size === a.size && b.place === a.place && b.scale === a.scale && b.reach && !b.over, `zoom ${z * 100} %: ${v}`, JSON.stringify([a, b])); }
+  }
+  ok(!p.errors.length, 'zoom errors', p.errors.join()); await ch.close();
 }
 // While the Chinese fonts are on their way everything already stands where it stays: 2 px sideways, 4 px for the middle of a line.
 const PLACES = `(() => { const o = [], w = document.createTreeWalker(document.getElementById('root'), 4); let n; while ((n = w.nextNode())) { if (!n.data.trim() || !n.parentElement.checkVisibility()) continue; const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); o.push([n.data.trim().slice(0, 12), b.x, b.width, b.y + b.height / 2, getComputedStyle(n.parentElement).fontSize]); } return o; })()`;
@@ -276,7 +287,7 @@ const PARTS = {
   look: (u, two) => two(() => look(u, [[412, 915], [800, 1280]]), () => look(u, [[1280, 800]])),
   more: (u, two) => two(() => more(u, [[412, 915, 'zh', 'light'], [800, 1280, 'en', 'light'], [1280, 800, 'zh', 'dark']]), () => more(u, [[412, 915, 'en', 'dark'], [800, 1280, 'zh', 'dark'], [1280, 800, 'en', 'light']])),
   loop, use,
-  fit: (u, two) => two(async () => { await fit(u, [[360, 740], [630, 888], [1366, 650]]); await frame(u); }, () => fit(u, [[390, 664], [768, 900], [1024, 700], [1707, 820], [1920, 950]])),
+  fit: (u, two) => two(async () => { await fit(u, [[360, 740], [630, 888], [1366, 650]]); await frame(u); await zoomed(u); }, () => fit(u, [[390, 664], [768, 900], [1024, 700], [1707, 820], [1920, 950]])),
   late: (u, two) => { const P = ['view=today&lang=zh', 'view=today&lang=en', 'open=card:c2&lang=zh', 'open=quiz:q-mid&lang=en']; return two(async () => { await late(u, [[375, 812], [412, 915]], P); await early(u, [[390, 664]]); }, async () => { await late(u, [[800, 1280], [1280, 800]], P); await early(u, [[800, 1280], [1280, 800]]); }); },
   feel: (u, two) => two(() => feel(u, ['view=today', 'view=library', 'view=focus', 'open=card:c2', 'view=library&open=source:s-ch5', 'open=item:s:s-l6', 'open=me:']), () => feel(u, ['open=chat:', 'open=graph:econ', 'open=project:pr1', 'open=task:pr1/k5', 'open=quiz:q-mid', 'open=add:', 'open=course:econ', 'open=compare:'])),
 };
