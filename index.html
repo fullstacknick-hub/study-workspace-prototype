@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<script>/* The address of the site is the app itself, in the whole window of any browser. ?frame shows it in a device, with the switches. */ if (!new URLSearchParams(location.search).has('frame')) location.replace('app.html' + location.search);</script>
 <meta name="google" content="notranslate">
 <title>学习应用 · 网页原型</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/fonts.css?v=32">
-<link rel="stylesheet" href="css/tokens.css?v=32">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/inter-tight/inter-tight-latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/source-serif-4/latin.woff2">
+<link rel="stylesheet" href="css/fonts.css?v=33">
+<link rel="stylesheet" href="css/tokens.css?v=33">
 <style>
   /* The frame round the app: its switches, and a way to every function. Its own look does not matter; the app is app.html. */
-  * { box-sizing: border-box; } body { margin: 0; min-height: 100dvh; background: #D5D8DC; color: #0B0B0C; font: 500 16px/1.4 var(--sans); }
+  * { box-sizing: border-box; } body { margin: 0; position: relative; min-height: 100dvh; background: #D5D8DC; color: #0B0B0C; font: 500 16px/1.4 var(--sans); }
   header { position: sticky; top: 0; z-index: 2; background: #D5D8DC; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } h1 { font: 700 20px/1.2 var(--sans); margin: 0 8px; } h2 { font: 700 16px/1.2 var(--sans); margin: 18px 0 6px; color: #4A4E55; }
   .set { display: flex; background: #EDEEF0; border-radius: 24px; padding: 3px; } button { font: 700 16px/1.2 var(--sans); min-height: 42px; padding: 0 14px; border: 0; border-radius: 21px; background: none; color: inherit; cursor: pointer; text-align: start; white-space: nowrap; }
   button[aria-pressed=true], .day, #more[aria-expanded=true] { background: #0B0B0C; color: #fff; } #more { background: #EDEEF0; min-height: 48px; border-radius: 24px; } button:focus-visible, a:focus-visible { outline: 2px solid #0B0B0C; outline-offset: 2px; } a { color: inherit; font-weight: 700; }
   main { display: flex; gap: 20px; padding: 0 12px 12px; align-items: flex-start; } #stage { flex: 1; min-width: 0; display: grid; justify-items: center; } #size { margin: 0 0 8px; }
   #view { overflow: hidden; background: #EDEEF0; border: 10px solid #0B0B0C; border-radius: 34px; box-sizing: content-box; } iframe { border: 0; display: block; transform-origin: 0 0; }
-  .fill main { padding: 0; } .fill #view { border: 0; border-radius: 0; } .fill #size { display: none; }
+  .fill main { padding: 0; } .fill #view { border: 0; border-radius: 0; } .fill :is(#size, [data-set=zoom]) { display: none; } .fill #panel:not(.over) { padding-left: 12px; }
+  /* A phone on its side has no height to give away: the bar is a column with one button. While a keyboard is open there is no bar. */
+  .low header { position: fixed; inset: 0 auto 0 0; width: 64px; padding: 8px; align-content: flex-start; } .low header .set, .typing header { display: none; } .low #more { width: 48px; padding: 0; text-align: center; } .low #more span { display: none; } .low main { margin-left: 64px; } .low #panel.over { left: 64px; }
   #panel { width: 300px; flex: none; overflow: auto; position: sticky; padding-right: 8px; } #panel[hidden] { display: none; } #panel.over { position: fixed; z-index: 1; left: 0; bottom: 0; width: min(100%, 360px); padding: 4px 16px 24px; background: #EDEEF0; }
   #panel .set { margin-bottom: 8px; width: max-content; } #panel.over .set { background: #D5D8DC; } .acts { display: flex; flex-wrap: wrap; gap: 8px; } nav button { display: block; width: 100%; } nav button:hover, .set button:not([aria-pressed=true]):hover { background: #C3C7CD; }
   @media (max-width: 900px) { h1 { display: none; } } @media (max-width: 560px) { header { flex-wrap: nowrap; gap: 6px; padding: 8px; } header .set { flex: 1; } header .set button { flex: auto; padding: 0 6px; text-align: center; } #more { padding: 0 12px; } #more span { display: none; } }
@@ -38,9 +41,9 @@
     ['小组', [['projects', '项目'], ['project:pr1', '任务、草稿、看板'], ['task:pr1/k5', '任务的流转'], ['talk:pr1', '整理讨论记录'], ['merge:pr1', '合并组员的文件']]],
     ['设置', [['me:', '设置和数据'], ['account:', '账号'], ['provider:', '模型服务']]],
   ];
-  const NAME = { size: '屏幕', zoom: '大小', lang: '语言', theme: '明暗', motion: '动效', net: '网络', strips: '编号条' }, S = { size: innerWidth <= 700 ? 'fill' : innerWidth > 1660 ? '1280x800' : '412x915', zoom: 'real', go: 'today', lang: 'zh', theme: 'light', motion: 'full', net: 'on', strips: 'colour' };
+  const NAME = { size: '屏幕', zoom: '大小', lang: '语言', theme: '明暗', motion: '动效', net: '网络', strips: '编号条' }, S = { size: 'fill', zoom: 'real', go: 'today', lang: 'zh', theme: 'light', motion: 'full', net: 'on', strips: 'colour' };
   const [bar, list, f, v, panel, set, size] = ['bar', 'list', 'f', 'view', 'panel', 'set', 'size'].map((id) => document.getElementById(id));
-  const group = (k) => `<div class="set" role="group" aria-label="${NAME[k]}">${SETS[k].map(([x, t]) => `<button data-k="${k}" data-v="${x}">${t}</button>`).join('')}</div>`;
+  const group = (k) => `<div class="set" data-set="${k}" role="group" aria-label="${NAME[k]}">${SETS[k].map(([x, t]) => `<button data-k="${k}" data-v="${x}">${t}</button>`).join('')}</div>`;
   bar.insertAdjacentHTML('beforeend', group('size') + '<button id="more" aria-controls="panel">功能<span>和设置</span></button>');
   set.innerHTML = '<h2>设置</h2>' + Object.keys(SETS).filter((k) => k !== 'size').map(group).join('') + '<div class="acts"><button class="day" data-day>到明天</button><button class="day" data-skip>计时快进 5 分钟</button></div><p><a href="app.html" target="_blank">单独打开应用</a></p>';
   list.innerHTML = ALL.map(([h, l]) => `<section><h2>${h}</h2>${l.map(([x, t]) => `<button data-k="go" data-v="${x}">${t}</button>`).join('')}</section>`).join('');
@@ -48,11 +51,15 @@
   /* Words are shown in their real size: only a window that is too narrow makes the device smaller. A window that is too low
      shows less of its height, down to LOW, and then the page scrolls. "看整台" shows the whole device, however small. */
   const LOW = { '412x915': 580, '800x1280': 1040, '1280x800': 600 }; let open = null; // the panel: null is open when there is room beside the device
+  const seen = window.visualViewport, most = {};
   const layout = () => {
-    const fill = S.size === 'fill', [w, h] = fill ? [innerWidth, 0] : S.size.split('x').map(Number), beside = !fill && innerWidth >= w + 370, show = open ?? beside;
-    document.body.classList.toggle('fill', fill); panel.hidden = !show; panel.classList.toggle('over', !beside); document.getElementById('more').setAttribute('aria-expanded', show);
-    const top = bar.offsetHeight, wide = document.documentElement.clientWidth, room = innerHeight - top - (fill ? 0 : 64), side = show && beside ? 320 : 0; panel.style.top = top + 'px'; panel.style.maxHeight = beside ? innerHeight - top - 12 + 'px' : 'none';
-    const k = fill ? 1 : Math.min(1, (wide - side - 44) / w, S.zoom === 'whole' ? room / h : 1), W = fill ? wide : w, H = fill ? room : S.zoom === 'whole' ? h : Math.round(Math.min(h, Math.max(LOW[S.size], room / k)));
+    // The height that is really seen: a keyboard takes its part, on iOS without a word to the window itself.
+    const high = Math.round(seen && seen.scale < 1.05 ? seen.height : innerHeight), at = f.contentDocument && f.contentDocument.activeElement; most[innerWidth] = Math.max(most[innerWidth] || 0, innerHeight);
+    const typing = !!at && at.matches('textarea, input') && high < most[innerWidth] - 120, fill = S.size === 'fill', low = fill && !typing && high <= 500 && innerWidth >= 600 && innerWidth < 1000;
+    const [w, h] = fill ? [1000, 0] : S.size.split('x').map(Number), beside = innerWidth >= w + (fill ? 320 : 370), show = open ?? beside; // beside the list the app still has the wide layout
+    Object.entries({ fill, low, typing }).forEach(([c, on]) => document.body.classList.toggle(c, on)); document.body.style.top = typing && seen ? seen.offsetTop + 'px' : ''; panel.hidden = !show || typing; panel.classList.toggle('over', !beside); document.getElementById('more').setAttribute('aria-expanded', show);
+    const top = low ? 0 : bar.offsetHeight, wide = document.documentElement.clientWidth - (low ? 64 : 0), room = high - top - (fill ? 0 : 64), side = show && beside ? 320 : 0; panel.style.top = top + 'px'; panel.style.maxHeight = beside ? high - top - (fill ? 0 : 12) + 'px' : 'none';
+    const k = fill ? 1 : Math.min(1, (wide - side - 44) / w, S.zoom === 'whole' ? room / h : 1), W = fill ? wide - side : w, H = fill ? room : S.zoom === 'whole' ? h : Math.round(Math.min(h, Math.max(LOW[S.size], room / k)));
     f.width = W; f.height = H; f.style.transform = k < 1 ? `scale(${k})` : ''; v.style.width = W * k + 'px'; v.style.height = H * k + 'px';
     size.textContent = fill ? '' : `${SETS.size.find(([x]) => x === S.size)[1]}，${w} × ${h}，` + (k < 1 ? `按 ${Math.round(k * 100)}% 显示` : '原大显示') + (H < h ? `，窗口较矮，显示了 ${H} 高` : '');
   };
@@ -60,7 +67,7 @@
   document.addEventListener('click', (ev) => { if (ev.target.closest('#more')) { open = panel.hidden; return layout(); } if (ev.target.closest('[data-day]')) return send({ nextDay: true }); if (ev.target.closest('[data-skip]')) return send({ skip: 5 }); const b = ev.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; S[k] = b.dataset.v; if (k === 'size' || (k === 'go' && panel.classList.contains('over'))) open = null; press(); layout(); if (k !== 'size' && k !== 'zoom') send(k === 'go' && { go: S.go }); });
   // The app says which page is in front and what was set in its own settings, so the buttons follow it.
   addEventListener('message', (ev) => { const d = ev.data; if (ev.origin !== location.origin || !d) return; if (d.type === 'app-set') S[d.key] = d.v === 'system' ? '' : d.v; else if (d.type === 'app-page') { const p = d.page; if (!p) S.go = d.view; else if (S.go.split(':')[0] !== p) S.go = ['card', 'reader'].includes(p) ? p : p + ':'; } else return; press(); });
-  addEventListener('resize', layout); document.fonts.addEventListener('loadingdone', layout); press(); layout(); f.src = 'app.html?motion=full';
+  addEventListener('resize', layout); if (seen) ['resize', 'scroll'].forEach((e) => seen.addEventListener(e, layout)); document.fonts.addEventListener('loadingdone', layout); press(); layout(); f.src = 'app.html?motion=full' + location.search.replace('?', '&');
 </script>
 </body>
 </html>

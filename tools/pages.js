@@ -7,7 +7,7 @@
  * feel: every control answers when it is pointed at, pressed and reached by keyboard: pictures of it are compared.
  * late: when the fonts come late, as from a server far away, every word still ends in the same place and the same size, and stands there before the Chinese ones are there.
  * fit:  ordinary windows, also narrow, low and very wide ones: nothing lies on anything else, no word stands upright; and the frame shows each device.
- * phone: a phone upright and on its side, with a keyboard open (as Android and as iOS do it), and the address that a phone opens.
+ * phone: a phone upright and on its side, with a keyboard open (as Android and as iOS do it), and the address of the site with its list of functions.
  * Without a word all run, two browsers at a time at most. Each part takes a minute or less.
  */
 const B = require('./browser');
@@ -224,8 +224,8 @@ async function fit(url, sizes) {
 async function frame(url) {
   const ch = await B.launch(), top = url.replace(/app\.html.*/, '');
   for (const [width, height] of [[390, 760], [1280, 720], [1707, 820]]) {
-    const p = await ch.page({ width, height }), seen = []; await p.goto(top + '?frame'); await p.wait(500);
-    for (const [v, w] of [['fill', width], ['412x915', 412], ['800x1280', 800], ['1280x800', 1280]]) {
+    const p = await ch.page({ width, height }), seen = []; await p.goto(top); await p.wait(500);
+    for (const [v, w] of [['fill', width - (width >= 1320 ? 320 : 0)], ['412x915', 412], ['800x1280', 800], ['1280x800', 1280]]) {
       await p.click(`[data-v="${v}"]`); await p.wait(150); const r = await p.eval("(() => { const f = document.getElementById('f'), b = f.getBoundingClientRect(); return { in: f.contentWindow.innerWidth, w: b.width, h: b.height, k: b.width / f.width, over: document.documentElement.scrollWidth > innerWidth, on: document.querySelector('[data-k=size][aria-pressed=true]').dataset.v, says: document.getElementById('size').textContent }; })()");
       ok(r.in === w && r.on === v && !r.over && (v === 'fill' || r.says.includes(w + ' × ')), `frame ${width}: ${v}`, JSON.stringify(r)); ok(r.k > 0.95 || width < w + 44, `frame ${width}: ${v} in its real size`, r.k); seen.push([r.w, r.h]);
     }
@@ -258,7 +258,17 @@ async function phone(url, sizes, keys) {
     const a = await p.eval(WRITING); ok(a.field && a.in && a.on && a.typing && !a.bars && a.H === 350, `keyboard ${way} ${v}`, JSON.stringify(a)); await p.eval('document.activeElement.blur()'); await keyboard(664); await p.wait(200);
     const b = await p.eval(WRITING); ok(!b.typing && b.H === 664, `keyboard ${way} ${v} closed`, JSON.stringify(b)); await p.close();
   }
-  if (keys.length) { const p = await ch.page(), top = url.replace(/app\.html.*/, ''); for (const [w, h] of [[1707, 820], [390, 664]]) { await p.size(w, h); await p.goto(top); await p.until("location.pathname.endsWith('/app.html') && !!document.querySelector('#base h1')"); const r = await p.eval("(() => { const b = document.getElementById('root').getBoundingClientRect(); return [b.x, b.y, b.width - innerWidth, b.height - innerHeight].join(); })()"); ok(r === '0,0,0,0', `the address opens the app in the whole window ${w}`, r); } await p.goto(top + '?frame'); await p.wait(300); ok(await p.eval("!!document.getElementById('f')"), 'and ?frame the switches'); await p.close(); }
+  if (keys.includes('ios')) { // The address of the site: everything is there, and all of the window is used.
+    const top = url.replace(/app\.html.*/, '') + '?keep=off', inside = "document.getElementById('f').contentDocument";
+    for (const [w, h] of [[1707, 820], [1280, 640], [800, 1280], [390, 664], [844, 340]]) {
+      const p = await ch.page(); if (w < 1000) await touch(p); await p.size(w, h); await p.goto(top); await p.until(`!!${inside}.querySelector('#base h1')`);
+      const r = await p.eval("(() => { const b = document.getElementById('view').getBoundingClientRect(), d = document.documentElement; return [Math.round(b.right - innerWidth), Math.round(b.bottom - innerHeight), d.scrollWidth - innerWidth, d.scrollHeight - innerHeight].join(); })()"); ok(r === '0,0,0,0', `the site fills ${w}x${h}`, r);
+      ok((await p.eval("!document.getElementById('panel').hidden")) === (w >= 1320), `the list of functions beside the app ${w}`);
+      for (const [go, says] of [['library', '资料库'], ['graph:', '图谱'], ['focus', '专注']]) { if (await p.eval("document.getElementById('panel').hidden")) await p.click('#more'); await p.click(`#list [data-v="${go}"]`); await p.wait(400); ok((await p.eval(`(${inside}.querySelector('.page') || ${inside}.getElementById('root')).innerText`)).includes(says), `the list opens ${go} at ${w}`); }
+      if (w === 390) { await p.eval(`document.getElementById('f').contentWindow.App.goto('chat:'); 1`); await p.wait(1200); await p.eval(`${inside}.querySelector('.page textarea').focus()`); await p.size(390, 350); await p.wait(300); const k = await p.eval(`[document.getElementById('bar').offsetHeight, document.getElementById('f').offsetHeight, ${inside}.documentElement.hasAttribute('data-typing')].join()`); ok(k === '0,350,true', 'the keyboard on the site', k); }
+      ok(!p.errors.length, `errors on the site ${w}`, p.errors.join()); await p.close();
+    }
+  }
   await ch.close();
 }
 const PARTS = {
