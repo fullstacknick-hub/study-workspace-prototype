@@ -1,12 +1,13 @@
 /*
- * node prototype/tools/pages.js [look|more|use|loop|feel|late|fit]
+ * node prototype/tools/pages.js [look|more|use|loop|feel|late|fit|phone]
  * look: every page at three sizes, in both languages, light and dark: text under 16 px, low contrast, overflow, small targets.
  * more: the same for every page behind the first four, and that no word is missing.
  * loop: adding, asking, linking, practising, tomorrow, the group's work, and that all of it is still there after a reload.
  * use:  the whole way through: help, answering, the reason of a change, all cards of the day, dragging, keyboard, turning a motion round.
  * feel: every control answers when it is pointed at, pressed and reached by keyboard: pictures of it are compared.
- * late: when the fonts come late, as from a server far away, every word still ends in the same place and the same size.
+ * late: when the fonts come late, as from a server far away, every word still ends in the same place and the same size, and stands there before the Chinese ones are there.
  * fit:  ordinary windows, also narrow, low and very wide ones: nothing lies on anything else, no word stands upright; and the frame shows each device.
+ * phone: a phone upright and on its side, with a keyboard open (as Android and as iOS do it), and the address that a phone opens.
  * Without a word all run, two browsers at a time at most. Each part takes a minute or less.
  */
 const B = require('./browser');
@@ -205,12 +206,13 @@ async function late(url, sizes, pages) {
 }
 const TIGHT = () => {
   const out = new Set(), W = innerWidth, page = [...document.querySelectorAll('.page')].pop(), s = page || document.getElementById('root'), box = (q) => { const e = document.querySelector(q); return e && e.checkVisibility() && e.getBoundingClientRect(); };
-  if (!page) { const nav = box('.nav'), h = box('#base h1'), go = box('.hero .go1, .clock .round.big'), low = W < 1000 ? nav.top : innerHeight; if (W >= 1000 && nav.right > h.left) out.add('the navigation lies on the title'); if (go && go.bottom > low) out.add('the main control is out of sight'); }
+  if (!page) { const nav = box('.nav'), h = box('#base h1'), go = box('.hero .go1, .clock .round.big'), aside = nav.height > nav.width, low = aside ? innerHeight : nav.top; if (aside && nav.right > h.left) out.add('the navigation lies on the title'); if (go && go.bottom > low) out.add('the main control is out of sight'); }
   s.querySelectorAll('*').forEach((e) => {
     if (e.closest('svg, .vh, .roll, .lid, .dial, #say, [data-rail], .tabs, .gkeys') || !e.checkVisibility()) return; const r = e.getBoundingClientRect(), c = getComputedStyle(e), t = e.textContent.trim(); if (!r.width) return;
     if (r.right > W + 1 || r.left < -1) out.add('overflow ' + t.slice(0, 14));
     if (/[\u4e00-\u9fff]{2}/.test(t) && [...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim()) && r.width < 1.9 * parseFloat(c.fontSize) && r.height > 1.8 * parseFloat(c.lineHeight)) out.add('upright ' + t.slice(0, 14));
   });
+  s.querySelectorAll('.item').forEach((e) => { const t = e.querySelector('.tx'), f = e.querySelector('.foot'), r = f && f.querySelector('.r'); if (!t || !f || !e.checkVisibility()) return; const a = t.getBoundingClientRect(), b = f.getBoundingClientRect(), line = parseFloat(getComputedStyle(t).lineHeight); if (a.bottom > b.top + 1 || b.bottom > e.getBoundingClientRect().bottom + 1 || t.clientHeight < Math.min(t.scrollHeight, 2 * line) - 2 || (r && r.getBoundingClientRect().height > 1.6 * parseFloat(getComputedStyle(r).lineHeight))) out.add('a tile is too low for ' + t.textContent.slice(0, 14)); });
   return [...out].slice(0, 6);
 };
 async function fit(url, sizes) {
@@ -222,7 +224,7 @@ async function fit(url, sizes) {
 async function frame(url) {
   const ch = await B.launch(), top = url.replace(/app\.html.*/, '');
   for (const [width, height] of [[390, 760], [1280, 720], [1707, 820]]) {
-    const p = await ch.page({ width, height }), seen = []; await p.goto(top); await p.wait(500);
+    const p = await ch.page({ width, height }), seen = []; await p.goto(top + '?frame'); await p.wait(500);
     for (const [v, w] of [['fill', width], ['412x915', 412], ['800x1280', 800], ['1280x800', 1280]]) {
       await p.click(`[data-v="${v}"]`); await p.wait(150); const r = await p.eval("(() => { const f = document.getElementById('f'), b = f.getBoundingClientRect(); return { in: f.contentWindow.innerWidth, w: b.width, h: b.height, k: b.width / f.width, over: document.documentElement.scrollWidth > innerWidth, on: document.querySelector('[data-k=size][aria-pressed=true]').dataset.v, says: document.getElementById('size').textContent }; })()");
       ok(r.in === w && r.on === v && !r.over && (v === 'fill' || r.says.includes(w + ' × ')), `frame ${width}: ${v}`, JSON.stringify(r)); ok(r.k > 0.95 || width < w + 44, `frame ${width}: ${v} in its real size`, r.k); seen.push([r.w, r.h]);
@@ -231,19 +233,48 @@ async function frame(url) {
   }
   await ch.close();
 }
+// While the Chinese fonts are on their way everything already stands where it stays: 2 px sideways, 4 px for the middle of a line.
+const PLACES = `(() => { const o = [], w = document.createTreeWalker(document.getElementById('root'), 4); let n; while ((n = w.nextNode())) { if (!n.data.trim() || !n.parentElement.checkVisibility()) continue; const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); o.push([n.data.trim().slice(0, 12), b.x, b.width, b.y + b.height / 2, getComputedStyle(n.parentElement).fontSize]); } return o; })()`;
+async function early(url, sizes) {
+  const ch = await B.launch();
+  for (const [width, height] of sizes) for (const v of ['view=today', 'view=library', 'open=card:c2']) {
+    const got = []; for (const urls of [['*noto*woff2'], []]) { const p = await ch.page({ width, height, reducedMotion: true }); await p.cmd('Network.setCacheDisabled', { cacheDisabled: true }); await p.cmd('Network.setBlockedURLs', { urls }); await p.goto(`${url}&lang=zh&${v}`); await p.wait(350); got.push(await p.eval(PLACES)); await p.close(); }
+    const [a, b] = got, off = b.filter((x, i) => !a[i] || x[4] !== a[i][4] || Math.abs(x[1] - a[i][1]) > 2 || Math.abs(x[2] - a[i][2]) > 2 || Math.abs(x[3] - a[i][3]) > 4); ok(b.length > 40 && !off.length, `before the Chinese fonts: ${width} ${v}`, off.slice(0, 3).join(' | '));
+  }
+  await ch.close();
+}
+// A phone: the bars leave most of a low window free, and what is being written in is seen above the keyboard.
+const FREE = () => { const H = innerHeight, pg = [...document.querySelectorAll('.page')].pop() || document.getElementById('root'), bars = [...document.querySelectorAll('.nav, .ruler, .dock, .formfoot')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && (pg.id === 'root' || pg.contains(e))).map((e) => e.getBoundingClientRect()).filter((r) => r.width > r.height); return bars.filter((r) => r.height > 0.26 * H || r.bottom > H + 1).map((r) => `a bar of ${Math.round(r.height)} in ${H}`); };
+const WRITING = () => { const f = document.activeElement, r = f.getBoundingClientRect(), H = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--H')), y = Math.max(r.top, 0) + 20; return { field: f.matches('textarea, input'), in: r.top > -r.height + 40 && y < H, on: f.contains(document.elementFromPoint(r.left + r.width / 2, y)), H, typing: document.documentElement.hasAttribute('data-typing'), bars: [...document.querySelectorAll('.nav, .ruler')].some((e) => e.checkVisibility({ visibilityProperty: true })) }; };
+async function phone(url, sizes, keys) {
+  const ch = await B.launch(), touch = async (p) => { await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: true }); p.size = (width, height) => p.cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true }); };
+  for (const [w, h] of sizes) { const p = await ch.page({ reducedMotion: true }); await touch(p); await p.size(w, h); for (const v of ['view=today', 'view=library', 'view=projects', 'view=focus', 'open=add:', 'open=card:c2', 'open=source:s-ch5', 'open=graph:econ', 'open=chat:', 'open=edit:c:c1']) { for (const lang of w < 400 && v === 'view=library' ? ['en', 'zh'] : ['zh']) { await p.goto(`${url}&lang=${lang}&${v}`); await p.wait(200); const l = [...await p.eval(TIGHT), ...(h < 600 && w > h ? await p.eval(FREE) : [])]; ok(!l.length, `phone ${w}x${h} ${lang} ${v}`, l.join(' | ')); } } ok(!p.errors.length, 'phone errors', p.errors.join()); await p.close(); }
+  for (const way of keys) for (const [v, field] of [['open=card:c2', 'textarea'], ['open=chat:', 'textarea'], ['open=edit:c:c1', '.page textarea']]) {
+    const p = await ch.page({ reducedMotion: true }); await touch(p); await p.size(390, 664);
+    // iOS keeps the size of the window and says only here what is left of it.
+    if (way === 'ios') await p.cmd('Page.addScriptToEvaluateOnNewDocument', { source: "{ const v = new EventTarget(); Object.assign(v, { height: innerHeight, offsetTop: 0, scale: 1 }); Object.defineProperty(window, 'visualViewport', { value: v }); }" });
+    const keyboard = (left) => (way === 'ios' ? p.eval(`visualViewport.height = ${left}; visualViewport.dispatchEvent(new Event('resize')); 1`) : p.size(390, left));
+    await p.goto(`${url}&lang=zh&${v}`); await p.wait(200); await p.eval((q) => { const f = [...document.querySelectorAll(q)].pop(); f.focus({ preventScroll: true }); }, field); await keyboard(350); await p.wait(250);
+    const a = await p.eval(WRITING); ok(a.field && a.in && a.on && a.typing && !a.bars && a.H === 350, `keyboard ${way} ${v}`, JSON.stringify(a)); await p.eval('document.activeElement.blur()'); await keyboard(664); await p.wait(200);
+    const b = await p.eval(WRITING); ok(!b.typing && b.H === 664, `keyboard ${way} ${v} closed`, JSON.stringify(b)); await p.close();
+  }
+  if (keys.length) { const p = await ch.page(), top = url.replace(/app\.html.*/, ''); for (const [w, h] of [[1707, 820], [390, 664]]) { await p.size(w, h); await p.goto(top); await p.until("location.pathname.endsWith('/app.html') && !!document.querySelector('#base h1')"); const r = await p.eval("(() => { const b = document.getElementById('root').getBoundingClientRect(); return [b.x, b.y, b.width - innerWidth, b.height - innerHeight].join(); })()"); ok(r === '0,0,0,0', `the address opens the app in the whole window ${w}`, r); } await p.goto(top + '?frame'); await p.wait(300); ok(await p.eval("!!document.getElementById('f')"), 'and ?frame the switches'); await p.close(); }
+  await ch.close();
+}
 const PARTS = {
+  phone: (u, two) => two(() => phone(u, [[667, 320], [320, 568], [375, 667]], ['android']), () => phone(u, [[844, 340], [390, 664], [360, 640]], ['ios'])),
   look: (u, two) => two(() => look(u, [[412, 915], [800, 1280]]), () => look(u, [[1280, 800]])),
   more: (u, two) => two(() => more(u, [[412, 915, 'zh', 'light'], [800, 1280, 'en', 'light'], [1280, 800, 'zh', 'dark']]), () => more(u, [[412, 915, 'en', 'dark'], [800, 1280, 'zh', 'dark'], [1280, 800, 'en', 'light']])),
   loop, use,
   fit: (u, two) => two(async () => { await fit(u, [[360, 740], [630, 888], [1366, 650]]); await frame(u); }, () => fit(u, [[390, 664], [768, 900], [1024, 700], [1707, 820], [1920, 950]])),
-  late: (u, two) => { const P = ['view=today&lang=zh', 'view=today&lang=en', 'open=card:c2&lang=zh', 'open=quiz:q-mid&lang=en']; return two(() => late(u, [[375, 812], [412, 915]], P), () => late(u, [[800, 1280], [1280, 800]], P)); },
+  late: (u, two) => { const P = ['view=today&lang=zh', 'view=today&lang=en', 'open=card:c2&lang=zh', 'open=quiz:q-mid&lang=en']; return two(async () => { await late(u, [[375, 812], [412, 915]], P); await early(u, [[390, 664]]); }, async () => { await late(u, [[800, 1280], [1280, 800]], P); await early(u, [[800, 1280], [1280, 800]]); }); },
   feel: (u, two) => two(() => feel(u, ['view=today', 'view=library', 'view=focus', 'open=card:c2', 'view=library&open=source:s-ch5', 'open=item:s:s-l6', 'open=me:']), () => feel(u, ['open=chat:', 'open=graph:econ', 'open=project:pr1', 'open=task:pr1/k5', 'open=quiz:q-mid', 'open=add:', 'open=course:econ', 'open=compare:'])),
 };
 // names: the parts to run, none for all. one: a single browser at a time. Gives back how many checks ran and failed.
 async function run(names = [], { one = false } = {}) {
   const site = await B.serve(), url = site.url + 'app.html?keep=off', two = async (a, b) => { if (one) { await a(); await b(); } else await Promise.all([a(), b()]); };
   const go = (k) => PARTS[k](url, two).catch((e) => ok(false, k + ' stopped', e.message));
-  if (names.length) for (const k of names) await go(k); else { await go('look'); await two(() => go('use'), () => go('loop')); await go('more'); await go('feel'); await go('late'); await go('fit'); }
+  if (names.length) for (const k of names) await go(k); else { await go('look'); await two(() => go('use'), () => go('loop')); await go('more'); await go('feel'); await go('late'); await go('fit'); await go('phone'); }
   site.close(); return { n, bad };
 }
 module.exports = { run, PARTS, PAGES, late };

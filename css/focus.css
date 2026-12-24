@@ -30,9 +30,9 @@
 /* The clock as a page has the colour of its course from edge to edge */
 .page.run { background: var(--c); color: var(--ct); --ink: var(--ct); --on-ink: var(--c); --sub: var(--ct); --well: color-mix(in srgb, var(--c), var(--ct) 11%); --well-over: color-mix(in srgb, var(--c), var(--ct) 18%); } .page.run.k0 { --c: var(--tile); --ct: #0B0B0C; --cb: #0B0B0C; --cbt: #FFFFFF; } .dark .page.run.k0 { --ct: #F2F3F4; --cb: #F2F3F4; --cbt: #0B0B0C; }
 .run .leaf .strips li + li { border-color: var(--c); } .leaf.face1 { height: 100%; min-height: 0; max-width: none; padding: 12px var(--m) 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; user-select: none; touch-action: manipulation; }
-.face1 .ringd { width: min(100%, 62vh); } .face1 .water { flex: 1; height: auto; } .face1 .over { padding: 24px; } .face1.away .say1 { max-width: none; } .face1.rest { justify-content: center; } .face1.rest .ringd { margin: 0 auto; } .face1.rest .say1 { text-align: center; margin: 0 auto; } 
+.face1 .ringd { width: min(100%, .62 * var(--H)); } .face1 .water { flex: 1; height: auto; } .face1 .over { padding: 24px; } .face1.away .say1 { max-width: none; } .face1.rest { justify-content: center; } .face1.rest .ringd { margin: 0 auto; } .face1.rest .say1 { text-align: center; margin: 0 auto; }
 .say1 { font: var(--say); max-width: 22em; text-wrap: balance; } .runfoot { display: flex; align-items: center; gap: 16px; padding: 12px var(--m) 28px; } .runfoot .b { flex: 1; } .runfoot .round.big { width: 88px; height: 88px; } .runfoot .round.big .i { width: 44px; height: 44px; } .run .bar { gap: 14px; } .run .bar .beat { margin-right: 12px; }
-.after { display: grid; gap: 32px; align-content: start; } .after .time { font-size: min(9.4rem, 37vw); margin: 6vh 0 24px; } .after .acts { margin-top: 24px; }
+.after { display: grid; gap: 32px; align-content: start; } .after .time { font-size: min(9.4rem, 37vw); margin: calc(.06 * var(--H)) 0 24px; } .after .acts { margin-top: 24px; }
 
 .weekrow { margin-top: 16px; }
 
@@ -53,10 +53,10 @@
   .time { font-size: min(10rem, 16vw); } .clock { min-height: calc(4 * var(--cell) + 3 * var(--gap)); } .after .time { font-size: min(17rem, 29vw); } .ringd { width: min(100%, 380px); } .wheels { --in: 34px; } .wheel span { font-size: 6rem; } .wheels { --R: 280px; height: 340px; } .leaf.face1, .runfoot, .run .bar { padding-left: 40px; padding-right: 40px; } .voice.big { font: var(--d56); } .runfoot { padding-bottom: 40px; }
 }
 @media (min-width: 1000px) {
-  .fboard { grid-template-columns: calc(7 * var(--cell) + 6 * var(--gap)) 1fr; align-items: stretch; } .fside { align-content: start; } .fside:has(.take) { grid-template-rows: 1fr; align-content: stretch; } .clock { min-height: min(5 * var(--cell) + 4 * var(--gap), max(440px, 100vh - 230px)); } .face1.rest { flex-direction: row; align-items: center; } .face1.rest .ringd, .face1.rest .say1 { margin: 0; } .face1.rest .say1 { text-align: start; } .face1 .ringd { width: min(100%, 66vh); } .after { grid-template-columns: 1fr 1fr; gap: 40px; } .hello { grid-template-columns: auto 1fr; align-items: center; gap: 40px; }
+  .fboard { grid-template-columns: calc(7 * var(--cell) + 6 * var(--gap)) 1fr; align-items: stretch; } .fside { align-content: start; } .fside:has(.take) { grid-template-rows: 1fr; align-content: stretch; } .clock { min-height: min(5 * var(--cell) + 4 * var(--gap), max(440px, var(--H) - 230px)); } .face1.rest { flex-direction: row; align-items: center; } .face1.rest .ringd, .face1.rest .say1 { margin: 0; } .face1.rest .say1 { text-align: start; } .face1 .ringd { width: min(100%, .66 * var(--H)); } .after { grid-template-columns: 1fr 1fr; gap: 40px; } .hello { grid-template-columns: auto 1fr; align-items: center; gap: 40px; }
   .leaf.face1, .runfoot, .run .bar { padding-left: var(--m); padding-right: var(--m); }
 }
-@media (max-width: 599px) and (max-height: 760px) { .wheels { height: 210px; } .clock { min-height: 0; } }
+@media (max-width: 599px) and (max-height: 760px) { .wheels { height: 210px; } .clock { min-height: 0; } } @media (max-width: 599px) and (max-height: 620px) { .wheels { height: 150px; } }
 @media (min-width: 1000px) and (max-height: 760px) { .wheels { height: 230px; } .clock { min-height: 0; } } /* A low window: the button that starts stays in it. */
 @media (hover: hover) and (pointer: fine) {
   .tile.take .pill:hover { background: color-mix(in srgb, var(--c), var(--ct) 24%); } .tools2 .bare.bare:hover { background: color-mix(in srgb, transparent, var(--ink) 9%); }

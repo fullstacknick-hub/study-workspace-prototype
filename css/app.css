@@ -1,7 +1,7 @@
 /* ---------- ground ---------- */
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
-html, body { margin: 0; height: 100%; overflow: hidden; }
-body { background: var(--page); color: var(--ink); font: var(--t16); text-autospace: normal; line-break: strict; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--page); color: var(--ink); font: var(--t16); text-autospace: normal; line-break: strict; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; border: 0; background: none; padding: 0; margin: 0; border-radius: 0; }
 button { text-align: start; cursor: pointer; touch-action: manipulation; user-select: none; }
 h1, h2, p, ol, blockquote { margin: 0; padding: 0; font: inherit; } ol { list-style: none; }
@@ -13,7 +13,7 @@ a { color: inherit; text-decoration: none; }
 h1:lang(en), h1 :lang(en), .q :lang(en), html:lang(en) h1 { letter-spacing: -.02em; } .tx :lang(en) { letter-spacing: -.01em; }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-#root { height: 100%; position: relative; overflow: hidden; }
+#root { height: var(--H); position: relative; overflow: hidden; }
 .scroll, #base { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; height: 100%; }
 /* What scrolls fades out at the edges. --mt: how far the bar reaches down; --mf: 0 while the top is in view */
 @property --mt { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -72,7 +72,7 @@ button.tile:not(.item):active { background: color-mix(in srgb, var(--c, var(--ti
 
 /* ---------- today ---------- */
 .board, .side { display: grid; gap: var(--gap); align-items: start; }
-.hero { height: min(5 * var(--cell) + 4 * var(--gap), max(320px, 100vh - 210px)); }
+.hero { height: min(5 * var(--cell) + 4 * var(--gap), max(320px, var(--H) - 210px)); }
 .hero .top { display: flex; align-items: center; gap: 12px; min-height: 48px; } .hero .badge.on { width: 48px; height: 48px; font: var(--t20); }
 .hero .q { flex: 1; margin: 8px 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; font: var(--d28); }
 .hero.low { height: calc(3 * var(--cell) + 2 * var(--gap)); }
@@ -181,7 +181,7 @@ textarea { display: block; width: 100%; resize: none; outline: none; font: 500 1
 .leaf .strips { background: var(--well); --c: var(--well); --ct: var(--ink); } .leaf .strips .no { --c: var(--on-ink); } .leaf .strips li + li { border-top: 2px solid var(--tile); }
 .follow { margin-top: 24px; } .follow h2, .ph h2 { font: var(--d28); } .follow .ai { flex-wrap: nowrap; margin: 12px 0; font: var(--t20); }
 .flat { background: var(--page); } .flat .leaf { background: var(--tile); border-radius: var(--r); backface-visibility: hidden; }
-.leaf.art { display: grid; gap: 24px; align-content: start; } .art .pic { height: min(46vh, 420px); border-radius: var(--r); overflow: hidden; background: var(--well); display: grid; place-items: center; } .art .pic .grille { height: 82%; } .art .question { min-height: 0; } .art .said, .art .meta { margin-top: 16px; } .art .meta { color: var(--sub); }
+.leaf.art { display: grid; gap: 24px; align-content: start; } .art .pic { height: min(.46 * var(--H), 420px); border-radius: var(--r); overflow: hidden; background: var(--well); display: grid; place-items: center; } .art .pic .grille { height: 82%; } .art .question { min-height: 0; } .art .said, .art .meta { margin-top: 16px; } .art .meta { color: var(--sub); }
 .leaf.art { padding-bottom: 48px; }
 
 /* The seam between two pages: the old one stays, is covered, and its edge is pressed together */
@@ -246,12 +246,9 @@ html:lang(en) .five { grid-template-columns: repeat(3, 1fr); }
 }
 @media (min-width: 600px) and (max-width: 799px) { .items { grid-template-columns: 1fr 1fr; } } /* Four would be too narrow for their words. */
 @media (min-width: 1000px) {
-  .board { grid-template-columns: calc(7 * var(--cell) + 6 * var(--gap)) 1fr; } .board .hero.hero { height: min(6 * var(--cell) + 5 * var(--gap), max(360px, 100vh - 190px)); } /* The black control stays in a low window. */
+  .board { grid-template-columns: calc(7 * var(--cell) + 6 * var(--gap)) 1fr; } .board .hero.hero { height: min(6 * var(--cell) + 5 * var(--gap), max(360px, var(--H) - 190px)); } /* The black control stays in a low window. */
   .items.cards, .items.glossary { grid-template-columns: repeat(6, 1fr); } .items.sources:not(:has(> :nth-child(4))), .items.notes { grid-template-columns: repeat(4, 1fr); }
-  .leaf:not(.art) { max-width: 1240px; } .cols { grid-template-columns: 1fr 1fr; gap: 40px; } .leaf.art { grid-template-columns: 1fr 1fr; gap: 40px; } .art .pic { height: min(70vh, 560px); }
-  .nav { left: var(--m); right: auto; top: 20px; bottom: auto; width: min(var(--cell), 88px); height: min(540px, calc(100% - 40px)); grid-template-columns: 1fr; grid-template-rows: repeat(5, 1fr); }
-  .nav .knob { left: var(--p); right: var(--p); top: calc(var(--p) + var(--i) * (100% - 2 * var(--p)) / var(--n)); bottom: calc(var(--p) + (var(--n) - 1 - var(--i)) * (100% - 2 * var(--p)) / var(--n)); transition-property: top, bottom; } .nav .orb { width: 64px; height: 64px; } .nav .i { width: 26px; height: 26px; }
-  #base { padding-bottom: 40px; }
+  .leaf:not(.art) { max-width: 1240px; } .cols { grid-template-columns: 1fr 1fr; gap: 40px; } .leaf.art { grid-template-columns: 1fr 1fr; gap: 40px; } .art .pic { height: min(.7 * var(--H), 560px); }
 }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 /* ---------- less motion ---------- */

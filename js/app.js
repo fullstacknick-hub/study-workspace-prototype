@@ -355,13 +355,25 @@
   function nextDay() { home(); D.dayOffset += 1; M.startDay(); S.view = 'today'; base.scrollTop = 0; draw(); arrive(); M.save(); say(w('dayIs', { d: I18n.dateLong(M.TODAY) })); tell(); }
   // Questions asked without a connection are answered as soon as there is one.
   function ready1() { const n = S.queue.length; if (!n || !S.online) return; S.queue = []; draw(); say(w('queued', { n })); keep(); }
-  let W0 = innerWidth; addEventListener('resize', () => { if (innerWidth !== W0) { W0 = innerWidth; draw(); } }); [mq, night].forEach((m) => m.addEventListener('change', () => { dress(); draw(); }));
+  // ---------- the window ----------
+  // What is really seen of it: Android makes the window lower for a keyboard, iOS lays the keyboard over it. window.css uses the marks.
+  const seen = window.visualViewport, WRITES = 'textarea, [contenteditable], input:not([type=range], [type=checkbox], [type=radio], [type=file])', most = {}; let W0 = innerWidth, H0 = 0;
+  function room() {
+    const W = innerWidth, over = seen && seen.scale < 1.05 ? innerHeight - seen.height : 0, laid = over > 60, H = Math.round(laid ? seen.height : innerHeight), h = document.documentElement, f = document.activeElement; most[W] = Math.max(most[W] || 0, innerHeight);
+    const low = H <= 500, typing = !!f && f.matches(WRITES) && H < most[W] - 120, began = typing && !h.hasAttribute('data-typing');
+    h.style.setProperty('--H', H + 'px'); root.style.top = laid ? seen.offsetTop + 'px' : ''; h.toggleAttribute('data-low', low); h.toggleAttribute('data-aside', W >= 1000 || (low && W >= 600)); h.toggleAttribute('data-typing', typing);
+    if (W !== W0) { W0 = W; draw(); } else if (H0 && H !== H0 && !typing) fit(root); H0 = H; if (began) f.scrollIntoView({ block: 'nearest' });
+  }
+  addEventListener('resize', room); if (seen) ['resize', 'scroll'].forEach((e) => seen.addEventListener(e, room)); ['focusin', 'focusout'].forEach((e) => addEventListener(e, () => setTimeout(room))); [mq, night].forEach((m) => m.addEventListener('change', () => { dress(); draw(); }));
   // Called when every page is registered.
   // One step back: the last thing that was opened goes. False when nothing is open.
   function back() { if ($('pick')) { getSelection().removeAllRanges(); hidePick(); } else if (S.sheet) ACT['sheet-close'](); else if (top() && top().route.panel) panel(null); else if (top()) close(); else if (S.find !== null) ACT['find-close'](); else return false; return true; }
   // The device's own back does the same. One entry of the history is kept ahead for it, and only while something is open.
   let ahead = false; const hold = () => { if (!ahead && (S.sheet || S.stack.some((l) => !l.closing))) { ahead = true; history.pushState(0, ''); } };
   addEventListener('popstate', () => { ahead = false; if (back()) hold(); else history.back(); });
-  function start() { document.addEventListener('click', () => setTimeout(hold)); M.startDay(); dress(); draw(); arrive(); document.fonts.addEventListener('loadingdone', () => fit(root)); const q = new URLSearchParams(location.search).get('open'); if (q) goto(q); }
+  // Every Chinese font gives a character the same width, but digits and Latin letters differ. With these two small fonts
+  // the page stands as it will stay, while the large Chinese ones are still on their way. After 4 s it goes on without them.
+  const measured = () => Promise.race([Promise.all(['16px "Inter Tight"', '16px "Source Serif 4"'].map((f) => document.fonts.load(f, 'a1'))), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
+  async function start() { await measured(); document.addEventListener('click', () => setTimeout(hold)); M.startDay(); dress(); room(); draw(); arrive(); document.fonts.addEventListener('loadingdone', () => fit(root)); const q = new URLSearchParams(location.search).get('open'); if (q) goto(q); }
   window.App = { start, open, close, step, top, say, sheet, shutSheet, panel, draw, redraw, drawBase, drawLayer, undoable, nextDay, dress, reveal, drawNav, back, home, goto, keep, calm, flip, act: ACT, mounted, typed, Spring, soft, clamp, box, root, show };
 })();

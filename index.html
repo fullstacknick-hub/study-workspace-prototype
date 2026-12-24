@@ -2,14 +2,16 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<script>/* The address of the site is the app itself, in the whole window of any browser. ?frame shows it in a device, with the switches. */ if (!new URLSearchParams(location.search).has('frame')) location.replace('app.html' + location.search);</script>
+<meta name="google" content="notranslate">
 <title>学习应用 · 网页原型</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/fonts.css?v=31">
-<link rel="stylesheet" href="css/tokens.css?v=31">
+<link rel="stylesheet" href="css/fonts.css?v=32">
+<link rel="stylesheet" href="css/tokens.css?v=32">
 <style>
   /* The frame round the app: its switches, and a way to every function. Its own look does not matter; the app is app.html. */
-  * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; background: #D5D8DC; color: #0B0B0C; font: 500 16px/1.4 var(--sans); }
+  * { box-sizing: border-box; } body { margin: 0; min-height: 100dvh; background: #D5D8DC; color: #0B0B0C; font: 500 16px/1.4 var(--sans); }
   header { position: sticky; top: 0; z-index: 2; background: #D5D8DC; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } h1 { font: 700 20px/1.2 var(--sans); margin: 0 8px; } h2 { font: 700 16px/1.2 var(--sans); margin: 18px 0 6px; color: #4A4E55; }
   .set { display: flex; background: #EDEEF0; border-radius: 24px; padding: 3px; } button { font: 700 16px/1.2 var(--sans); min-height: 42px; padding: 0 14px; border: 0; border-radius: 21px; background: none; color: inherit; cursor: pointer; text-align: start; white-space: nowrap; }
   button[aria-pressed=true], .day, #more[aria-expanded=true] { background: #0B0B0C; color: #fff; } #more { background: #EDEEF0; min-height: 48px; border-radius: 24px; } button:focus-visible, a:focus-visible { outline: 2px solid #0B0B0C; outline-offset: 2px; } a { color: inherit; font-weight: 700; }

@@ -1,0 +1,34 @@
+/* ---------- what the window decides ----------
+   room() in app.js measures what is really seen and marks <html>:
+   aside: wide, or low and not narrow: the navigation stands at the left.
+   low: 500 px or less, a phone on its side or above a keyboard: what floats is one row, a title is one line.
+   typing: a keyboard is open: what only leads elsewhere makes room for the words. */
+[data-aside] .nav { left: var(--m); right: auto; top: 20px; bottom: auto; width: min(var(--cell), 88px); height: min(540px, calc(100% - 40px)); grid-template-columns: 1fr; grid-template-rows: repeat(5, 1fr); }
+[data-aside] .nav .knob { left: var(--p); right: var(--p); top: calc(var(--p) + var(--i) * (100% - 2 * var(--p)) / var(--n)); bottom: calc(var(--p) + (var(--n) - 1 - var(--i)) * (100% - 2 * var(--p)) / var(--n)); transition-property: top, bottom; } [data-aside] .nav .orb { width: 64px; height: 64px; } [data-aside] .nav .i { width: 26px; height: 26px; }
+[data-aside] #base { padding-bottom: 40px; scroll-padding-bottom: 24px; }
+
+[data-typing] :is(.nav, .ruler) { visibility: hidden; }
+
+[data-low] .head { padding: 8px 0; align-items: center; } [data-low] .head .tools { position: static; } [data-low] .head h1, [data-low] h1.big { font: var(--d28); }
+[data-low] :is(.head h1, h1.big) br { display: none; } [data-low] :is(.head h1, h1.big) br + span { margin-left: 10px; }
+[data-low] .question.question { font: var(--d28) !important; min-height: 0; } [data-low] .big1 { min-height: 150px; }
+[data-low] .bar { padding-block: 6px; } [data-low] .leaf { padding-bottom: 88px; } [data-low] .scroll { scroll-padding: 68px 0 80px; }
+[data-low] .ruler { grid-template-columns: auto 1fr auto; gap: 16px; padding: 5px 6px 5px 18px; bottom: 8px; } [data-low] .ruler > * { grid-row: 1; } [data-low] .ticks { grid-column: 2; margin: 0; }
+[data-low] .formfoot { bottom: 8px; } [data-low] .formfoot .round { height: 48px; } [data-low] .sheet { max-height: calc(100% - 8px); } [data-low] #say { bottom: 76px; }
+
+[data-low][data-aside] .nav { top: 8px; height: calc(100% - 16px); width: 84px; } [data-low][data-aside] .nav button { min-height: 48px; gap: 2px; } [data-low][data-aside] .nav .orb { width: 46px; height: 46px; } [data-low][data-aside] .nav .i { width: 22px; height: 22px; }
+/* The first question has the rest of the window, and its black control stands beside the name of the course. */
+[data-low][data-aside] .board .hero.hero.hero { height: max(200px, calc(var(--H) - 76px)); min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / 1fr auto; gap: 8px 16px; } [data-low][data-aside] .hero .q { grid-area: 2 / 1 / 3 / 3; margin: 0; } [data-low][data-aside] .hero .go1 { grid-area: 1 / 2; }
+/* The clock: what is set at the left, what is done with it at the right. */
+[data-low][data-aside] .clock { display: grid; grid-template: auto 1fr / 1fr 220px; min-height: 0; } [data-low][data-aside] .clock > .top { grid-area: 1 / 2; } [data-low][data-aside] .clock > .foot { grid-area: 2 / 2; align-self: end; } [data-low][data-aside] .clock > :not(.top, .foot) { grid-area: 1 / 1 / 3 / 2; }
+[data-low][data-aside] .clock :is(.wheels, .water) { height: max(140px, calc(var(--H) - 172px)); } [data-low][data-aside] .clock .wheels { margin: 0 0 0 -16px; } [data-low][data-aside] .wheel span { font-size: 4.6rem; } [data-low] .wheels .water.water { height: 100%; } [data-low][data-aside] .clock .ringd { width: max(140px, calc(var(--H) - 172px)); }
+[data-low] .clock > .water.water { min-height: 0; } [data-low] .over { padding: 10px 16px; } [data-low] .over .time.time.time.time { font-size: min(22cqw, .2 * var(--H)); } /* The digits stay whole in a tank that is not high. */
+[data-low] .run .runfoot { padding-block: 6px; } [data-low] .runfoot .round.big { width: 64px; height: 64px; } [data-low] .leaf.face1 { padding-block: 4px; gap: 12px; } [data-low] .face1 .ringd { width: min(100%, .5 * var(--H)); }
+[data-low][data-aside] .hello { grid-template-columns: auto 1fr; align-items: center; padding: 0 0 12px; } [data-low] .hello .orb { width: 88px; height: 88px; } [data-low] .voice.big { font: var(--d28); }
+[data-low][data-aside] .say2 { display: flex; align-items: center; gap: 8px; } [data-low][data-aside] .say2 textarea { flex: 1; width: auto; padding-block: 4px; max-height: 5rem; } [data-low][data-aside] .tools2 { margin: 0; } [data-low] .dock { padding-block: 4px 8px; }
+/* The graph has the whole height, and what is set for it stands at the left. */
+[data-low][data-aside] .gtop { top: 60px; right: auto; width: calc(280px + var(--m)); padding-right: 0; } [data-low][data-aside] .gkeys { left: var(--m); translate: none; bottom: 8px; } [data-low][data-aside] .gside { top: 60px; bottom: 8px; max-height: none; width: 300px; }
+
+@media (max-width: 359px) { .wheels { --R: 200px; } .head h1 { font-size: 1.5rem; } .bar { gap: 6px; } }
+/* A narrow phone: the pages that were read stand under the kind of material when both do not fit in one line. */
+.item .foot .r { white-space: nowrap; } .items.sources .item { height: max(132px, 1.5 * var(--cell) + .5 * var(--gap)); } @media (max-width: 399px) { .items.sources .item { height: max(148px, 1.5 * var(--cell) + .5 * var(--gap)); } .items.sources .foot { flex-wrap: wrap; row-gap: 0; } }
